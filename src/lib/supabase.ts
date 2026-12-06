@@ -1,0 +1,69 @@
+import { createClient } from '@supabase/supabase-js'
+import type { Lead } from './leads'
+
+const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
+const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
+
+export const configured = Boolean(url && key)
+export const supabase = createClient(url ?? 'http://localhost', key ?? 'missing')
+
+/** Database row shape (snake_case) */
+export interface LeadRow {
+  id: string
+  name: string
+  lead_date: string
+  source: Lead['source']
+  size_text: string
+  band: Lead['band']
+  type: string
+  location: string
+  stage: Lead['stage']
+  call_date: string | null
+  rate: number
+  payments: Lead['payments']
+  note: string
+  updated_by: string | null
+  updated_at: string | null
+}
+
+export const fromRow = (r: LeadRow): Lead => ({
+  id: r.id,
+  name: r.name,
+  leadDate: r.lead_date,
+  source: r.source,
+  sizeText: r.size_text,
+  band: r.band,
+  type: r.type,
+  location: r.location,
+  stage: r.stage,
+  callDate: r.call_date,
+  rate: Number(r.rate),
+  payments: r.payments ?? [],
+  note: r.note,
+  updatedBy: r.updated_by,
+  updatedAt: r.updated_at,
+})
+
+const COLUMN: Record<keyof Omit<Lead, 'id' | 'updatedBy' | 'updatedAt'>, string> = {
+  name: 'name',
+  leadDate: 'lead_date',
+  source: 'source',
+  sizeText: 'size_text',
+  band: 'band',
+  type: 'type',
+  location: 'location',
+  stage: 'stage',
+  callDate: 'call_date',
+  rate: 'rate',
+  payments: 'payments',
+  note: 'note',
+}
+
+export const toRow = (patch: Partial<Lead>): Record<string, unknown> => {
+  const out: Record<string, unknown> = {}
+  for (const [k, v] of Object.entries(patch)) {
+    const col = COLUMN[k as keyof typeof COLUMN]
+    if (col) out[col] = v === '' && col.endsWith('_date') ? null : v
+  }
+  return out
+}

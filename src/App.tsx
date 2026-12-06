@@ -1,0 +1,92 @@
+import { useEffect, useMemo, useState } from 'react'
+import type { Session } from '@supabase/supabase-js'
+import { AddLead } from './components/AddLead'
+import { AllMonths } from './components/AllMonths'
+import { LeadTable } from './components/LeadTable'
+import { Login } from './components/Login'
+import { Summary } from './components/Summary'
+import { useLeads } from './hooks/useLeads'
+import { monthLabel, monthsWithData, shiftMonth, summarize, todayYM } from './lib/leads'
+import { configured, supabase } from './lib/supabase'
+
+export default function App() {
+  const [session, setSession] = useState<Session | null>(null)
+  const [authReady, setAuthReady] = useState(false)
+  const [tab, setTab] = useState<'month' | 'all'>('month')
+  const [picked, setPicked] = useState<string | null>(null)
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session)
+      setAuthReady(true)
+    })
+    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s))
+    return () => data.subscription.unsubscribe()
+  }, [])
+
+  const { leads, loaded, error, clearError, update, add, remove } = useLeads(session)
+  const months = useMemo(() => monthsWithData(leads), [leads])
+  const month = picked ?? (months.length ? months[months.length - 1] : todayYM())
+  const summary = useMemo(() => summarize(leads, month), [leads, month])
+
+  if (!configured)
+    return <p className="mx-auto mt-24 max-w-md px-4 text-muted">Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY (see README).</p>
+  if (!authReady) return null
+  if (!session) return <Login />
+
+  const big = summary.leads.filter((l) => l.band === 'big')
+  const small = summary.leads.filter((l) => l.band !== 'big')
+
+  return (
+    <div className="mx-auto min-w-0 max-w-[1120px] px-4 pb-14 pt-7">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-[22px] font-semibold tracking-tight">TS9 Lead Tracker</h1>
+          <p className="mt-1 text-muted">Leads by month, how far each has got, and the bonus on fees clients pay.</p>
+        </div>
+        <div className="flex items-center gap-1" role="group" aria-label="View">
+          {(['month', 'all'] as const).map((t) => (
+            <button
+              key={t}
+              aria-pressed={tab === t}
+              onClick={() => setTab(t)}
+              className="cursor-pointer rounded-card border border-line px-3.5 py-1.5 text-muted aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent"
+            >
+              {t === 'month' ? 'Month' : 'All months'}
+            </button>
+          ))}
+          <button className="ml-2 cursor-pointer px-2 py-1.5 text-muted hover:text-fg" onClick={() => supabase.auth.signOut()}>Sign out</button>
+        </div>
+      </div>
+
+      {error && (
+        <p role="alert" className="mt-4 flex items-center justify-between rounded-card border border-danger px-4 py-2 text-danger">
+          {error}
+          <button className="cursor-pointer" onClick={clearError}>Dismiss</button>
+        </p>
+      )}
+
+      {!loaded ? (
+        <p className="px-4 py-7 text-center text-muted">Loading leads…</p>
+      ) : tab === 'all' ? (
+        <AllMonths leads={leads} onPick={(m) => { setPicked(m); setTab('month') }} />
+      ) : (
+        <>
+          <div className="mt-6 flex items-center gap-2.5">
+            <button aria-label="Previous month" className="size-8 cursor-pointer rounded-card border border-line" onClick={() => setPicked(shiftMonth(month, -1))}>‹</button>
+            <div className="min-w-[150px] text-center text-lg font-semibold">{monthLabel(month)}</div>
+            <button aria-label="Next month" className="size-8 cursor-pointer rounded-card border border-line" onClick={() => setPicked(shiftMonth(month, 1))}>›</button>
+          </div>
+          <Summary s={summary} />
+          <AddLead month={month} onAdd={add} />
+          <LeadTable title="Big projects" hint="5,000 sq ft and up. These get a personal call." empty="No big projects this month." rows={big} onUpdate={update} onRemove={remove} />
+          <LeadTable title="Smaller projects" hint="Under 5,000 sq ft, or size not given. These stay automated." empty="No smaller projects this month." rows={small} onUpdate={update} onRemove={remove} />
+        </>
+      )}
+
+      <p className="mt-7 text-xs text-muted">
+        Bonus is 5% of fees paid on new clients; repeat-client projects default to 0%. Either rate can be changed per lead in the Rate column. Lead phone numbers and emails stay in Mailchimp, not here.
+      </p>
+    </div>
+  )
+}

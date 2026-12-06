@@ -1,0 +1,33 @@
+# TS9 Lead Tracker
+
+Shared month-to-month lead and bonus tracker. React, TypeScript, Tailwind CSS, Supabase (database and email sign-in).
+
+- Bonus is 5% of fees paid on new clients. Repeat-client rows default to 0%. The rate is editable per lead.
+- Big projects are 5,000+ sq ft; everything else is smaller.
+- No phone numbers or emails are stored here. Those stay in Mailchimp.
+
+## Setup
+
+1. Create a Supabase project. In the SQL editor, run `supabase/schema.sql`.
+2. Authentication > Providers > Email: turn off "Allow new users to sign up". Under Authentication > Users, invite the two team emails.
+3. Authentication > URL Configuration: set the Site URL to the deployed address (and add `http://localhost:5173` as a redirect for local work).
+4. Copy `.env.example` to `.env` and fill in the project URL and the anon public key.
+
+```bash
+npm install
+npm run dev
+```
+
+## Deploy (Netlify or Vercel)
+
+Build command `npm run build`, output directory `dist`. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` as environment variables. Only the anon key goes there.
+
+## Loading existing leads
+
+Lead data is kept out of git. Put your export in `seed/leads.json` (ignored by git) using the column names in `supabase/schema.sql`, then run:
+
+```bash
+SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... node scripts/seed.mjs seed/leads.json
+```
+
+The service-role key stays on your machine only.
