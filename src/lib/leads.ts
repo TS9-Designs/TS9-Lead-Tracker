@@ -8,6 +8,15 @@ export const STAGES = [
 ] as const
 export type Stage = (typeof STAGES)[number]
 
+export const STAGE_HINTS: Record<Stage, string> = {
+  'New lead': 'Came in, nobody has been in touch yet.',
+  Contacted: 'We have called, texted or emailed them.',
+  'Call booked': 'A call is on the calendar. Put the date in the Call column.',
+  'Proposal sent': 'They have a price or proposal and we are waiting to hear back.',
+  'Paid / started': 'They have paid and the work has started. Log each payment under Details.',
+  Lost: 'Not going ahead, or no longer replying.',
+}
+
 export const SOURCES = [
   'Meta lead ad',
   'Website',

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { AddLead } from './components/AddLead'
 import { AllMonths } from './components/AllMonths'
+import { HowItWorks } from './components/HowItWorks'
 import { LeadTable } from './components/LeadTable'
 import { Login } from './components/Login'
 import { Summary } from './components/Summary'
@@ -58,6 +59,8 @@ export default function App() {
           <button className="ml-2 cursor-pointer px-2 py-1.5 text-muted hover:text-fg" onClick={() => supabase.auth.signOut()}>Sign out</button>
         </div>
       </div>
+
+      <HowItWorks />
 
       {error && (
         <p role="alert" className="mt-4 flex items-center justify-between rounded-card border border-danger px-4 py-2 text-danger">

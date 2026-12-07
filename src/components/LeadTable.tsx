@@ -2,6 +2,7 @@ import { Fragment, useState } from 'react'
 import {
   SOURCES,
   STAGES,
+  STAGE_HINTS,
   bonusOf,
   defaultRate,
   money,
@@ -66,13 +67,14 @@ function Row({ l, open, toggle, onUpdate, onRemove }: {
           <select
             className="cell cursor-pointer"
             aria-label={`Stage for ${l.name}`}
+            title={STAGE_HINTS[l.stage]}
             value={l.stage}
             onChange={(e) => {
               const stage = e.target.value as Stage
               onUpdate(l.id, stage === 'Call booked' && !l.callDate ? { stage, callDate: todayStr() } : { stage })
             }}
           >
-            {STAGES.map((s) => <option key={s}>{s}</option>)}
+            {STAGES.map((s) => <option key={s} title={STAGE_HINTS[s]}>{s}</option>)}
           </select>
         </td>
         <td className="px-3 py-2"><Text lead={l} field="callDate" type="date" label="Call date" onUpdate={onUpdate} /></td>

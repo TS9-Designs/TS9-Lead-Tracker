@@ -1,0 +1,37 @@
+# TS9 Lead Tracker: a short guide for Nadif
+
+This is the page where we both keep track of leads, how far each one has got, and the bonus on what clients pay. Open https://ts9-lead-tracker.netlify.app
+
+## Signing in
+
+Type the email you were invited with and click "Email me a link". Open the email and click the link. You do not need a password. On a new phone or computer, repeat this.
+
+## The page
+
+The page opens on the current month. The arrows by the month name move back and forward. The figures at the top show how many leads came in that month, how many are big, how many have a call booked or later, how many have paid, the fees paid, and the bonus.
+
+Below that are two tables. **Big projects** are 5,000 sq ft and up. **Smaller projects** are everything else, and these stay automated.
+
+## The three things you will do most
+
+1. **Change a stage.** On the lead's row, use the Stage dropdown. Hover over it for what each stage means. Choosing "Call booked" fills in today's date in the Call column. Change that date to the real call date.
+2. **Add a call date.** Click the date in the Call column and pick the day.
+3. **Log a payment.** Click Details on the lead's row, then Add a payment. Enter the date and the amount the client paid. The Fees paid and Bonus columns update straight away. Add one payment each time the client pays.
+
+Everything saves when you click away from the box. Martin sees your changes straight away, and you see his.
+
+## The bonus
+
+- It is 5% of what a new client has actually paid. A lead with no payment logged has no bonus.
+- If a past client comes back with a new project, add it as a new lead and set the source to "Repeat client". Its rate starts at 0%. If we agree a different rate, change the number in the Rate column.
+- The Rate column can be changed for any lead.
+
+## Other things
+
+- **Add a lead.** Open "Add a lead" near the top, fill in the name as it appears in Meta, and click Add lead. Leads from the Meta ad form are added through Mailchimp, so you only add one by hand if it came from somewhere else.
+- **Notes.** Details has a notes box. Use it for anything the next person should know.
+- **Delete.** Details has Delete lead. It asks you to click twice. Deleting cannot be undone, so use the Lost stage unless a lead was added by mistake.
+- **All months** shows each month's totals in one table.
+- Phone numbers and emails are not in the tracker. They stay in Mailchimp.
+
+If something looks wrong or a number does not add up, tell Martin and do not try to fix it by deleting.
