@@ -204,6 +204,8 @@ export function lastActivity(l: Lead, entries: ProgressEntry[]): string {
   return last
 }
 
+const isBookingLine = (body: string) => /^discovery call booked on cal\.com/i.test(body.trim())
+
 const plural = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`
 
 /** Whether a lead needs someone to get in touch, and why. Paid and lost leads never do. */
@@ -215,8 +217,10 @@ export function followUpOf(l: Lead, entries: ProgressEntry[], today = todayStr()
   if (l.stage === 'Call booked') {
     if (!l.callDate || l.callDate > today) return null
     const since = dayNumber(today) - dayNumber(l.callDate)
-    // Anything logged on or after the call day counts as the follow-up.
-    if (last >= l.callDate && (entries.length > 0 || last > l.callDate)) return null
+    // Only a note written on or after the call day clears it. The automatic Cal.com
+    // booking line and plain edits do not count, since they are not about how the call went.
+    const afterCall = entries.some((e) => !isBookingLine(e.body) && localDay(e.createdAt) >= l.callDate!)
+    if (afterCall) return null
     return { reason: since === 0 ? 'Call is today. Log how it goes.' : `Call was ${plural(since)} ago and nothing is logged since.`, days: since }
   }
 

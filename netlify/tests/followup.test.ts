@@ -42,6 +42,12 @@ describe('who needs a follow-up', () => {
     expect(followUpOf(booked, [entry(noon('2026-12-05'))], today)).toBeNull()
   })
 
+  it('does not treat the Cal.com booking line or a plain edit as a post-call note', () => {
+    const booked = lead({ stage: 'Call booked', callDate: '2026-12-04', updatedAt: noon('2026-12-07') })
+    const bookingLine: ProgressEntry = { ...entry(noon('2026-12-07')), body: 'Discovery call booked on Cal.com for 4 Dec.' }
+    expect(followUpOf(booked, [bookingLine], today)?.days).toBe(3)
+  })
+
   it('never flags paid or lost leads', () => {
     expect(followUpOf(lead({ stage: 'Paid / started', leadDate: '2026-10-01' }), [], today)).toBeNull()
     expect(followUpOf(lead({ stage: 'Lost', leadDate: '2026-10-01' }), [], today)).toBeNull()
