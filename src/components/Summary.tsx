@@ -17,7 +17,7 @@ export function Summary({ s }: { s: MonthSummary }) {
     <>
       <div className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] border-y border-line">
         <Stat k="Leads in" v={s.leads.length} n={s.leads.length ? 'came in this month' : 'none yet'} />
-        <Stat k="Big projects" v={s.big} n="5,000+ sq ft" />
+        <Stat k="Big projects" v={s.big} n="over 3,000 sq ft" />
         <Stat k="Call booked or later" v={s.calls} n="of this month's leads" />
         <Stat k="Paid clients" v={s.clients} n="of this month's leads" />
         <Stat k="Fees paid" v={money(s.fees)} n="payments dated this month" />

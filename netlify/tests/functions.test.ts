@@ -1,0 +1,154 @@
+import { createHmac } from 'node:crypto'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { handleCal } from '../functions/cal-webhook'
+import { handleIntake } from '../functions/lead-intake'
+import { matchLead } from '../lib/server'
+
+const env = {
+  SUPABASE_URL: 'https://x.supabase.co',
+  SUPABASE_SECRET_KEY: 'sb_secret_test',
+  CAL_WEBHOOK_SECRET: 'calsecret',
+  INTAKE_SECRET: 'intakesecret',
+}
+
+type Row = Record<string, unknown>
+let leads: Row[]
+let updates: Row[]
+let calls: { method: string; url: string; body?: Row }[]
+
+beforeEach(() => {
+  leads = [
+    { id: 'L1', name: 'Edward K Mensah', stage: 'New lead', call_date: null, lead_date: '2026-11-23' },
+    { id: 'L2', name: 'Kenyatta Johnigan-Dumas', stage: 'Call booked', call_date: '2026-12-08', lead_date: '2026-11-08' },
+  ]
+  updates = []
+  calls = []
+  vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+    const body = init.body ? (JSON.parse(init.body as string) as Row) : undefined
+    const method = init.method ?? 'GET'
+    calls.push({ method, url, body })
+    const ok = (data: unknown) => new Response(JSON.stringify(data), { status: 200 })
+    if (url.includes('/rest/v1/leads?select')) return ok(leads)
+    if (url.includes('/rest/v1/leads?on_conflict')) {
+      if (leads.some((l) => l.external_id === body?.external_id)) return ok([])
+      const row = { id: `N${leads.length}`, ...body }
+      leads.push(row)
+      return ok([row])
+    }
+    if (url.includes('/rest/v1/leads') && method === 'POST') {
+      const row = { id: `N${leads.length}`, ...body }
+      leads.push(row)
+      return ok([row])
+    }
+    if (url.includes('/rest/v1/lead_updates') && method === 'GET') {
+      return ok(updates.filter((u) => url.includes(encodeURIComponent(u.body as string))))
+    }
+    if (url.includes('/rest/v1/lead_updates') && method === 'POST') {
+      updates.push(body ?? {})
+      return ok([body])
+    }
+    return ok([])
+  })
+})
+afterEach(() => vi.unstubAllGlobals())
+
+const cal = (event: unknown, secret = env.CAL_WEBHOOK_SECRET) => {
+  const raw = JSON.stringify(event)
+  const sig = createHmac('sha256', secret).update(raw).digest('hex')
+  return new Request('https://t/api/cal-webhook', { method: 'POST', body: raw, headers: { 'x-cal-signature-256': sig } })
+}
+const booking = (triggerEvent: string, name: string, startTime: string, extra = {}) => ({
+  triggerEvent,
+  payload: { startTime, attendees: [{ name, email: 'secret@example.com' }], ...extra },
+})
+
+describe('name matching', () => {
+  it('finds a lead with a middle initial', () => {
+    expect(matchLead(leads as never, 'Edward Mensah')?.id).toBe('L1')
+  })
+  it('finds a lead by first and last name inside a longer name', () => {
+    expect(matchLead(leads as never, 'kenyatta dumas')?.id).toBe('L2')
+  })
+  it('does not match on a single shared first name', () => {
+    expect(matchLead(leads as never, 'Edward')).toBeNull()
+  })
+})
+
+describe('cal webhook', () => {
+  it('rejects a bad signature', async () => {
+    const res = await handleCal(cal(booking('BOOKING_CREATED', 'Edward Mensah', '2026-12-08T17:15:00Z'), 'wrong'), env)
+    expect(res.status).toBe(401)
+    expect(calls.length).toBe(0)
+  })
+
+  it('moves a matched lead to Call booked with the Eastern date and logs it', async () => {
+    const res = await handleCal(cal(booking('BOOKING_CREATED', 'Edward Mensah', '2026-12-08T17:15:00Z', { additionalNotes: 'Garage ADU' })), env)
+    expect(res.status).toBe(200)
+    const patch = calls.find((c) => c.method === 'PATCH')
+    expect(patch?.url).toContain('id=eq.L1')
+    expect(patch?.body).toMatchObject({ call_date: '2026-12-08', stage: 'Call booked' })
+    expect(updates[0].body).toContain('Tue 8 Dec, 12:15 pm ET')
+    expect(updates[0].body).toContain('Garage ADU')
+  })
+
+  it('uses the Eastern date for a late-evening booking', async () => {
+    await handleCal(cal(booking('BOOKING_CREATED', 'Edward Mensah', '2026-12-09T02:00:00Z')), env)
+    expect(calls.find((c) => c.method === 'PATCH')?.body).toMatchObject({ call_date: '2026-12-08' })
+  })
+
+  it('creates a lead when nobody matches, without storing the email', async () => {
+    const res = await handleCal(cal(booking('BOOKING_CREATED', 'New Person', '2026-12-10T15:00:00Z')), env)
+    expect(await res.json()).toHaveProperty('created')
+    const insert = calls.find((c) => c.method === 'POST' && c.url.endsWith('/leads'))
+    expect(insert?.body).toMatchObject({ name: 'New Person', source: 'Other', stage: 'Call booked' })
+    expect(JSON.stringify(calls)).not.toContain('secret@example.com')
+  })
+
+  it('does not log the same booking twice', async () => {
+    const e = booking('BOOKING_CREATED', 'Edward Mensah', '2026-12-08T17:15:00Z')
+    await handleCal(cal(e), env)
+    await handleCal(cal(e), env)
+    expect(updates.length).toBe(1)
+  })
+
+  it('clears the call when that booking is cancelled', async () => {
+    const res = await handleCal(cal(booking('BOOKING_CANCELLED', 'Kenyatta Dumas', '2026-12-08T17:15:00Z')), env)
+    expect(res.status).toBe(200)
+    expect(calls.find((c) => c.method === 'PATCH')?.body).toMatchObject({ call_date: null, stage: 'Contacted' })
+    expect(updates[0].body).toContain('cancelled')
+  })
+
+  it('answers a test ping', async () => {
+    expect((await handleCal(cal({ triggerEvent: 'PING' }), env)).status).toBe(200)
+  })
+})
+
+describe('lead intake', () => {
+  const post = (body: unknown, secret = env.INTAKE_SECRET) =>
+    new Request('https://t/api/lead-intake', { method: 'POST', body: JSON.stringify(body), headers: { 'x-intake-secret': secret } })
+  const lead = { externalId: 'meta-1', name: 'Pat Smith', size: '1,000-5,000 sqft', type: 'Residential', location: 'Ohio', start: 'As soon as possible' }
+
+  it('rejects a wrong secret', async () => {
+    expect((await handleIntake(post(lead, 'nope'), env)).status).toBe(401)
+  })
+
+  it('adds a lead, works out big from the range, and ignores contact details', async () => {
+    const res = await handleIntake(post({ ...lead, email: 'a@b.com', phone: '+15550001111' }), env)
+    expect(res.status).toBe(200)
+    const insert = calls.find((c) => c.url.includes('on_conflict'))
+    expect(insert?.body).toMatchObject({ name: 'Pat Smith', band: 'big', rate: 5, stage: 'New lead', external_id: 'meta-1', note: 'Start: As soon as possible.' })
+    expect(JSON.stringify(calls)).not.toMatch(/a@b\.com|5550001111/)
+    expect(updates[0].body).toContain('Meta lead form')
+  })
+
+  it('skips a lead it already has', async () => {
+    await handleIntake(post(lead), env)
+    const res = await handleIntake(post(lead), env)
+    expect(await res.json()).toEqual({ duplicate: true })
+    expect(updates.length).toBe(1)
+  })
+
+  it('requires a name and id', async () => {
+    expect((await handleIntake(post({ name: 'x' }), env)).status).toBe(400)
+  })
+})

@@ -82,8 +82,8 @@ export default function App() {
           </div>
           <Summary s={summary} />
           <AddLead month={month} onAdd={add} />
-          <LeadTable title="Big projects" hint="5,000 sq ft and up. These get a personal call." empty="No big projects this month." rows={big} updates={updates} onUpdate={update} onRemove={remove} onAddUpdate={addUpdate} onRemoveUpdate={removeUpdate} />
-          <LeadTable title="Smaller projects" hint="Under 5,000 sq ft, or size not given. These stay automated." empty="No smaller projects this month." rows={small} updates={updates} onUpdate={update} onRemove={remove} onAddUpdate={addUpdate} onRemoveUpdate={removeUpdate} />
+          <LeadTable title="Big projects" hint="Over 3,000 sq ft. These get a personal call." empty="No big projects this month." rows={big} updates={updates} onUpdate={update} onRemove={remove} onAddUpdate={addUpdate} onRemoveUpdate={removeUpdate} />
+          <LeadTable title="Smaller projects" hint="3,000 sq ft or less, or size not given. These stay automated." empty="No smaller projects this month." rows={small} updates={updates} onUpdate={update} onRemove={remove} onAddUpdate={addUpdate} onRemoveUpdate={removeUpdate} />
         </>
       )}
 

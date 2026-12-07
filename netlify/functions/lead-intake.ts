@@ -1,0 +1,72 @@
+import { bandOf, defaultRate } from '../../src/lib/leads'
+import { clip, etDate, json, rest, safeEqual, type Env } from '../lib/server'
+
+interface InsertedLead {
+  id: string
+}
+
+/**
+ * Called by Make for each new Meta lead. Accepts only the fields below, so phone
+ * numbers and emails can never be stored even if Make sends them.
+ */
+export async function handleIntake(req: Request, env: Env): Promise<Response> {
+  if (req.method !== 'POST') return json(405, { error: 'POST only' })
+  if (!env.INTAKE_SECRET || !env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) return json(500, { error: 'Not configured' })
+  if (!safeEqual(req.headers.get('x-intake-secret') ?? '', env.INTAKE_SECRET)) return json(401, { error: 'Bad secret' })
+
+  let b: Record<string, unknown>
+  try {
+    b = (await req.json()) as Record<string, unknown>
+  } catch {
+    return json(400, { error: 'Invalid JSON' })
+  }
+
+  const externalId = clip(b.externalId, 100)
+  const name = clip(b.name, 120)
+  if (!externalId || !name) return json(400, { error: 'externalId and name are required' })
+
+  const size = clip(b.size, 80)
+  const start = clip(b.start, 80)
+  const scope = clip(b.scope, 300)
+  const date = clip(b.leadDate, 10)
+  const leadDate = /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : etDate(new Date())
+  const source = 'Meta lead ad'
+  const note = [start && `Start: ${start}.`, scope && `Asked for: ${scope}.`].filter(Boolean).join(' ')
+
+  const inserted = await rest<InsertedLead[]>(
+    env,
+    'POST',
+    'leads?on_conflict=external_id',
+    {
+      name,
+      lead_date: leadDate,
+      source,
+      size_text: size,
+      band: bandOf(size),
+      type: clip(b.type, 120),
+      location: clip(b.location, 120),
+      stage: 'New lead',
+      rate: defaultRate(source),
+      payments: [],
+      note,
+      external_id: externalId,
+      updated_by: 'Meta lead form',
+    },
+    'resolution=ignore-duplicates,return=representation',
+  )
+
+  if (!inserted.length) return json(200, { duplicate: true })
+  await rest(env, 'POST', 'lead_updates', { lead_id: inserted[0].id, body: 'Lead came in through the Meta lead form.', author: 'Meta lead form' })
+  return json(200, { added: true, id: inserted[0].id })
+}
+
+export default async (req: Request) => {
+  try {
+    return await handleIntake(req, process.env as Env)
+  } catch (e) {
+    console.error(e)
+    return json(500, { error: 'Failed' })
+  }
+}
+
+export const config = { path: '/api/lead-intake' }

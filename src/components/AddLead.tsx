@@ -48,7 +48,7 @@ export function AddLead({ month, onAdd }: Props) {
           <label className={label}>Band
             <select className="field text-fg" value={band} onChange={(e) => setBand(e.target.value as 'auto' | Band)}>
               <option value="auto">Auto from size</option>
-              <option value="big">Big (5,000+ sq ft)</option>
+              <option value="big">Big (over 3,000 sq ft)</option>
               <option value="small">Smaller</option>
             </select>
           </label>

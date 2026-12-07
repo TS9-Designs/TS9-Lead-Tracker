@@ -1,0 +1,79 @@
+# Automatic leads and bookings
+
+Two Netlify functions keep the tracker current without anyone typing:
+
+| Function | Address | Called by | What it does |
+|---|---|---|---|
+| `cal-webhook` | `/api/cal-webhook` | Cal.com | Sets Call booked and the call date, logs it in Progress, handles reschedules and cancellations. Creates a lead if the name is not found. |
+| `lead-intake` | `/api/lead-intake` | Make | Adds each new Meta lead (name, size, type, place, start timing), works out big or small, and skips a lead it already has. |
+
+Neither function ever stores an email address or phone number. `lead-intake` only reads the fields listed below; anything else Make sends is dropped.
+
+## 1. Run the database changes
+
+In the Supabase SQL editor, run `supabase/migrations/003_external_id.sql` (after `002`).
+
+## 2. Create two secrets
+
+Run this twice in a terminal and keep the two results (one for Cal.com, one for Make):
+
+```bash
+openssl rand -hex 32
+```
+
+## 3. Add environment variables in Netlify
+
+Site configuration > Environment variables:
+
+| Name | Value |
+|---|---|
+| `SUPABASE_URL` | The Supabase project URL, with no path on the end |
+| `SUPABASE_SECRET_KEY` | The Supabase secret key (`sb_secret_...`). Server only. Never add a `VITE_` prefix. |
+| `CAL_WEBHOOK_SECRET` | First secret from step 2 |
+| `INTAKE_SECRET` | Second secret from step 2 |
+
+Then Deploys > Trigger deploy so the functions pick them up.
+
+## 4. Cal.com webhook
+
+Cal.com > Settings > Developer > Webhooks > New:
+
+- Subscriber URL: `https://ts9-lead-tracker.netlify.app/api/cal-webhook`
+- Triggers: Booking created, Booking rescheduled, Booking cancelled
+- Secret: the `CAL_WEBHOOK_SECRET` value
+
+Use the test ping to check it answers. Bookings are matched to leads by name (the tracker has no emails), so a misspelled name creates a second row that can be merged by hand.
+
+## 5. Make scenario for Meta leads
+
+1. New scenario. Module 1: **Facebook Lead Ads > Watch Leads**. Connect the TS9 page and choose the lead form.
+2. Module 2: **HTTP > Make a request**.
+   - URL: `https://ts9-lead-tracker.netlify.app/api/lead-intake`
+   - Method: POST
+   - Headers: `x-intake-secret` = the `INTAKE_SECRET` value
+   - Body type: Raw. Content type: JSON (application/json)
+   - Request content:
+
+```json
+{
+  "externalId": "{{1.id}}",
+  "leadDate": "{{formatDate(1.createdTime; "YYYY-MM-DD"; "America/New_York")}}",
+  "name": "{{1.fullName}}",
+  "size": "<Project Size answer>",
+  "type": "<Project Type answer>",
+  "location": "<Where is your project located answer>",
+  "start": "<When would you like to start answer>",
+  "scope": "<Is this for MEP answer>"
+}
+```
+
+Replace each `<...>` by clicking the field and choosing the matching form answer from module 1's output. Run the scenario once on a real lead first so Make can show those answers. Do not map email or phone.
+
+3. Set the schedule (every 15 minutes is plenty) and turn the scenario on.
+4. Check the response of the HTTP module: `{"added":true,...}` for a new lead, `{"duplicate":true}` for one already there.
+
+Leads already in the tracker are not affected. Only leads that come in after the scenario is on are added.
+
+## Rotating a secret
+
+Change the value in Netlify and in Cal.com or Make, then trigger a deploy.

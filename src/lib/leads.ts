@@ -66,25 +66,33 @@ export const REPEAT_CLIENT_RATE = 0
 export const defaultRate = (source: Source) =>
   source === 'Repeat client' ? REPEAT_CLIENT_RATE : NEW_CLIENT_RATE
 
-export const BIG_SQFT = 5000
+/** A project is big when it is over this many square feet. */
+export const BIG_OVER_SQFT = 3000
 
+/**
+ * The size a lead gave, in sq ft. A range such as "1,000-5,000" counts by its top end,
+ * so it returns 5000. "More than 3,000" returns just over 3,000.
+ */
 export function parseSize(text: string): number | null {
   if (!text) return null
   const s = text.toLowerCase().replace(/,/g, '')
   const nums = (s.match(/\d+(\.\d+)?/g) ?? []).map(Number)
   if (!nums.length) return null
+  const isK = /\bk\b|\dk/.test(s) && !/sq/.test(s)
   let v: number
-  if (/more than|over|\+/.test(s) && nums.length === 1) v = nums[0]
-  else if (nums.length >= 2 && /-|to/.test(s)) v = (nums[0] + nums[1]) / 2
-  else v = nums[0]
-  if (/\bk\b|\dk/.test(s) && v < 1000 && !/sq/.test(s)) v *= 1000
+  if (nums.length >= 2 && /-|to/.test(s)) v = Math.max(nums[0], nums[1])
+  else {
+    v = nums[0]
+    if (/more than|over|above|\+|>/.test(s)) v += 1
+  }
+  if (isK && v < 1000) v *= 1000
   if (/sqm|m2|sq m|square met/.test(s)) v *= 10.76
   return v
 }
 
 export const bandOf = (text: string): Band => {
   const v = parseSize(text)
-  return v !== null && v >= BIG_SQFT ? 'big' : 'small'
+  return v !== null && v > BIG_OVER_SQFT ? 'big' : 'small'
 }
 
 export const paidTotal = (l: Lead) =>

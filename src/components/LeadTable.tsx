@@ -209,7 +209,7 @@ function Details({ l, entries, onUpdate, onRemove, onAddUpdate, onRemoveUpdate }
           </label>
           <label className={label}>Size band
             <select className="field text-fg" value={l.band} onChange={(e) => onUpdate(l.id, { band: e.target.value as Lead['band'] })}>
-              <option value="big">Big (5,000+ sq ft)</option>
+              <option value="big">Big (over 3,000 sq ft)</option>
               <option value="small">Smaller</option>
             </select>
           </label>

@@ -10,7 +10,7 @@ Type the email you were invited with and click "Email me a link". Open the email
 
 The page opens on the current month. The arrows by the month name move back and forward. The figures at the top show how many leads came in that month, how many are big, how many have a call booked or later, how many have paid, the fees paid, and the bonus.
 
-Below that are two tables. **Big projects** are 5,000 sq ft and up. **Smaller projects** are everything else, and these stay automated.
+Below that are two tables. **Big projects** are over 3,000 sq ft (a range counts by its top end, so 1,000-5,000 is big). **Smaller projects** are everything else, and these stay automated.
 
 ## Keeping the progress up to date
 

@@ -3,7 +3,7 @@
 Shared month-to-month lead and bonus tracker. React, TypeScript, Tailwind CSS, Supabase (database and email sign-in).
 
 - Bonus is 5% of fees paid on new clients. Repeat-client rows default to 0%. The rate is editable per lead.
-- Big projects are 5,000+ sq ft; everything else is smaller.
+- Big projects are over 3,000 sq ft; a size range counts by its top end. Everything else is smaller.
 - No phone numbers or emails are stored here. Those stay in Mailchimp.
 
 ## Setup
@@ -16,9 +16,12 @@ Shared month-to-month lead and bonus tracker. React, TypeScript, Tailwind CSS, S
 ```bash
 npm install
 npm run dev
+npm test
 ```
 
 After `schema.sql`, also run the files in `supabase/migrations/` in order (they add the per-lead progress log).
+
+Automatic lead and booking sync is described in `docs/AUTOMATION.md`.
 
 ## Deploy (Netlify or Vercel)
 
