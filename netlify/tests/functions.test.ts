@@ -141,6 +141,17 @@ describe('lead intake', () => {
     expect(updates[0].body).toContain('Meta lead form')
   })
 
+  it('turns a Meta timestamp into the Eastern date and start slugs into words', async () => {
+    await handleIntake(post({ ...lead, leadDate: '2026-12-07T02:30:00.000Z', start: 'in_the_next_12_months' }), env)
+    const insert = calls.find((c) => c.url.includes('on_conflict'))
+    expect(insert?.body).toMatchObject({ lead_date: '2026-12-06', note: 'Start: in the next 12 months.' })
+  })
+
+  it('accepts a start sent as a list', async () => {
+    await handleIntake(post({ ...lead, start: ['as_soon_as_possible'] }), env)
+    expect(calls.find((c) => c.url.includes('on_conflict'))?.body).toMatchObject({ note: 'Start: as soon as possible.' })
+  })
+
   it('skips a lead it already has', async () => {
     await handleIntake(post(lead), env)
     const res = await handleIntake(post(lead), env)

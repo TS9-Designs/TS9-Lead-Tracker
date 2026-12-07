@@ -26,10 +26,16 @@ export async function handleIntake(req: Request, env: Env): Promise<Response> {
   if (!externalId || !name) return json(400, { error: 'externalId and name are required' })
 
   const size = clip(b.size, 80)
-  const start = clip(b.start, 80)
+  const rawStart = Array.isArray(b.start) ? b.start.join(', ') : b.start
+  const start = clip(rawStart, 80).replace(/_/g, ' ').trim()
   const scope = clip(b.scope, 300)
-  const date = clip(b.leadDate, 10)
-  const leadDate = /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : etDate(new Date())
+  const rawDate = clip(b.leadDate, 40)
+  const stamp = /^\d{4}-\d{2}-\d{2}T/.test(rawDate) ? new Date(rawDate) : null
+  const leadDate = /^\d{4}-\d{2}-\d{2}$/.test(rawDate)
+    ? rawDate
+    : stamp && !Number.isNaN(stamp.getTime())
+      ? etDate(stamp)
+      : etDate(new Date())
   const source = 'Meta lead ad'
   const note = [start && `Start: ${start}.`, scope && `Asked for: ${scope}.`].filter(Boolean).join(' ')
 
