@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { dialable, nameOf, useTeam } from '../lib/team'
 import {
   SOURCES,
   STAGES,
@@ -86,9 +87,49 @@ function Progress({ leadId, entries, onAdd, onRemove }: {
   )
 }
 
+function CopyButton({ text, label }: { text: string; label: string }) {
+  const [done, setDone] = useState(false)
+  return (
+    <button
+      className="btn"
+      aria-label={`Copy ${label}`}
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(text)
+          setDone(true)
+          setTimeout(() => setDone(false), 1500)
+        } catch { /* clipboard blocked: the number is still on screen to select */ }
+      }}
+    >
+      {done ? 'Copied' : 'Copy'}
+    </button>
+  )
+}
+
+/** Phone and email with one tap to call, write or copy, so nobody needs Mailchimp to reach a lead. */
+export function ContactLine({ l }: { l: Lead }) {
+  if (!l.phone && !l.email) return null
+  return (
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px]">
+      {l.phone && (
+        <span className="flex items-center gap-2">
+          <a className="font-medium text-accent underline-offset-2 hover:underline" href={`tel:${dialable(l.phone)}`}>{l.phone}</a>
+          <CopyButton text={l.phone} label="phone number" />
+        </span>
+      )}
+      {l.email && (
+        <span className="flex min-w-0 items-center gap-2">
+          <a className="truncate font-medium text-accent underline-offset-2 hover:underline" href={`mailto:${l.email}`}>{l.email}</a>
+          <CopyButton text={l.email} label="email" />
+        </span>
+      )}
+    </div>
+  )
+}
+
 function Text({ lead, field, onUpdate, label, type = 'text' }: {
   lead: Lead
-  field: 'leadDate' | 'sizeText' | 'location' | 'callDate'
+  field: 'leadDate' | 'sizeText' | 'location' | 'callDate' | 'email' | 'phone'
   onUpdate: Props['onUpdate']
   label: string
   type?: string
@@ -160,6 +201,7 @@ export function LeadRow({ l, entries, open, toggle, showReason, onUpdate, onRemo
           </button>
         </div>
 
+        {(l.phone || l.email) && <div className="col-span-full"><ContactLine l={l} /></div>}
         {(showReason && flag) ? (
           <div className="col-span-full text-[13px] text-danger">{flag.reason}</div>
         ) : latest ? (
@@ -182,11 +224,25 @@ export function Details({ l, entries, onUpdate, onRemove, onAddUpdate, onRemoveU
   onRemoveUpdate: Props['onRemoveUpdate']
 }) {
   const [armed, setArmed] = useState(false)
+  const team = useTeam()
   const label = 'grid gap-1 text-xs text-muted'
   return (
     <div className="border-t border-line bg-bg px-4 py-4">
       <div>
+        <div className="mb-4"><ContactLine l={l} /></div>
         <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-x-5 gap-y-3.5">
+          <label className={label}>Phone
+            <Text lead={l} field="phone" type="tel" label="Phone" onUpdate={onUpdate} />
+          </label>
+          <label className={label}>Email
+            <Text lead={l} field="email" type="email" label="Email" onUpdate={onUpdate} />
+          </label>
+          <label className={label}>Looked after by
+            <select className="field text-fg" value={l.owner ?? ''} onChange={(e) => onUpdate(l.id, { owner: e.target.value || null })}>
+              <option value="">Nobody yet</option>
+              {[...new Set([...team, ...(l.owner ? [l.owner] : [])])].map((e) => <option key={e} value={e}>{nameOf(e)}</option>)}
+            </select>
+          </label>
           <label className={label}>Date it came in
             <Text lead={l} field="leadDate" type="date" label="Date" onUpdate={onUpdate} />
           </label>

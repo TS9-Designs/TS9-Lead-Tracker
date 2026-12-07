@@ -21,7 +21,7 @@ export function HowItWorks() {
             <li>Bonus is 5% of the fees a new client has actually paid. Nothing counts until a payment is logged.</li>
             <li>A returning client's new project is its own row with the source "Repeat client", and its rate starts at 0%. Change the rate if you agree otherwise.</li>
             <li>Big projects are over 3,000 sq ft and get a personal call. A size range counts by its top end, so 1,000-5,000 is big. Smaller ones stay automated.</li>
-            <li>Phone numbers and emails are not kept here. They stay in Mailchimp.</li>
+            <li>Phone and email show on a lead when we have them, so you can call, write or copy from here. Mailchimp stays the master list.</li>
           </ul>
         </div>
         <div className="sm:col-span-2">

@@ -10,6 +10,7 @@ import { Board } from './components/Board'
 import { Summary } from './components/Summary'
 import { useLeads } from './hooks/useLeads'
 import { usePresence } from './hooks/usePresence'
+import { TeamContext } from './lib/team'
 import { useTheme } from './hooks/useTheme'
 import { lastSeenLabel, monthLabel, monthsWithData, shiftMonth, summarize, todayYM } from './lib/leads'
 import { configured, supabase } from './lib/supabase'
@@ -29,9 +30,10 @@ export default function App() {
     return () => data.subscription.unsubscribe()
   }, [])
 
-  const { leads, updates, loaded, error, clearError, update, add, remove, addUpdate, removeUpdate } = useLeads(session)
+  const { leads, updates, loaded, error, clearError, update, add, reorder, remove, addUpdate, removeUpdate } = useLeads(session)
   const others = usePresence(session)
   const { theme, toggle: toggleTheme } = useTheme()
+  const team = useMemo(() => [...new Set([session?.user.email, ...others.map((o) => o.email)].filter((e): e is string => !!e))], [session, others])
   const months = useMemo(() => monthsWithData(leads), [leads])
   const month = picked ?? (months.length ? months[months.length - 1] : todayYM())
   const summary = useMemo(() => summarize(leads, month), [leads, month])
@@ -42,6 +44,7 @@ export default function App() {
   if (!session) return <Login />
 
   return (
+    <TeamContext.Provider value={team}>
     <div className="mx-auto min-w-0 max-w-[1120px] px-4 pb-14 pt-7">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-line pb-4">
         <div className="flex min-w-0 items-center gap-3">
@@ -118,13 +121,14 @@ export default function App() {
           </div>
           <Summary s={summary} bars={false} />
           <AddLead month={month} onAdd={add} />
-          <Board leads={summary.leads} updates={updates} onUpdate={update} onRemove={remove} onAddUpdate={addUpdate} onRemoveUpdate={removeUpdate} />
+          <Board leads={summary.leads} updates={updates} onReorder={reorder} me={session.user.email ?? null} onUpdate={update} onRemove={remove} onAddUpdate={addUpdate} onRemoveUpdate={removeUpdate} />
         </>
       )}
 
       <p className="mt-7 text-xs text-muted">
-        Bonus is 5% of fees paid on new clients; repeat-client projects default to 0%. Either rate can be changed per lead under Details. Lead phone numbers and emails stay in Mailchimp, not here.
+        Bonus is 5% of fees paid on new clients; repeat-client projects default to 0%. Either rate can be changed per lead under Details. Phone numbers and emails are shown to signed-in team members only; Mailchimp stays the master list for emails and texts.
       </p>
     </div>
+    </TeamContext.Provider>
   )
 }

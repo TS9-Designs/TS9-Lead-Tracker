@@ -7,7 +7,7 @@ Two Netlify functions keep the tracker current without anyone typing:
 | `cal-webhook` | `/api/cal-webhook` | Cal.com | Sets Call booked and the call date, logs it in Progress, handles reschedules and cancellations. Creates a lead if the name is not found. |
 | `lead-intake` | `/api/lead-intake` | Make | Adds each new Meta lead (name, size, type, place, start timing), works out big or small, and skips a lead it already has. |
 
-Neither function ever stores an email address or phone number. `lead-intake` only reads the fields listed below; anything else Make sends is dropped.
+`lead-intake` only reads the fields listed below; anything else Make sends is dropped. Email and phone are stored so the team can reach a lead from the tracker. `cal-webhook` stores the booker's email (and phone if Cal.com sends one) when it creates a lead or when the lead has none.
 
 ## 1. Run the database changes
 
@@ -60,6 +60,8 @@ Use the test ping to check it answers. Bookings are matched to leads by name (th
   "leadDate": "{{formatDate(1.createdTime; "YYYY-MM-DD"; "America/New_York")}}",
   "name": "{{1.fullName}}",
   "size": "<Project Size answer>",
+  "email": "<Email answer>",
+  "phone": "<Phone answer>",
   "type": "<Project Type answer>",
   "location": "<Where is your project located answer>",
   "start": "<When would you like to start answer>",
@@ -67,7 +69,7 @@ Use the test ping to check it answers. Bookings are matched to leads by name (th
 }
 ```
 
-Replace each `<...>` by clicking the field and choosing the matching form answer from module 1's output. Run the scenario once on a real lead first so Make can show those answers. Do not map email or phone.
+Replace each `<...>` by clicking the field and choosing the matching form answer from module 1's output. Run the scenario once on a real lead first so Make can show those answers. Also map `email` and `phone` from the form's email and phone answers.
 
 3. Set the schedule (every 15 minutes is plenty) and turn the scenario on.
 4. Check the response of the HTTP module: `{"added":true,...}` for a new lead, `{"duplicate":true}` for one already there.

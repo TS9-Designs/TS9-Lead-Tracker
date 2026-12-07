@@ -49,6 +49,10 @@ export interface Lead {
   rate: number // percent
   payments: Payment[]
   note: string
+  email: string
+  phone: string
+  owner: string | null // email of the team member looking after this lead
+  position: number | null // order within a board column; null until someone reorders
   updatedBy: string | null
   updatedAt: string | null
 }

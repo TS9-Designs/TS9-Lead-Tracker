@@ -3,7 +3,7 @@ import { SOURCES, bandOf, todayStr, ym, type Band, type Source } from '../lib/le
 
 interface Props {
   month: string
-  onAdd: (d: { name: string; leadDate: string; source: Source; sizeText: string; location: string; band: Band }) => Promise<void>
+  onAdd: (d: { name: string; leadDate: string; source: Source; sizeText: string; location: string; band: Band; email: string; phone: string }) => Promise<void>
 }
 
 export function AddLead({ month, onAdd }: Props) {
@@ -14,6 +14,8 @@ export function AddLead({ month, onAdd }: Props) {
   const [source, setSource] = useState<Source>('Meta lead ad')
   const [size, setSize] = useState('')
   const [where, setWhere] = useState('')
+  const [email, setEmail] = useState('')
+  const [phone, setPhone] = useState('')
   const [band, setBand] = useState<'auto' | Band>('auto')
 
   async function submit(e: FormEvent) {
@@ -26,8 +28,10 @@ export function AddLead({ month, onAdd }: Props) {
       sizeText: size.trim(),
       location: where.trim(),
       band: band === 'auto' ? bandOf(size) : band,
+      email: email.trim(),
+      phone: phone.trim(),
     })
-    setName(''); setSize(''); setWhere(''); setBand('auto'); setDate(startDate()); setOpen(false)
+    setName(''); setSize(''); setWhere(''); setEmail(''); setPhone(''); setBand('auto'); setDate(startDate()); setOpen(false)
   }
 
   const label = 'grid gap-1 text-xs text-muted'
@@ -45,6 +49,8 @@ export function AddLead({ month, onAdd }: Props) {
           </label>
           <label className={label}>Size<input className="field text-fg" placeholder="e.g. 6000 sq ft" value={size} onChange={(e) => setSize(e.target.value)} /></label>
           <label className={label}>Where<input className="field text-fg" placeholder="City, state or ZIP" value={where} onChange={(e) => setWhere(e.target.value)} /></label>
+          <label className={label}>Phone<input className="field text-fg" type="tel" placeholder="Optional" value={phone} onChange={(e) => setPhone(e.target.value)} /></label>
+          <label className={label}>Email<input className="field text-fg" type="email" placeholder="Optional" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
           <label className={label}>Band
             <select className="field text-fg" value={band} onChange={(e) => setBand(e.target.value as 'auto' | Band)}>
               <option value="auto">Auto from size</option>

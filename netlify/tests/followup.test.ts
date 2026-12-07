@@ -4,7 +4,7 @@ import { followUpOf, needsFollowUp, type Lead, type ProgressEntry } from '../../
 const lead = (o: Partial<Lead> = {}): Lead => ({
   id: 'l1', name: 'Test', capturedAt: null, leadDate: '2026-12-01', source: 'Meta lead ad', sizeText: '5000', band: 'big',
   type: '', location: '', stage: 'New lead', callDate: null, rate: 5, payments: [], note: '',
-  updatedBy: null, updatedAt: null, ...o,
+  email: '', phone: '', owner: null, position: null, updatedBy: null, updatedAt: null, ...o,
 })
 const entry = (createdAt: string, leadId = 'l1'): ProgressEntry => ({ id: createdAt, leadId, body: 'x', author: null, createdAt })
 const noon = (d: string) => `${d}T12:00:00`

@@ -4,7 +4,7 @@ Shared month-to-month lead and bonus tracker. React, TypeScript, Tailwind CSS, S
 
 - Bonus is 5% of fees paid on new clients. Repeat-client rows default to 0%. The rate is editable per lead.
 - Big projects are over 3,000 sq ft; a size range counts by its top end. Everything else is smaller.
-- No phone numbers or emails are stored here. Those stay in Mailchimp.
+- Each lead can hold a phone and email so the team can call or write without opening Mailchimp. Only signed-in team members can read them. Mailchimp stays the master list for emails and texts.
 
 ## Setup
 

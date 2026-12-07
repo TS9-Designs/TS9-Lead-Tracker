@@ -67,7 +67,7 @@ export function useLeads(session: Session | null) {
   )
 
   const add = useCallback(
-    async (data: Pick<Lead, 'name' | 'leadDate' | 'source' | 'sizeText' | 'location'> & { band?: Lead['band'] }) => {
+    async (data: Pick<Lead, 'name' | 'leadDate' | 'source' | 'sizeText' | 'location'> & { band?: Lead['band']; email?: string; phone?: string }) => {
       const { error } = await supabase.from('leads').insert({
         ...toRow({
           ...data,
@@ -77,6 +77,8 @@ export function useLeads(session: Session | null) {
           payments: [],
           note: '',
           type: '',
+          email: data.email ?? '',
+          phone: data.phone ?? '',
         }),
         updated_by: email,
       })
@@ -84,6 +86,15 @@ export function useLeads(session: Session | null) {
     },
     [email],
   )
+
+  /** Save card order only. This is not activity on the lead, so it leaves "last updated" alone. */
+  const reorder = useCallback(async (patches: { id: string; position: number }[]) => {
+    const by = new Map(patches.map((x) => [x.id, x.position]))
+    setLeads((cur) => cur.map((l) => (by.has(l.id) ? { ...l, position: by.get(l.id)! } : l)))
+    const results = await Promise.all(patches.map((x) => supabase.from('leads').update({ position: x.position }).eq('id', x.id)))
+    const failed = results.find((r) => r.error)
+    if (failed?.error) setError(`Could not save the order: ${failed.error.message}`)
+  }, [])
 
   const remove = useCallback(async (id: string) => {
     const { error } = await supabase.from('leads').delete().eq('id', id)
@@ -114,5 +125,5 @@ export function useLeads(session: Session | null) {
     if (error) setError(`Could not remove the update: ${error.message}`)
   }, [])
 
-  return { leads, updates, loaded, error, clearError: () => setError(null), update, add, remove, addUpdate, removeUpdate }
+  return { leads, updates, loaded, error, clearError: () => setError(null), update, add, reorder, remove, addUpdate, removeUpdate }
 }

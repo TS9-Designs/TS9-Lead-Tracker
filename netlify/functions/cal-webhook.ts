@@ -4,7 +4,7 @@ interface CalPayload {
   triggerEvent?: string
   payload?: {
     startTime?: string
-    attendees?: { name?: string }[]
+    attendees?: { name?: string; email?: string; phoneNumber?: string }[]
     additionalNotes?: string
   }
 }
@@ -43,12 +43,14 @@ export async function handleCal(req: Request, env: Env): Promise<Response> {
   const start = event.payload?.startTime ? new Date(event.payload.startTime) : null
   if (!name || !start || Number.isNaN(start.getTime())) return json(400, { error: 'Missing attendee or start time' })
 
+  const email = clip(event.payload?.attendees?.[0]?.email, 200).toLowerCase()
+  const phone = clip(event.payload?.attendees?.[0]?.phoneNumber, 40)
   const callDate = etDate(start)
   const when = etLabel(start)
   const theirNote = clip(event.payload?.additionalNotes, 300)
   const noteText = theirNote ? ` Their note: "${theirNote}"` : ''
 
-  const leads = await rest<LeadStub[]>(env, 'GET', 'leads?select=id,name,stage,call_date,lead_date')
+  const leads = await rest<LeadStub[]>(env, 'GET', 'leads?select=id,name,stage,call_date,lead_date,email,phone')
   const lead = matchLead(leads, name)
   const stamp = { updated_by: 'Cal.com', updated_at: new Date().toISOString() }
 
@@ -76,6 +78,8 @@ export async function handleCal(req: Request, env: Env): Promise<Response> {
       call_date: callDate,
       rate: 5,
       payments: [],
+      email,
+      phone,
       note: 'Booked through Cal.com and not found in the tracker, so this lead was added automatically.',
       updated_by: 'Cal.com',
     })
@@ -84,7 +88,7 @@ export async function handleCal(req: Request, env: Env): Promise<Response> {
   }
 
   const advance = lead.stage === 'New lead' || lead.stage === 'Contacted'
-  await rest(env, 'PATCH', `leads?id=eq.${lead.id}`, { call_date: callDate, ...(advance ? { stage: 'Call booked' } : {}), ...stamp })
+  await rest(env, 'PATCH', `leads?id=eq.${lead.id}`, { call_date: callDate, ...(advance ? { stage: 'Call booked' } : {}), ...(email && !lead.email ? { email } : {}), ...(phone && !lead.phone ? { phone } : {}), ...stamp })
   await addProgress(env, lead.id, line)
   return json(200, { updated: lead.id })
 }

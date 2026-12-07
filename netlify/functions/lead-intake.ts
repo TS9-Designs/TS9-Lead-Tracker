@@ -6,8 +6,8 @@ interface InsertedLead {
 }
 
 /**
- * Called by Make for each new Meta lead. Accepts only the fields below, so phone
- * numbers and emails can never be stored even if Make sends them.
+ * Called by Make for each new Meta lead. Accepts only the fields below. The phone
+ * and email are kept so the team can reach a lead without opening Mailchimp.
  */
 export async function handleIntake(req: Request, env: Env): Promise<Response> {
   if (req.method !== 'POST') return json(405, { error: 'POST only' })
@@ -55,6 +55,8 @@ export async function handleIntake(req: Request, env: Env): Promise<Response> {
       rate: defaultRate(source),
       payments: [],
       note,
+      email: clip(b.email, 200).toLowerCase(),
+      phone: clip(b.phone, 40),
       external_id: externalId,
       updated_by: 'Meta lead form',
     },

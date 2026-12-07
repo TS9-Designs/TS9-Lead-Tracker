@@ -96,12 +96,12 @@ describe('cal webhook', () => {
     expect(calls.find((c) => c.method === 'PATCH')?.body).toMatchObject({ call_date: '2026-12-08' })
   })
 
-  it('creates a lead when nobody matches, without storing the email', async () => {
+  it('creates a lead when nobody matches and keeps the booker\'s email', async () => {
     const res = await handleCal(cal(booking('BOOKING_CREATED', 'New Person', '2026-12-10T15:00:00Z')), env)
     expect(await res.json()).toHaveProperty('created')
     const insert = calls.find((c) => c.method === 'POST' && c.url.endsWith('/leads'))
     expect(insert?.body).toMatchObject({ name: 'New Person', source: 'Other', stage: 'Call booked' })
-    expect(JSON.stringify(calls)).not.toContain('secret@example.com')
+    expect(insert?.body).toMatchObject({ email: 'secret@example.com' })
   })
 
   it('does not log the same booking twice', async () => {
@@ -132,12 +132,12 @@ describe('lead intake', () => {
     expect((await handleIntake(post(lead, 'nope'), env)).status).toBe(401)
   })
 
-  it('adds a lead, works out big from the range, and ignores contact details', async () => {
+  it('adds a lead, works out big from the range, and keeps the contact details', async () => {
     const res = await handleIntake(post({ ...lead, email: 'a@b.com', phone: '+15550001111' }), env)
     expect(res.status).toBe(200)
     const insert = calls.find((c) => c.url.includes('on_conflict'))
     expect(insert?.body).toMatchObject({ name: 'Pat Smith', band: 'big', rate: 5, stage: 'New lead', external_id: 'meta-1', note: 'Start: As soon as possible.' })
-    expect(JSON.stringify(calls)).not.toMatch(/a@b\.com|5550001111/)
+    expect(insert?.body).toMatchObject({ email: 'a@b.com', phone: '+15550001111' })
     expect(updates[0].body).toContain('Meta lead form')
   })
 

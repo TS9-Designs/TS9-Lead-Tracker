@@ -76,6 +76,8 @@ export interface LeadStub {
   stage: string
   call_date: string | null
   lead_date: string
+  email?: string
+  phone?: string
 }
 
 /**

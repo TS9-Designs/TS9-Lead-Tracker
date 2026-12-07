@@ -23,6 +23,10 @@ export interface LeadRow {
   rate: number
   payments: Lead['payments']
   note: string
+  email: string
+  phone: string
+  owner: string | null
+  position: number | null
   updated_by: string | null
   updated_at: string | null
 }
@@ -58,6 +62,10 @@ export const fromRow =(r: LeadRow): Lead => ({
   rate: Number(r.rate),
   payments: r.payments ?? [],
   note: r.note,
+  email: r.email ?? '',
+  phone: r.phone ?? '',
+  owner: r.owner ?? null,
+  position: r.position ?? null,
   updatedBy: r.updated_by,
   updatedAt: r.updated_at,
 })
@@ -75,6 +83,10 @@ const COLUMN: Record<keyof Omit<Lead, 'id' | 'updatedBy' | 'updatedAt' | 'captur
   rate: 'rate',
   payments: 'payments',
   note: 'note',
+  email: 'email',
+  phone: 'phone',
+  owner: 'owner',
+  position: 'position',
 }
 
 export const toRow = (patch: Partial<Lead>): Record<string, unknown> => {

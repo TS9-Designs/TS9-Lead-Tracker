@@ -40,6 +40,6 @@ Everything saves when you click away from the box. Martin sees your changes stra
 - **Notes.** Details has a notes box. Use it for anything the next person should know.
 - **Delete.** Details has Delete lead. It asks you to click twice. Deleting cannot be undone, so use the Lost stage unless a lead was added by mistake.
 - **All months** shows each month's totals in one table.
-- Phone numbers and emails are not in the tracker. They stay in Mailchimp.
+- Phone and email show on each lead, with one tap to call, write or copy. Older leads may not have them; Mailchimp has the full list.
 
 If something looks wrong or a number does not add up, tell Martin and do not try to fix it by deleting.
