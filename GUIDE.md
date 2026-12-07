@@ -10,27 +10,29 @@ Type the email you were invited with and click "Email me a link". Open the email
 
 The page opens on the current month. The arrows by the month name move back and forward. The figures at the top show how many leads came in that month, how many are big, how many have a call booked or later, how many have paid, the fees paid, and the bonus.
 
-Below that are two tables. **Big projects** are over 3,000 sq ft (a range counts by its top end, so 1,000-5,000 is big). **Smaller projects** are everything else, and these stay automated.
+The **Needs follow-up** list comes next. It shows every open lead that has gone quiet, whatever month it came in: new or contacted leads with no update for 3 days, proposals with none for 7, and booked calls that have passed with nothing logged since. Add an update, or change the stage, and the lead leaves the list. A red dot beside a name means the same thing.
+
+Below that are two lists. **Big projects** are over 3,000 sq ft (a range counts by its top end, so 1,000-5,000 is big). **Smaller projects** are everything else, and these stay automated.
 
 ## Keeping the progress up to date
 
-Every lead has a **Progress** log. Click Details on the lead's row and type a line in the box, for example "Spoke on the call, sending a price on Thursday", then click Add update. Each line is saved with the date and who wrote it, newest first. The latest line also shows under the lead's name in the table, so you can see where everyone stands without opening each one.
+Every lead has a **Progress** log. Click Details on the lead's row (size, place, call date, rate and dates are in there too) and type a line in the box, for example "Spoke on the call, sending a price on Thursday", then click Add update. Each line is saved with the date and who wrote it, newest first. The latest line also shows under the lead's name in the table, so you can see where everyone stands without opening each one.
 
 Add a line each time something happens: a call, a message, a price sent, a reply, a decision. Calls booked on Cal.com were added automatically as the first line for each lead.
 
 ## The three things you will do most
 
-1. **Change a stage.** On the lead's row, use the Stage dropdown. Hover over it for what each stage means. Choosing "Call booked" fills in today's date in the Call column. Change that date to the real call date.
-2. **Add a call date.** Click the date in the Call column and pick the day.
-3. **Log a payment.** Click Details on the lead's row, then Add a payment. Enter the date and the amount the client paid. The Fees paid and Bonus columns update straight away. Add one payment each time the client pays.
+1. **Change a stage.** On the lead's row, use the Stage dropdown. Hover over it for what each stage means. Choosing "Call booked" fills in today's date as the call date. Change that date under Details to the real call date.
+2. **Add a call date.** Open Details and pick the day under Call date.
+3. **Log a payment.** Click Details on the lead's row (size, place, call date, rate and dates are in there too), then Add a payment. Enter the date and the amount the client paid. The fees paid and bonus shown on the lead's row update straight away. Add one payment each time the client pays.
 
 Everything saves when you click away from the box. Martin sees your changes straight away, and you see his.
 
 ## The bonus
 
 - It is 5% of what a new client has actually paid. A lead with no payment logged has no bonus.
-- If a past client comes back with a new project, add it as a new lead and set the source to "Repeat client". Its rate starts at 0%. If we agree a different rate, change the number in the Rate column.
-- The Rate column can be changed for any lead.
+- If a past client comes back with a new project, add it as a new lead and set the source to "Repeat client". Its rate starts at 0%. If we agree a different rate, change the number under Bonus rate in Details.
+- The bonus rate can be changed for any lead under Details.
 
 ## Other things
 

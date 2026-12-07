@@ -5,6 +5,8 @@ import { AllMonths } from './components/AllMonths'
 import { HowItWorks } from './components/HowItWorks'
 import { LeadTable } from './components/LeadTable'
 import { Login } from './components/Login'
+import { Logo } from './components/Logo'
+import { NeedsFollowUp } from './components/NeedsFollowUp'
 import { Summary } from './components/Summary'
 import { useLeads } from './hooks/useLeads'
 import { monthLabel, monthsWithData, shiftMonth, summarize, todayYM } from './lib/leads'
@@ -40,23 +42,37 @@ export default function App() {
 
   return (
     <div className="mx-auto min-w-0 max-w-[1120px] px-4 pb-14 pt-7">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-[22px] font-semibold tracking-tight">TS9 Lead Tracker</h1>
-          <p className="mt-1 text-muted">Leads by month, how far each has got, and the bonus on fees clients pay.</p>
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-line pb-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <Logo className="h-9 w-10 shrink-0 text-fg" />
+          <div className="min-w-0">
+            <h1 className="text-[18px] font-semibold leading-tight tracking-tight">TS9 Lead Tracker</h1>
+            <p className="text-xs text-muted">Leads by month, how far each has got, and the bonus on fees clients pay.</p>
+          </div>
         </div>
-        <div className="flex items-center gap-1" role="group" aria-label="View">
-          {(['month', 'all'] as const).map((t) => (
-            <button
-              key={t}
-              aria-pressed={tab === t}
-              onClick={() => setTab(t)}
-              className="cursor-pointer rounded-card border border-line px-3.5 py-1.5 text-muted aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent"
-            >
-              {t === 'month' ? 'Month' : 'All months'}
-            </button>
-          ))}
-          <button className="ml-2 cursor-pointer px-2 py-1.5 text-muted hover:text-fg" onClick={() => supabase.auth.signOut()}>Sign out</button>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-1" role="group" aria-label="View">
+            {(['month', 'all'] as const).map((t) => (
+              <button
+                key={t}
+                aria-pressed={tab === t}
+                onClick={() => setTab(t)}
+                className="cursor-pointer rounded-card border border-line px-3.5 py-1.5 text-muted aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent"
+              >
+                {t === 'month' ? 'Month' : 'All months'}
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center gap-2 border-l border-line pl-3 text-[13px]">
+            <span aria-hidden className="grid size-7 place-items-center rounded-full bg-accent text-xs font-semibold text-bg">
+              {(session.user.email ?? '?').charAt(0).toUpperCase()}
+            </span>
+            <div className="min-w-0 leading-tight">
+              <div className="text-[11px] text-muted">Signed in as</div>
+              <div className="max-w-[200px] truncate" title={session.user.email ?? ''}>{session.user.email}</div>
+            </div>
+            <button className="cursor-pointer px-1.5 py-1 text-muted hover:text-fg" onClick={() => supabase.auth.signOut()}>Sign out</button>
+          </div>
         </div>
       </div>
 
@@ -75,7 +91,8 @@ export default function App() {
         <AllMonths leads={leads} onPick={(m) => { setPicked(m); setTab('month') }} />
       ) : (
         <>
-          <div className="mt-6 flex items-center gap-2.5">
+          <NeedsFollowUp leads={leads} updates={updates} onUpdate={update} onRemove={remove} onAddUpdate={addUpdate} onRemoveUpdate={removeUpdate} />
+          <div className="mt-9 flex items-center gap-2.5">
             <button aria-label="Previous month" className="size-8 cursor-pointer rounded-card border border-line" onClick={() => setPicked(shiftMonth(month, -1))}>‹</button>
             <div className="min-w-[150px] text-center text-lg font-semibold">{monthLabel(month)}</div>
             <button aria-label="Next month" className="size-8 cursor-pointer rounded-card border border-line" onClick={() => setPicked(shiftMonth(month, 1))}>›</button>
@@ -88,7 +105,7 @@ export default function App() {
       )}
 
       <p className="mt-7 text-xs text-muted">
-        Bonus is 5% of fees paid on new clients; repeat-client projects default to 0%. Either rate can be changed per lead in the Rate column. Lead phone numbers and emails stay in Mailchimp, not here.
+        Bonus is 5% of fees paid on new clients; repeat-client projects default to 0%. Either rate can be changed per lead under Details. Lead phone numbers and emails stay in Mailchimp, not here.
       </p>
     </div>
   )

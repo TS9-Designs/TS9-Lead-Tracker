@@ -1,10 +1,11 @@
-import { Fragment, useState } from 'react'
+import { useState } from 'react'
 import {
   SOURCES,
   STAGES,
   STAGE_HINTS,
   bonusOf,
   defaultRate,
+  followUpOf,
   money,
   paidTotal,
   todayStr,
@@ -25,6 +26,9 @@ interface Props {
   onAddUpdate: (leadId: string, body: string) => Promise<void>
   onRemoveUpdate: (id: string) => void
 }
+
+const shortDate = (d: string) =>
+  new Date(`${d}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 
 const when = (iso: string) =>
   new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
@@ -89,7 +93,7 @@ function Text({ lead, field, onUpdate, label, type = 'text' }: {
   return (
     <input
       key={lead[field] ?? ''}
-      className="cell"
+      className="field text-fg"
       type={type}
       aria-label={`${label} for ${lead.name}`}
       defaultValue={lead[field] ?? ''}
@@ -100,11 +104,12 @@ function Text({ lead, field, onUpdate, label, type = 'text' }: {
   )
 }
 
-function Row({ l, entries, open, toggle, onUpdate, onRemove, onAddUpdate, onRemoveUpdate }: {
+export function LeadRow({ l, entries, open, toggle, showReason, onUpdate, onRemove, onAddUpdate, onRemoveUpdate }: {
   l: Lead
   entries: ProgressEntry[]
   open: boolean
   toggle: () => void
+  showReason?: boolean
   onUpdate: Props['onUpdate']
   onRemove: Props['onRemove']
   onAddUpdate: Props['onAddUpdate']
@@ -112,64 +117,55 @@ function Row({ l, entries, open, toggle, onUpdate, onRemove, onAddUpdate, onRemo
 }) {
   const paid = paidTotal(l)
   const latest = entries.reduce<ProgressEntry | null>((a, u) => (!a || u.createdAt > a.createdAt ? u : a), null)
+  const flag = followUpOf(l, entries)
+  const facts = [l.type, l.location, l.sizeText && `${l.sizeText} sq ft`, l.callDate && `Call ${shortDate(l.callDate)}`].filter(Boolean).join(' · ')
   return (
-    <Fragment>
-      <tr className="border-b border-line last:border-0">
-        <td className="px-3 py-2 font-medium">
-          {l.name || '(no name)'}
-          {l.source === 'Repeat client' && (
-            <span className="ml-1.5 rounded-[10px] border border-line-strong px-1.5 text-[11px] font-normal text-muted">repeat</span>
-          )}
-          {latest && (
-            <div className="mt-0.5 max-w-[260px] truncate text-xs font-normal text-muted" title={latest.body}>
-              {when(latest.createdAt)}: {latest.body}
-            </div>
-          )}
-        </td>
-        <td className="px-3 py-2"><Text lead={l} field="leadDate" type="date" label="Date" onUpdate={onUpdate} /></td>
-        <td className="px-3 py-2"><Text lead={l} field="sizeText" label="Size" onUpdate={onUpdate} /></td>
-        <td className="px-3 py-2"><Text lead={l} field="location" label="Location" onUpdate={onUpdate} /></td>
-        <td className="px-3 py-2">
-          <select
-            className="cell cursor-pointer"
-            aria-label={`Stage for ${l.name}`}
-            title={STAGE_HINTS[l.stage]}
-            value={l.stage}
-            onChange={(e) => {
-              const stage = e.target.value as Stage
-              onUpdate(l.id, stage === 'Call booked' && !l.callDate ? { stage, callDate: todayStr() } : { stage })
-            }}
-          >
-            {STAGES.map((s) => <option key={s} title={STAGE_HINTS[s]}>{s}</option>)}
-          </select>
-        </td>
-        <td className="px-3 py-2"><Text lead={l} field="callDate" type="date" label="Call date" onUpdate={onUpdate} /></td>
-        <td className="px-3 py-2 text-right tabular-nums">{paid ? money(paid) : '–'}</td>
-        <td className="w-20 px-3 py-2 text-right">
-          <input
-            key={l.rate}
-            className="cell w-14 text-right"
-            type="number"
-            min={0}
-            max={100}
-            step={0.5}
-            aria-label={`Bonus rate for ${l.name}`}
-            defaultValue={l.rate}
-            onBlur={(e) => {
-              const r = Number(e.target.value)
-              if (r !== l.rate) onUpdate(l.id, { rate: r })
-            }}
+    <li className="border-b border-line last:border-0">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3">
+        <div className="flex min-w-0 items-center gap-2 font-medium">
+          <span
+            className={`size-[7px] shrink-0 rounded-full ${flag ? 'bg-danger' : 'bg-line-strong'}`}
+            role="img"
+            aria-label={flag ? 'Needs follow-up' : 'On track'}
           />
-        </td>
-        <td className="px-3 py-2 text-right tabular-nums">{paid ? money(bonusOf(l)) : '–'}</td>
-        <td className="px-3 py-2">
-          <button className="cursor-pointer rounded-lg px-2 py-1 text-muted hover:text-fg" aria-expanded={open} onClick={toggle}>
+          <span className="truncate">{l.name || '(no name)'}</span>
+          {l.source === 'Repeat client' && (
+            <span className="rounded-[10px] border border-line-strong px-1.5 text-[11px] font-normal text-muted">repeat</span>
+          )}
+        </div>
+        <select
+          className="cell w-auto min-w-[8.5rem] cursor-pointer"
+          aria-label={`Stage for ${l.name}`}
+          title={STAGE_HINTS[l.stage]}
+          value={l.stage}
+          onChange={(e) => {
+            const stage = e.target.value as Stage
+            onUpdate(l.id, stage === 'Call booked' && !l.callDate ? { stage, callDate: todayStr() } : { stage })
+          }}
+        >
+          {STAGES.map((s) => <option key={s} title={STAGE_HINTS[s]}>{s}</option>)}
+        </select>
+
+        <div className="min-w-0 text-[13px] text-muted">
+          {facts || 'No details yet'}
+        </div>
+        <div className="flex items-center justify-end gap-3 text-[13px] text-muted">
+          {paid > 0 && <span className="tabular-nums">{money(paid)} paid · bonus {money(bonusOf(l))}</span>}
+          <button className="cursor-pointer rounded-lg px-2 py-0.5 hover:text-fg" aria-expanded={open} onClick={toggle}>
             {open ? 'Close' : 'Details'}
           </button>
-        </td>
-      </tr>
+        </div>
+
+        {(showReason && flag) ? (
+          <div className="col-span-full text-[13px] text-danger">{flag.reason}</div>
+        ) : latest ? (
+          <div className="col-span-full min-w-0 truncate text-[13px] text-muted" title={latest.body}>
+            {when(latest.createdAt)}: {latest.body}
+          </div>
+        ) : null}
+      </div>
       {open && <Details l={l} entries={entries} onUpdate={onUpdate} onRemove={onRemove} onAddUpdate={onAddUpdate} onRemoveUpdate={onRemoveUpdate} />}
-    </Fragment>
+    </li>
   )
 }
 
@@ -184,9 +180,37 @@ function Details({ l, entries, onUpdate, onRemove, onAddUpdate, onRemoveUpdate }
   const [armed, setArmed] = useState(false)
   const label = 'grid gap-1 text-xs text-muted'
   return (
-    <tr className="border-b border-line bg-bg last:border-0">
-      <td colSpan={10} className="px-3 py-3">
+    <div className="border-t border-line bg-bg px-4 py-4">
+      <div>
         <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-x-5 gap-y-3.5">
+          <label className={label}>Date it came in
+            <Text lead={l} field="leadDate" type="date" label="Date" onUpdate={onUpdate} />
+          </label>
+          <label className={label}>Size
+            <Text lead={l} field="sizeText" label="Size" onUpdate={onUpdate} />
+          </label>
+          <label className={label}>Where
+            <Text lead={l} field="location" label="Location" onUpdate={onUpdate} />
+          </label>
+          <label className={label}>Call date
+            <Text lead={l} field="callDate" type="date" label="Call date" onUpdate={onUpdate} />
+          </label>
+          <label className={label}>Bonus rate %
+            <input
+              key={l.rate}
+              className="field text-fg"
+              type="number"
+              min={0}
+              max={100}
+              step={0.5}
+              aria-label={`Bonus rate for ${l.name}`}
+              defaultValue={l.rate}
+              onBlur={(e) => {
+                const r = Number(e.target.value)
+                if (r !== l.rate) onUpdate(l.id, { rate: r })
+              }}
+            />
+          </label>
           <label className={label}>Name
             <input key={l.name} className="field text-fg" defaultValue={l.name} onBlur={(e) => e.target.value !== l.name && onUpdate(l.id, { name: e.target.value })} />
           </label>
@@ -258,8 +282,8 @@ function Details({ l, entries, onUpdate, onRemove, onAddUpdate, onRemoveUpdate }
             {armed ? 'Click again to delete' : 'Delete lead'}
           </button>
         </div>
-      </td>
-    </tr>
+      </div>
+    </div>
   )
 }
 
@@ -282,34 +306,25 @@ export function LeadTable({ title, hint, empty, rows, updates, onUpdate, onRemov
         </div>
         <div className="text-xs text-muted">Bonus on these: {money(total)}</div>
       </div>
-      <div className="overflow-x-auto rounded-card border border-line bg-surface">
+      <div className="rounded-card border border-line bg-surface">
         {sorted.length === 0 ? (
           <div className="px-4 py-7 text-center text-muted">{empty}</div>
         ) : (
-          <table className="w-full min-w-[860px] border-collapse tabular-nums">
-            <thead>
-              <tr className="border-b border-line text-left text-xs font-medium text-muted">
-                {['Lead', 'Date', 'Size', 'Where', 'Stage', 'Call'].map((h) => <th key={h} className="whitespace-nowrap px-3 py-2.5 font-medium">{h}</th>)}
-                {['Fees paid', 'Rate %', 'Bonus'].map((h) => <th key={h} className="whitespace-nowrap px-3 py-2.5 text-right font-medium">{h}</th>)}
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {sorted.map((l) => (
-                <Row
-                  key={l.id}
-                  l={l}
-                  entries={updates.filter((u) => u.leadId === l.id)}
-                  open={openIds.has(l.id)}
-                  toggle={() => toggle(l.id)}
-                  onUpdate={onUpdate}
-                  onRemove={onRemove}
-                  onAddUpdate={onAddUpdate}
-                  onRemoveUpdate={onRemoveUpdate}
-                />
-              ))}
-            </tbody>
-          </table>
+          <ul>
+            {sorted.map((l) => (
+              <LeadRow
+                key={l.id}
+                l={l}
+                entries={updates.filter((u) => u.leadId === l.id)}
+                open={openIds.has(l.id)}
+                toggle={() => toggle(l.id)}
+                onUpdate={onUpdate}
+                onRemove={onRemove}
+                onAddUpdate={onAddUpdate}
+                onRemoveUpdate={onRemoveUpdate}
+              />
+            ))}
+          </ul>
         )}
       </div>
     </section>

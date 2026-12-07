@@ -11,7 +11,7 @@ export type Stage = (typeof STAGES)[number]
 export const STAGE_HINTS: Record<Stage, string> = {
   'New lead': 'Came in, nobody has been in touch yet.',
   Contacted: 'We have called, texted or emailed them.',
-  'Call booked': 'A call is on the calendar. Put the date in the Call column.',
+  'Call booked': 'A call is on the calendar. Set the call date under Details.',
   'Proposal sent': 'They have a price or proposal and we are waiting to hear back.',
   'Paid / started': 'They have paid and the work has started. Log each payment under Details.',
   Lost: 'Not going ahead, or no longer replying.',
@@ -166,4 +166,75 @@ export function summarize(all: Lead[], month: string): MonthSummary {
     fees,
     bonus,
   }
+}
+
+/** Days of quiet before a lead is flagged, by stage. */
+export const QUIET_DAYS: Partial<Record<Stage, number>> = {
+  'New lead': 3,
+  Contacted: 3,
+  'Proposal sent': 7,
+}
+
+export interface FollowUp {
+  reason: string
+  /** Days since the last activity, or since the call date for a past call. */
+  days: number
+}
+
+const dayNumber = (d: string) => {
+  const [y, m, day] = d.slice(0, 10).split('-').map(Number)
+  return Math.floor(Date.UTC(y, m - 1, day) / 86400000)
+}
+
+const localDay = (iso: string) => {
+  const d = new Date(iso)
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
+/** Date of the latest progress line, stage change or edit; falls back to the day the lead came in. */
+export function lastActivity(l: Lead, entries: ProgressEntry[]): string {
+  let last = l.leadDate
+  const consider = (iso: string | null) => {
+    if (!iso) return
+    const d = localDay(iso)
+    if (d > last) last = d
+  }
+  consider(l.updatedAt)
+  for (const e of entries) consider(e.createdAt)
+  return last
+}
+
+const plural = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`
+
+/** Whether a lead needs someone to get in touch, and why. Paid and lost leads never do. */
+export function followUpOf(l: Lead, entries: ProgressEntry[], today = todayStr()): FollowUp | null {
+  if (l.stage === 'Paid / started' || l.stage === 'Lost') return null
+  const last = lastActivity(l, entries)
+  const quiet = dayNumber(today) - dayNumber(last)
+
+  if (l.stage === 'Call booked') {
+    if (!l.callDate || l.callDate > today) return null
+    const since = dayNumber(today) - dayNumber(l.callDate)
+    // Anything logged on or after the call day counts as the follow-up.
+    if (last >= l.callDate && (entries.length > 0 || last > l.callDate)) return null
+    return { reason: since === 0 ? 'Call is today. Log how it goes.' : `Call was ${plural(since)} ago and nothing is logged since.`, days: since }
+  }
+
+  const limit = QUIET_DAYS[l.stage]
+  if (limit === undefined || quiet < limit) return null
+  const reason =
+    l.stage === 'New lead' ? `New lead, nobody in touch for ${plural(quiet)}.`
+    : l.stage === 'Contacted' ? `No update for ${plural(quiet)}.`
+    : `Proposal out, no update for ${plural(quiet)}.`
+  return { reason, days: quiet }
+}
+
+/** Leads that need a follow-up, the longest waiting first. */
+export function needsFollowUp(all: Lead[], entries: ProgressEntry[], today = todayStr()) {
+  const byLead = new Map<string, ProgressEntry[]>()
+  for (const e of entries) byLead.set(e.leadId, [...(byLead.get(e.leadId) ?? []), e])
+  return all
+    .map((l) => ({ lead: l, followUp: followUpOf(l, byLead.get(l.id) ?? [], today) }))
+    .filter((x): x is { lead: Lead; followUp: FollowUp } => x.followUp !== null)
+    .sort((a, b) => b.followUp.days - a.followUp.days)
 }
