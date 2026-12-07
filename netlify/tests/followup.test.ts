@@ -53,3 +53,18 @@ describe('who needs a follow-up', () => {
     expect(needsFollowUp([a, b], [], today).map((x) => x.lead.id)).toEqual(['b', 'a'])
   })
 })
+
+import { lastSeenLabel } from '../../src/lib/leads'
+
+describe('last seen label', () => {
+  const now = new Date('2026-12-07T12:00:00Z').getTime()
+  const ago = (mins: number) => new Date(now - mins * 60000).toISOString()
+  it.each([
+    [2, 'Here now'],
+    [30, 'Last here 30 minutes ago'],
+    [60, 'Last here 1 hour ago'],
+    [150, 'Last here 2 hours ago'],
+    [60 * 24, 'Last here yesterday'],
+    [60 * 24 * 3, 'Last here 3 days ago'],
+  ])('%i minutes ago', (mins, label) => expect(lastSeenLabel(ago(mins), now)).toBe(label))
+})

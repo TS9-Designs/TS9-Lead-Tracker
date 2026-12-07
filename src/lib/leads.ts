@@ -238,3 +238,14 @@ export function needsFollowUp(all: Lead[], entries: ProgressEntry[], today = tod
     .filter((x): x is { lead: Lead; followUp: FollowUp } => x.followUp !== null)
     .sort((a, b) => b.followUp.days - a.followUp.days)
 }
+
+/** "Here now", "Last here 2 hours ago", and so on. Anyone seen in the last 10 minutes counts as here. */
+export function lastSeenLabel(iso: string, now = Date.now()): string {
+  const mins = Math.max(0, Math.floor((now - new Date(iso).getTime()) / 60000))
+  if (mins < 10) return 'Here now'
+  if (mins < 60) return `Last here ${mins} minutes ago`
+  const hours = Math.floor(mins / 60)
+  if (hours < 24) return `Last here ${hours === 1 ? '1 hour' : `${hours} hours`} ago`
+  const days = Math.floor(hours / 24)
+  return `Last here ${days === 1 ? 'yesterday' : `${days} days ago`}`
+}

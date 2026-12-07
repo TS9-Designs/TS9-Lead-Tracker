@@ -9,7 +9,8 @@ import { Logo } from './components/Logo'
 import { NeedsFollowUp } from './components/NeedsFollowUp'
 import { Summary } from './components/Summary'
 import { useLeads } from './hooks/useLeads'
-import { monthLabel, monthsWithData, shiftMonth, summarize, todayYM } from './lib/leads'
+import { usePresence } from './hooks/usePresence'
+import { lastSeenLabel, monthLabel, monthsWithData, shiftMonth, summarize, todayYM } from './lib/leads'
 import { configured, supabase } from './lib/supabase'
 
 export default function App() {
@@ -28,6 +29,7 @@ export default function App() {
   }, [])
 
   const { leads, updates, loaded, error, clearError, update, add, remove, addUpdate, removeUpdate } = useLeads(session)
+  const others = usePresence(session)
   const months = useMemo(() => monthsWithData(leads), [leads])
   const month = picked ?? (months.length ? months[months.length - 1] : todayYM())
   const summary = useMemo(() => summarize(leads, month), [leads, month])
@@ -63,6 +65,17 @@ export default function App() {
               </button>
             ))}
           </div>
+          {others.map((o) => (
+            <div key={o.email} className="flex items-center gap-2 border-l border-line pl-3 text-[13px]">
+              <span aria-hidden className="grid size-7 place-items-center rounded-full border border-line-strong text-xs font-semibold text-muted">
+                {o.email.charAt(0).toUpperCase()}
+              </span>
+              <div className="min-w-0 leading-tight">
+                <div className="max-w-[160px] truncate" title={o.email}>{o.email.split('@')[0]}</div>
+                <div className="text-[11px] text-muted">{lastSeenLabel(o.lastSeen)}</div>
+              </div>
+            </div>
+          ))}
           <div className="flex items-center gap-2 border-l border-line pl-3 text-[13px]">
             <span aria-hidden className="grid size-7 place-items-center rounded-full bg-accent text-xs font-semibold text-bg">
               {(session.user.email ?? '?').charAt(0).toUpperCase()}
