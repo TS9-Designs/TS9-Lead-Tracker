@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
-import type { Lead } from './leads'
+import type { Lead, ProgressEntry } from './leads'
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
@@ -26,7 +26,23 @@ export interface LeadRow {
   updated_at: string | null
 }
 
-export const fromRow = (r: LeadRow): Lead => ({
+export interface UpdateRow {
+  id: string
+  lead_id: string
+  body: string
+  author: string | null
+  created_at: string
+}
+
+export const fromUpdateRow = (r: UpdateRow): ProgressEntry => ({
+  id: r.id,
+  leadId: r.lead_id,
+  body: r.body,
+  author: r.author,
+  createdAt: r.created_at,
+})
+
+export const fromRow =(r: LeadRow): Lead => ({
   id: r.id,
   name: r.name,
   leadDate: r.lead_date,

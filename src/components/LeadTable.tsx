@@ -9,6 +9,7 @@ import {
   paidTotal,
   todayStr,
   type Lead,
+  type ProgressEntry,
   type Source,
   type Stage,
 } from '../lib/leads'
@@ -18,8 +19,64 @@ interface Props {
   hint: string
   empty: string
   rows: Lead[]
+  updates: ProgressEntry[]
   onUpdate: (id: string, patch: Partial<Lead>) => void
   onRemove: (id: string) => void
+  onAddUpdate: (leadId: string, body: string) => Promise<void>
+  onRemoveUpdate: (id: string) => void
+}
+
+const when = (iso: string) =>
+  new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+
+function Progress({ leadId, entries, onAdd, onRemove }: {
+  leadId: string
+  entries: ProgressEntry[]
+  onAdd: Props['onAddUpdate']
+  onRemove: Props['onRemoveUpdate']
+}) {
+  const [text, setText] = useState('')
+  const [busy, setBusy] = useState(false)
+  const sorted = [...entries].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  async function submit() {
+    if (!text.trim() || busy) return
+    setBusy(true)
+    await onAdd(leadId, text)
+    setText('')
+    setBusy(false)
+  }
+  return (
+    <div className="mt-4">
+      <div className="text-xs text-muted">Progress so far. Add a line each time something happens: a call, a message, a price sent, a reply.</div>
+      <div className="mt-1.5 flex gap-2">
+        <textarea
+          className="field min-h-10 flex-1 resize-y"
+          rows={2}
+          aria-label="New progress update"
+          placeholder="e.g. Spoke on the call, sending a price on Thursday"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) void submit() }}
+        />
+        <button className="btn btn-primary self-start" disabled={busy || !text.trim()} onClick={submit}>Add update</button>
+      </div>
+      {sorted.length === 0 ? (
+        <p className="mt-2 text-muted">No updates yet.</p>
+      ) : (
+        <ul className="mt-2 grid gap-2">
+          {sorted.map((u) => (
+            <li key={u.id} className="border-l-2 border-line-strong pl-3">
+              <div className="whitespace-pre-wrap">{u.body}</div>
+              <div className="mt-0.5 flex items-center gap-2 text-xs text-muted">
+                <span>{when(u.createdAt)}{u.author ? ` · ${u.author}` : ''}</span>
+                <button className="cursor-pointer hover:text-danger" onClick={() => onRemove(u.id)}>Remove</button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
 }
 
 function Text({ lead, field, onUpdate, label, type = 'text' }: {
@@ -43,14 +100,18 @@ function Text({ lead, field, onUpdate, label, type = 'text' }: {
   )
 }
 
-function Row({ l, open, toggle, onUpdate, onRemove }: {
+function Row({ l, entries, open, toggle, onUpdate, onRemove, onAddUpdate, onRemoveUpdate }: {
   l: Lead
+  entries: ProgressEntry[]
   open: boolean
   toggle: () => void
   onUpdate: Props['onUpdate']
   onRemove: Props['onRemove']
+  onAddUpdate: Props['onAddUpdate']
+  onRemoveUpdate: Props['onRemoveUpdate']
 }) {
   const paid = paidTotal(l)
+  const latest = entries.reduce<ProgressEntry | null>((a, u) => (!a || u.createdAt > a.createdAt ? u : a), null)
   return (
     <Fragment>
       <tr className="border-b border-line last:border-0">
@@ -58,6 +119,11 @@ function Row({ l, open, toggle, onUpdate, onRemove }: {
           {l.name || '(no name)'}
           {l.source === 'Repeat client' && (
             <span className="ml-1.5 rounded-[10px] border border-line-strong px-1.5 text-[11px] font-normal text-muted">repeat</span>
+          )}
+          {latest && (
+            <div className="mt-0.5 max-w-[260px] truncate text-xs font-normal text-muted" title={latest.body}>
+              {when(latest.createdAt)}: {latest.body}
+            </div>
           )}
         </td>
         <td className="px-3 py-2"><Text lead={l} field="leadDate" type="date" label="Date" onUpdate={onUpdate} /></td>
@@ -102,12 +168,19 @@ function Row({ l, open, toggle, onUpdate, onRemove }: {
           </button>
         </td>
       </tr>
-      {open && <Details l={l} onUpdate={onUpdate} onRemove={onRemove} />}
+      {open && <Details l={l} entries={entries} onUpdate={onUpdate} onRemove={onRemove} onAddUpdate={onAddUpdate} onRemoveUpdate={onRemoveUpdate} />}
     </Fragment>
   )
 }
 
-function Details({ l, onUpdate, onRemove }: { l: Lead; onUpdate: Props['onUpdate']; onRemove: Props['onRemove'] }) {
+function Details({ l, entries, onUpdate, onRemove, onAddUpdate, onRemoveUpdate }: {
+  l: Lead
+  entries: ProgressEntry[]
+  onUpdate: Props['onUpdate']
+  onRemove: Props['onRemove']
+  onAddUpdate: Props['onAddUpdate']
+  onRemoveUpdate: Props['onRemoveUpdate']
+}) {
   const [armed, setArmed] = useState(false)
   const label = 'grid gap-1 text-xs text-muted'
   return (
@@ -145,7 +218,9 @@ function Details({ l, onUpdate, onRemove }: { l: Lead; onUpdate: Props['onUpdate
           </label>
         </div>
 
-        <div className="mt-3">
+        <Progress leadId={l.id} entries={entries} onAdd={onAddUpdate} onRemove={onRemoveUpdate} />
+
+        <div className="mt-5">
           <div className="text-xs text-muted">Payments the client has made. Bonus = rate × total paid.</div>
           {l.payments.map((p, i) => (
             <div key={`${i}-${p.date}-${p.amount}`} className="mt-1.5 grid grid-cols-[140px_140px_auto] items-center gap-2 max-sm:grid-cols-2">
@@ -188,7 +263,7 @@ function Details({ l, onUpdate, onRemove }: { l: Lead; onUpdate: Props['onUpdate
   )
 }
 
-export function LeadTable({ title, hint, empty, rows, onUpdate, onRemove }: Props) {
+export function LeadTable({ title, hint, empty, rows, updates, onUpdate, onRemove, onAddUpdate, onRemoveUpdate }: Props) {
   const [openIds, setOpenIds] = useState<Set<string>>(new Set())
   const total = rows.reduce((a, l) => a + bonusOf(l), 0)
   const sorted = [...rows].sort((a, b) => b.leadDate.localeCompare(a.leadDate))
@@ -221,7 +296,17 @@ export function LeadTable({ title, hint, empty, rows, onUpdate, onRemove }: Prop
             </thead>
             <tbody>
               {sorted.map((l) => (
-                <Row key={l.id} l={l} open={openIds.has(l.id)} toggle={() => toggle(l.id)} onUpdate={onUpdate} onRemove={onRemove} />
+                <Row
+                  key={l.id}
+                  l={l}
+                  entries={updates.filter((u) => u.leadId === l.id)}
+                  open={openIds.has(l.id)}
+                  toggle={() => toggle(l.id)}
+                  onUpdate={onUpdate}
+                  onRemove={onRemove}
+                  onAddUpdate={onAddUpdate}
+                  onRemoveUpdate={onRemoveUpdate}
+                />
               ))}
             </tbody>
           </table>

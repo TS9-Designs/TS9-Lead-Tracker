@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { bandOf, defaultRate, type Lead } from '../lib/leads'
-import { fromRow, supabase, toRow, type LeadRow } from '../lib/supabase'
+import { bandOf, defaultRate, type Lead, type ProgressEntry } from '../lib/leads'
+import { fromRow, fromUpdateRow, supabase, toRow, type LeadRow, type UpdateRow } from '../lib/supabase'
 
 export function useLeads(session: Session | null) {
   const [leads, setLeads] = useState<Lead[]>([])
+  const [updates, setUpdates] = useState<ProgressEntry[]>([])
   const [loaded, setLoaded] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const email = session?.user.email ?? null
@@ -12,17 +13,18 @@ export function useLeads(session: Session | null) {
   useEffect(() => {
     if (!session) return
     let active = true
-    supabase
-      .from('leads')
-      .select('*')
-      .then(({ data, error }) => {
+    Promise.all([supabase.from('leads').select('*'), supabase.from('lead_updates').select('*')]).then(
+      ([l, u]) => {
         if (!active) return
-        if (error) setError(error.message)
-        else setLeads((data as LeadRow[]).map(fromRow))
+        if (l.error) setError(l.error.message)
+        else setLeads((l.data as LeadRow[]).map(fromRow))
+        // The progress log is optional until its table exists.
+        if (!u.error) setUpdates((u.data as UpdateRow[]).map(fromUpdateRow))
         setLoaded(true)
-      })
+      },
+    )
     const channel = supabase
-      .channel('leads')
+      .channel('tracker')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'leads' }, (p) => {
         if (p.eventType === 'DELETE') {
           const id = (p.old as { id: string }).id
@@ -34,6 +36,15 @@ export function useLeads(session: Session | null) {
               ? cur.map((l) => (l.id === next.id ? next : l))
               : [...cur, next],
           )
+        }
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'lead_updates' }, (p) => {
+        if (p.eventType === 'DELETE') {
+          const id = (p.old as { id: string }).id
+          setUpdates((cur) => cur.filter((u) => u.id !== id))
+        } else {
+          const next = fromUpdateRow(p.new as UpdateRow)
+          setUpdates((cur) => (cur.some((u) => u.id === next.id) ? cur : [...cur, next]))
         }
       })
       .subscribe()
@@ -79,5 +90,29 @@ export function useLeads(session: Session | null) {
     if (error) setError(`Could not delete: ${error.message}`)
   }, [])
 
-  return { leads, loaded, error, clearError: () => setError(null), update, add, remove }
+  const addUpdate = useCallback(
+    async (leadId: string, body: string) => {
+      const { data, error } = await supabase
+        .from('lead_updates')
+        .insert({ lead_id: leadId, body: body.trim(), author: email })
+        .select()
+        .single()
+      if (error) setError(`Could not add the update: ${error.message}`)
+      else {
+        const next = fromUpdateRow(data as UpdateRow)
+        setUpdates((cur) => (cur.some((u) => u.id === next.id) ? cur : [...cur, next]))
+        // Touch the lead so "last updated" reflects the new entry.
+        await supabase.from('leads').update({ updated_by: email, updated_at: new Date().toISOString() }).eq('id', leadId)
+      }
+    },
+    [email],
+  )
+
+  const removeUpdate = useCallback(async (id: string) => {
+    setUpdates((cur) => cur.filter((u) => u.id !== id))
+    const { error } = await supabase.from('lead_updates').delete().eq('id', id)
+    if (error) setError(`Could not remove the update: ${error.message}`)
+  }, [])
+
+  return { leads, updates, loaded, error, clearError: () => setError(null), update, add, remove, addUpdate, removeUpdate }
 }

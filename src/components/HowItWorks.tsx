@@ -9,6 +9,7 @@ export function HowItWorks() {
           <h3 className="font-semibold">What you do here</h3>
           <ul className="mt-1 list-disc space-y-1 pl-4 text-muted">
             <li>Each row is one lead. Change its stage as it moves along, and put the date in the Call column once a call is booked.</li>
+            <li>Under Details, the Progress box is the running log for that lead. Add a line each time something happens. The newest line shows under the lead's name.</li>
             <li>When a client pays, open Details on their row, click Add a payment, and enter the date and amount. The bonus works itself out.</li>
             <li>Click any date, size, place or rate to edit it. It saves when you click away.</li>
             <li>Both of you see changes straight away. Under Details, a row shows who last changed it.</li>

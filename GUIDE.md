@@ -12,6 +12,12 @@ The page opens on the current month. The arrows by the month name move back and 
 
 Below that are two tables. **Big projects** are 5,000 sq ft and up. **Smaller projects** are everything else, and these stay automated.
 
+## Keeping the progress up to date
+
+Every lead has a **Progress** log. Click Details on the lead's row and type a line in the box, for example "Spoke on the call, sending a price on Thursday", then click Add update. Each line is saved with the date and who wrote it, newest first. The latest line also shows under the lead's name in the table, so you can see where everyone stands without opening each one.
+
+Add a line each time something happens: a call, a message, a price sent, a reply, a decision. Calls booked on Cal.com were added automatically as the first line for each lead.
+
 ## The three things you will do most
 
 1. **Change a stage.** On the lead's row, use the Stage dropdown. Hover over it for what each stage means. Choosing "Call booked" fills in today's date in the Call column. Change that date to the real call date.

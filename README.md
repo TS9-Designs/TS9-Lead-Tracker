@@ -18,6 +18,8 @@ npm install
 npm run dev
 ```
 
+After `schema.sql`, also run the files in `supabase/migrations/` in order (they add the per-lead progress log).
+
 ## Deploy (Netlify or Vercel)
 
 Build command `npm run build`, output directory `dist`. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` as environment variables. Only the anon key goes there.

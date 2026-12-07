@@ -25,7 +25,7 @@ export default function App() {
     return () => data.subscription.unsubscribe()
   }, [])
 
-  const { leads, loaded, error, clearError, update, add, remove } = useLeads(session)
+  const { leads, updates, loaded, error, clearError, update, add, remove, addUpdate, removeUpdate } = useLeads(session)
   const months = useMemo(() => monthsWithData(leads), [leads])
   const month = picked ?? (months.length ? months[months.length - 1] : todayYM())
   const summary = useMemo(() => summarize(leads, month), [leads, month])
@@ -82,8 +82,8 @@ export default function App() {
           </div>
           <Summary s={summary} />
           <AddLead month={month} onAdd={add} />
-          <LeadTable title="Big projects" hint="5,000 sq ft and up. These get a personal call." empty="No big projects this month." rows={big} onUpdate={update} onRemove={remove} />
-          <LeadTable title="Smaller projects" hint="Under 5,000 sq ft, or size not given. These stay automated." empty="No smaller projects this month." rows={small} onUpdate={update} onRemove={remove} />
+          <LeadTable title="Big projects" hint="5,000 sq ft and up. These get a personal call." empty="No big projects this month." rows={big} updates={updates} onUpdate={update} onRemove={remove} onAddUpdate={addUpdate} onRemoveUpdate={removeUpdate} />
+          <LeadTable title="Smaller projects" hint="Under 5,000 sq ft, or size not given. These stay automated." empty="No smaller projects this month." rows={small} updates={updates} onUpdate={update} onRemove={remove} onAddUpdate={addUpdate} onRemoveUpdate={removeUpdate} />
         </>
       )}
 

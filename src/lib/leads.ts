@@ -52,6 +52,14 @@ export interface Lead {
   updatedAt: string | null
 }
 
+export interface ProgressEntry {
+  id: string
+  leadId: string
+  body: string
+  author: string | null
+  createdAt: string
+}
+
 /** Bonus is 5% on new clients; repeat clients default to 0%. Both are editable per lead. */
 export const NEW_CLIENT_RATE = 5
 export const REPEAT_CLIENT_RATE = 0
