@@ -10,7 +10,7 @@ function Stat({ k, v, n }: { k: string; v: string | number; n: string }) {
   )
 }
 
-export function Summary({ s }: { s: MonthSummary }) {
+export function Summary({ s, bars = true }: { s: MonthSummary; bars?: boolean }) {
   const counts = STAGES.map((st) => s.leads.filter((l) => l.stage === st).length)
   const max = Math.max(1, ...counts)
   return (
@@ -23,7 +23,7 @@ export function Summary({ s }: { s: MonthSummary }) {
         <Stat k="Fees paid" v={money(s.fees)} n="payments dated this month" />
         <Stat k="Bonus" v={money(s.bonus)} n="rate × fees paid" />
       </div>
-      <div className="mt-5 grid gap-1.5" aria-label="Where this month's leads are now">
+      {bars && <div className="mt-5 grid gap-1.5" aria-label="Where this month's leads are now">
         {STAGES.map((st, i) => (
           <div key={st} className="grid grid-cols-[96px_1fr_28px] items-center gap-3 text-[13px] sm:grid-cols-[120px_1fr_32px]">
             <span>{st}</span>
@@ -33,7 +33,7 @@ export function Summary({ s }: { s: MonthSummary }) {
             <span className="text-right tabular-nums text-muted">{counts[i]}</span>
           </div>
         ))}
-      </div>
+      </div>}
     </>
   )
 }

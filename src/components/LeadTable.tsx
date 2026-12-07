@@ -27,10 +27,10 @@ interface Props {
   onRemoveUpdate: (id: string) => void
 }
 
-const shortDate = (d: string) =>
+export const shortDate = (d: string) =>
   new Date(`${d}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 
-const capturedLabel = (iso: string | null) =>
+export const capturedLabel = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''
 
 const when = (iso: string) =>
@@ -173,7 +173,7 @@ export function LeadRow({ l, entries, open, toggle, showReason, onUpdate, onRemo
   )
 }
 
-function Details({ l, entries, onUpdate, onRemove, onAddUpdate, onRemoveUpdate }: {
+export function Details({ l, entries, onUpdate, onRemove, onAddUpdate, onRemoveUpdate }: {
   l: Lead
   entries: ProgressEntry[]
   onUpdate: Props['onUpdate']

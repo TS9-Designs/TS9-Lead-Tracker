@@ -3,10 +3,10 @@ import type { Session } from '@supabase/supabase-js'
 import { AddLead } from './components/AddLead'
 import { AllMonths } from './components/AllMonths'
 import { HowItWorks } from './components/HowItWorks'
-import { LeadTable } from './components/LeadTable'
 import { Login } from './components/Login'
 import { Logo } from './components/Logo'
 import { NeedsFollowUp } from './components/NeedsFollowUp'
+import { Board } from './components/Board'
 import { Summary } from './components/Summary'
 import { useLeads } from './hooks/useLeads'
 import { usePresence } from './hooks/usePresence'
@@ -40,9 +40,6 @@ export default function App() {
     return <p className="mx-auto mt-24 max-w-md px-4 text-muted">Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY (see README).</p>
   if (!authReady) return null
   if (!session) return <Login />
-
-  const big = summary.leads.filter((l) => l.band === 'big')
-  const small = summary.leads.filter((l) => l.band !== 'big')
 
   return (
     <div className="mx-auto min-w-0 max-w-[1120px] px-4 pb-14 pt-7">
@@ -119,10 +116,9 @@ export default function App() {
             <div className="min-w-[150px] text-center text-lg font-semibold">{monthLabel(month)}</div>
             <button aria-label="Next month" className="size-8 cursor-pointer rounded-card border border-line" onClick={() => setPicked(shiftMonth(month, 1))}>›</button>
           </div>
-          <Summary s={summary} />
+          <Summary s={summary} bars={false} />
           <AddLead month={month} onAdd={add} />
-          <LeadTable title="Big projects" hint="Over 3,000 sq ft. These get a personal call." empty="No big projects this month." rows={big} updates={updates} onUpdate={update} onRemove={remove} onAddUpdate={addUpdate} onRemoveUpdate={removeUpdate} />
-          <LeadTable title="Smaller projects" hint="3,000 sq ft or less, or size not given. These stay automated." empty="No smaller projects this month." rows={small} updates={updates} onUpdate={update} onRemove={remove} onAddUpdate={addUpdate} onRemoveUpdate={removeUpdate} />
+          <Board leads={summary.leads} updates={updates} onUpdate={update} onRemove={remove} onAddUpdate={addUpdate} onRemoveUpdate={removeUpdate} />
         </>
       )}
 
