@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { followUpOf, needsFollowUp, type Lead, type ProgressEntry } from '../../src/lib/leads'
 
 const lead = (o: Partial<Lead> = {}): Lead => ({
-  id: 'l1', name: 'Test', leadDate: '2026-12-01', source: 'Meta lead ad', sizeText: '5000', band: 'big',
+  id: 'l1', name: 'Test', capturedAt: null, leadDate: '2026-12-01', source: 'Meta lead ad', sizeText: '5000', band: 'big',
   type: '', location: '', stage: 'New lead', callDate: null, rate: 5, payments: [], note: '',
   updatedBy: null, updatedAt: null, ...o,
 })

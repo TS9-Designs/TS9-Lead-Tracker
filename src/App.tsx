@@ -10,6 +10,7 @@ import { NeedsFollowUp } from './components/NeedsFollowUp'
 import { Summary } from './components/Summary'
 import { useLeads } from './hooks/useLeads'
 import { usePresence } from './hooks/usePresence'
+import { useTheme } from './hooks/useTheme'
 import { lastSeenLabel, monthLabel, monthsWithData, shiftMonth, summarize, todayYM } from './lib/leads'
 import { configured, supabase } from './lib/supabase'
 
@@ -30,6 +31,7 @@ export default function App() {
 
   const { leads, updates, loaded, error, clearError, update, add, remove, addUpdate, removeUpdate } = useLeads(session)
   const others = usePresence(session)
+  const { theme, toggle: toggleTheme } = useTheme()
   const months = useMemo(() => monthsWithData(leads), [leads])
   const month = picked ?? (months.length ? months[months.length - 1] : todayYM())
   const summary = useMemo(() => summarize(leads, month), [leads, month])
@@ -65,6 +67,13 @@ export default function App() {
               </button>
             ))}
           </div>
+          <button
+            className="cursor-pointer rounded-card border border-line px-3 py-1.5 text-muted hover:text-fg"
+            onClick={toggleTheme}
+            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+          >
+            {theme === 'dark' ? 'Light' : 'Dark'}
+          </button>
           {others.map((o) => (
             <div key={o.email} className="flex items-center gap-2 border-l border-line pl-3 text-[13px]">
               <span aria-hidden className="grid size-7 place-items-center rounded-full border border-line-strong text-xs font-semibold text-muted">

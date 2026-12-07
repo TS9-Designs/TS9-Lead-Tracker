@@ -30,6 +30,9 @@ interface Props {
 const shortDate = (d: string) =>
   new Date(`${d}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 
+const capturedLabel = (iso: string | null) =>
+  iso ? new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''
+
 const when = (iso: string) =>
   new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 
@@ -150,6 +153,7 @@ export function LeadRow({ l, entries, open, toggle, showReason, onUpdate, onRemo
           {facts || 'No details yet'}
         </div>
         <div className="flex items-center justify-end gap-3 text-[13px] text-muted">
+          {l.capturedAt && <span className="tabular-nums" title="When this lead was captured">Came in {capturedLabel(l.capturedAt)}</span>}
           {paid > 0 && <span className="tabular-nums">{money(paid)} paid · bonus {money(bonusOf(l))}</span>}
           <button className="cursor-pointer rounded-lg px-2 py-0.5 hover:text-fg" aria-expanded={open} onClick={toggle}>
             {open ? 'Close' : 'Details'}

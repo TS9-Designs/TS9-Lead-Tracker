@@ -38,6 +38,7 @@ export interface Lead {
   id: string
   name: string
   leadDate: string // YYYY-MM-DD
+  capturedAt: string | null // when the lead was captured (ISO timestamp); null for older rows
   source: Source
   sizeText: string
   band: Band

@@ -12,6 +12,7 @@ export interface LeadRow {
   id: string
   name: string
   lead_date: string
+  captured_at: string | null
   source: Lead['source']
   size_text: string
   band: Lead['band']
@@ -46,6 +47,7 @@ export const fromRow =(r: LeadRow): Lead => ({
   id: r.id,
   name: r.name,
   leadDate: r.lead_date,
+  capturedAt: r.captured_at,
   source: r.source,
   sizeText: r.size_text,
   band: r.band,
@@ -60,7 +62,7 @@ export const fromRow =(r: LeadRow): Lead => ({
   updatedAt: r.updated_at,
 })
 
-const COLUMN: Record<keyof Omit<Lead, 'id' | 'updatedBy' | 'updatedAt'>, string> = {
+const COLUMN: Record<keyof Omit<Lead, 'id' | 'updatedBy' | 'updatedAt' | 'capturedAt'>, string> = {
   name: 'name',
   leadDate: 'lead_date',
   source: 'source',
