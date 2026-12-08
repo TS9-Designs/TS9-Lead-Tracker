@@ -1,8 +1,16 @@
 import { useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 
+type Mode = 'password' | 'link' | 'signup'
+
+const INTRO: Record<Mode, string> = {
+  password: 'Sign in with your email address and password.',
+  link: 'Sign in with your email address. We will send a one-time link.',
+  signup: 'Create an account with your work email. You can see the leads once the team has approved your email.',
+}
+
 export function Login() {
-  const [mode, setMode] = useState<'password' | 'link'>('password')
+  const [mode, setMode] = useState<Mode>('password')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle')
@@ -12,16 +20,25 @@ export function Login() {
     e.preventDefault()
     setState('sending')
     setError(null)
+    const address = email.trim()
     if (mode === 'password') {
-      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+      const { error } = await supabase.auth.signInWithPassword({ email: address, password })
       if (error) {
         setError(error.message === 'Invalid login credentials' ? 'Wrong email or password. If you have not set a password yet, use the email link below.' : error.message)
         setState('idle')
       }
       return
     }
+    if (mode === 'signup') {
+      const { error } = await supabase.auth.signUp({ email: address, password, options: { emailRedirectTo: window.location.origin } })
+      if (error) {
+        setError(error.message)
+        setState('idle')
+      } else setState('sent')
+      return
+    }
     const { error } = await supabase.auth.signInWithOtp({
-      email: email.trim(),
+      email: address,
       options: { shouldCreateUser: false, emailRedirectTo: window.location.origin },
     })
     if (error) {
@@ -30,23 +47,24 @@ export function Login() {
     } else setState('sent')
   }
 
-  const switchMode = () => {
-    setMode(mode === 'password' ? 'link' : 'password')
+  const go = (m: Mode) => {
+    setMode(m)
     setError(null)
     setState('idle')
   }
 
+  const needsPassword = mode !== 'link'
+  const button = state === 'sending' ? 'Working…' : mode === 'password' ? 'Sign in' : mode === 'signup' ? 'Create account' : 'Email me a link'
+
   return (
     <div className="mx-auto mt-24 max-w-sm px-4">
       <h1 className="text-[22px] font-semibold tracking-tight">TS9 Lead Tracker</h1>
-      <p className="mt-1 text-muted">
-        {mode === 'password'
-          ? 'Sign in with the email address you were invited with and your password.'
-          : 'Sign in with the email address you were invited with. We will send a one-time link.'}
-      </p>
+      <p className="mt-1 text-muted">{INTRO[mode]}</p>
       {state === 'sent' ? (
         <p className="mt-6 rounded-card border border-line bg-surface p-4">
-          Check your inbox for the sign-in link. Once you are in, use Password at the top to set one, so you do not need a link next time.
+          {mode === 'signup'
+            ? 'Check your inbox and confirm your email, then sign in. If your email is on the approved list you will see the leads straight away.'
+            : 'Check your inbox for the sign-in link. Once you are in, use Password at the top to set one, so you do not need a link next time.'}
         </p>
       ) : (
         <form onSubmit={submit} className="mt-6 grid gap-3">
@@ -59,24 +77,37 @@ export function Login() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
-          {mode === 'password' && (
+          {needsPassword && (
             <input
               className="field"
               type="password"
               required
-              autoComplete="current-password"
-              placeholder="Password"
+              minLength={mode === 'signup' ? 8 : undefined}
+              autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+              placeholder={mode === 'signup' ? 'Choose a password (8+ characters)' : 'Password'}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
           )}
-          <button className="btn btn-primary" disabled={state === 'sending'}>
-            {state === 'sending' ? 'Working…' : mode === 'password' ? 'Sign in' : 'Email me a link'}
-          </button>
+          <button className="btn btn-primary" disabled={state === 'sending'}>{button}</button>
           {error && <p className="text-danger">{error}</p>}
-          <button type="button" className="cursor-pointer text-left text-muted hover:text-fg" onClick={switchMode}>
-            {mode === 'password' ? 'First time or forgot your password? Email me a link' : 'Use my password instead'}
-          </button>
+          <div className="grid gap-1 text-left text-muted">
+            {mode !== 'password' && (
+              <button type="button" className="cursor-pointer text-left hover:text-fg" onClick={() => go('password')}>
+                Sign in with my password
+              </button>
+            )}
+            {mode !== 'signup' && (
+              <button type="button" className="cursor-pointer text-left hover:text-fg" onClick={() => go('signup')}>
+                New here? Create an account
+              </button>
+            )}
+            {mode !== 'link' && (
+              <button type="button" className="cursor-pointer text-left hover:text-fg" onClick={() => go('link')}>
+                Forgot your password? Email me a link
+              </button>
+            )}
+          </div>
         </form>
       )}
     </div>

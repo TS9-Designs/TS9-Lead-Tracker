@@ -9,7 +9,7 @@ Shared month-to-month lead and bonus tracker. React, TypeScript, Tailwind CSS, S
 ## Setup
 
 1. Create a Supabase project. In the SQL editor, run `supabase/schema.sql`.
-2. Authentication > Providers > Email: turn off "Allow new users to sign up". Under Authentication > Users, invite the two team emails.
+2. Run `supabase/migrations/008_team_members.sql`. Then Authentication > Providers > Email: turn on "Allow new users to sign up" and keep "Confirm email" on. Anyone can create an account, but only emails in `public.team_members` can see leads. Approve someone with `insert into public.team_members (email) values ('name@example.com');` (lowercase).
 3. Authentication > URL Configuration: set the Site URL to the deployed address (and add `http://localhost:5173` as a redirect for local work).
 4. Copy `.env.example` to `.env` and fill in the project URL and the anon public key.
 

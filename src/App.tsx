@@ -6,6 +6,7 @@ import { HowItWorks } from './components/HowItWorks'
 import { Login } from './components/Login'
 import { Logo } from './components/Logo'
 import { NeedsFollowUp } from './components/NeedsFollowUp'
+import { Pending } from './components/Pending'
 import { Board } from './components/Board'
 import { SetPassword } from './components/SetPassword'
 import { Summary } from './components/Summary'
@@ -31,8 +32,30 @@ export default function App() {
     return () => data.subscription.unsubscribe()
   }, [])
 
-  const { leads, updates, loaded, error, clearError, update, add, reorder, remove, addUpdate, removeUpdate } = useLeads(session)
-  const others = usePresence(session)
+  // null while checking. Someone with an account who is not on the approved list sees a waiting screen.
+  const [approved, setApproved] = useState<boolean | null>(null)
+  const userEmail = session?.user.email ?? null
+  useEffect(() => {
+    if (!userEmail) {
+      setApproved(null)
+      return
+    }
+    let active = true
+    supabase
+      .from('team_members')
+      .select('email')
+      .then(({ data, error }) => {
+        if (!active) return
+        // If the list does not exist yet, do not lock anyone out.
+        setApproved(error ? true : (data?.length ?? 0) > 0)
+      })
+    return () => {
+      active = false
+    }
+  }, [userEmail])
+
+  const { leads, updates, loaded, error, clearError, update, add, reorder, remove, addUpdate, removeUpdate } = useLeads(approved ? session : null)
+  const others = usePresence(approved ? session : null)
   const { theme, toggle: toggleTheme } = useTheme()
   const team = useMemo(() => [...new Set([session?.user.email, ...others.map((o) => o.email)].filter((e): e is string => !!e))], [session, others])
   const months = useMemo(() => monthsWithData(leads), [leads])
@@ -43,6 +66,8 @@ export default function App() {
     return <p className="mx-auto mt-24 max-w-md px-4 text-muted">Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY (see README).</p>
   if (!authReady) return null
   if (!session) return <Login />
+  if (approved === null) return null
+  if (!approved) return <Pending email={session.user.email ?? ''} />
 
   return (
     <TeamContext.Provider value={team}>
