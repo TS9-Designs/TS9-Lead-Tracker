@@ -1,6 +1,6 @@
 # TS9 Lead Tracker: a short guide for Nadif
 
-This is the page where we both keep track of leads, how far each one has got, and the bonus on what clients pay. Open https://ts9-lead-tracker.netlify.app
+This is the page where we both keep track of leads, how far each one has got, and the bonus on what clients pay. Open https://tracker.ts9designs.com
 
 ## Signing in
 

@@ -45,7 +45,7 @@ export async function handleNotify(req: Request, env: Env): Promise<Response> {
 
   const name = clip(lead?.name, 120) || 'a lead'
   const from = firstName(r.from_email)
-  const app = (env.APP_URL ?? 'https://ts9-lead-tracker.netlify.app').replace(/\/+$/, '')
+  const app = (env.APP_URL ?? 'https://tracker.ts9designs.com').replace(/\/+$/, '')
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },

@@ -41,7 +41,7 @@ Then Deploys > Trigger deploy so the functions pick them up.
 
 Cal.com > Settings > Developer > Webhooks > New:
 
-- Subscriber URL: `https://ts9-lead-tracker.netlify.app/api/cal-webhook`
+- Subscriber URL: `https://tracker.ts9designs.com/api/cal-webhook`
 - Triggers: Booking created, Booking rescheduled, Booking cancelled
 - Secret: the `CAL_WEBHOOK_SECRET` value
 
@@ -51,7 +51,7 @@ Use the test ping to check it answers. Bookings are matched to leads by name (th
 
 1. New scenario. Module 1: **Facebook Lead Ads > Watch Leads**. Connect the TS9 page and choose the lead form.
 2. Module 2: **HTTP > Make a request**.
-   - URL: `https://ts9-lead-tracker.netlify.app/api/lead-intake`
+   - URL: `https://tracker.ts9designs.com/api/lead-intake`
    - Method: POST
    - Headers: `x-intake-secret` = the `INTAKE_SECRET` value
    - Body type: Raw. Content type: JSON (application/json)
