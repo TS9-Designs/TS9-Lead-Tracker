@@ -7,16 +7,17 @@ import { Login } from './components/Login'
 import { Logo } from './components/Logo'
 import { MfaChallenge } from './components/MfaChallenge'
 import { MfaEnroll } from './components/MfaEnroll'
-import { NeedsFollowUp } from './components/NeedsFollowUp'
+import { Dashboard } from './components/Dashboard'
+import { OpenRequests } from './components/OpenRequests'
 import { NewPassword } from './components/NewPassword'
 import { Pending } from './components/Pending'
 import { Board } from './components/Board'
 import { SetPassword } from './components/SetPassword'
-import { Summary } from './components/Summary'
 import { useLeads } from './hooks/useLeads'
 import { useAal } from './hooks/useAal'
 import { usePresence } from './hooks/usePresence'
 import { TeamContext } from './lib/team'
+import { RequestsContext } from './lib/requestsContext'
 import { useTheme } from './hooks/useTheme'
 import { lastSeenLabel, monthLabel, monthsWithData, shiftMonth, summarize, todayYM } from './lib/leads'
 import { configured, supabase } from './lib/supabase'
@@ -27,6 +28,7 @@ export default function App() {
   const [recovering, setRecovering] = useState(false)
   const [tab, setTab] = useState<'month' | 'all'>('month')
   const [picked, setPicked] = useState<string | null>(null)
+  const [openId, setOpenId] = useState<string | null>(null)
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -65,13 +67,14 @@ export default function App() {
   const { aal, refresh: refreshAal } = useAal(session)
   // Leads only load once the person is approved and has entered their authenticator code.
   const ready = approved === true && aal?.current === 'aal2'
-  const { leads, updates, loaded, error, clearError, update, add, reorder, remove, addUpdate, removeUpdate } = useLeads(ready ? session : null)
+  const { leads, updates, requests, ask, resolve, loaded, error, clearError, update, add, reorder, remove, addUpdate, removeUpdate } = useLeads(ready ? session : null)
   const others = usePresence(ready ? session : null)
   const { theme, toggle: toggleTheme } = useTheme()
   const team = useMemo(() => [...new Set([session?.user.email, ...others.map((o) => o.email)].filter((e): e is string => !!e))], [session, others])
   const months = useMemo(() => monthsWithData(leads), [leads])
   const month = picked ?? (months.length ? months[months.length - 1] : todayYM())
   const summary = useMemo(() => summarize(leads, month), [leads, month])
+  const requestsApi = useMemo(() => ({ requests, me: session?.user.email ?? null, ask, resolve }), [requests, session, ask, resolve])
 
   if (!configured)
     return <p className="mx-auto mt-24 max-w-md px-4 text-muted">Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY (see README).</p>
@@ -88,6 +91,7 @@ export default function App() {
 
   return (
     <TeamContext.Provider value={team}>
+    <RequestsContext.Provider value={requestsApi}>
     <div className="mx-auto min-w-0 max-w-[1120px] px-4 pb-14 pt-7">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-line pb-4">
         <div className="flex min-w-0 items-center gap-3">
@@ -157,15 +161,15 @@ export default function App() {
         <AllMonths leads={leads} onPick={(m) => { setPicked(m); setTab('month') }} />
       ) : (
         <>
-          <NeedsFollowUp leads={leads} updates={updates} onUpdate={update} onRemove={remove} onAddUpdate={addUpdate} onRemoveUpdate={removeUpdate} />
-          <div className="mt-9 flex items-center gap-2.5">
+          <div className="mt-6 flex items-center gap-2.5">
             <button aria-label="Previous month" className="size-8 cursor-pointer rounded-card border border-line" onClick={() => setPicked(shiftMonth(month, -1))}>‹</button>
             <div className="min-w-[150px] text-center text-lg font-semibold">{monthLabel(month)}</div>
             <button aria-label="Next month" className="size-8 cursor-pointer rounded-card border border-line" onClick={() => setPicked(shiftMonth(month, 1))}>›</button>
           </div>
-          <Summary s={summary} bars={false} />
+          <Dashboard month={month} leads={leads} summary={summary} updates={updates} requests={requests} me={session.user.email ?? null} onOpen={setOpenId} />
           <AddLead month={month} onAdd={add} />
-          <Board leads={summary.leads} updates={updates} onReorder={reorder} me={session.user.email ?? null} onUpdate={update} onRemove={remove} onAddUpdate={addUpdate} onRemoveUpdate={removeUpdate} />
+          <Board leads={summary.leads} updates={updates} onReorder={reorder} me={session.user.email ?? null} openId={openId} onOpen={setOpenId} onUpdate={update} onRemove={remove} onAddUpdate={addUpdate} onRemoveUpdate={removeUpdate} />
+          <OpenRequests leads={leads} onOpen={setOpenId} />
         </>
       )}
 
@@ -173,6 +177,7 @@ export default function App() {
         Bonus is 5% of fees paid on new clients; repeat-client projects default to 0%. Either rate can be changed per lead under Details. Phone numbers and emails are shown to signed-in team members only; Mailchimp stays the master list for emails and texts.
       </p>
     </div>
+    </RequestsContext.Provider>
     </TeamContext.Provider>
   )
 }

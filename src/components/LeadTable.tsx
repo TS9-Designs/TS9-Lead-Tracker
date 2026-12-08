@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { dialable, nameOf, useTeam } from '../lib/team'
+import { LeadRequests } from './LeadRequests'
 import {
   SOURCES,
   STAGES,
@@ -303,6 +304,8 @@ export function Details({ l, entries, onUpdate, onRemove, onAddUpdate, onRemoveU
         </div>
 
         <Progress leadId={l.id} entries={entries} onAdd={onAddUpdate} onRemove={onRemoveUpdate} />
+
+        <LeadRequests leadId={l.id} />
 
         <div className="mt-5">
           <div className="text-xs text-muted">Payments the client has made. Bonus = rate × total paid.</div>

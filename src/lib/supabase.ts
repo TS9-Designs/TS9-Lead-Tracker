@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import type { Lead, ProgressEntry } from './leads'
+import type { LeadRequest } from './requests'
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
@@ -97,3 +98,25 @@ export const toRow = (patch: Partial<Lead>): Record<string, unknown> => {
   }
   return out
 }
+
+export interface RequestRow {
+  id: string
+  lead_id: string
+  from_email: string
+  to_email: string
+  body: string
+  created_at: string
+  done_at: string | null
+  done_by: string | null
+}
+
+export const fromRequestRow = (r: RequestRow): LeadRequest => ({
+  id: r.id,
+  leadId: r.lead_id,
+  from: r.from_email,
+  to: r.to_email,
+  body: r.body,
+  createdAt: r.created_at,
+  doneAt: r.done_at,
+  doneBy: r.done_by,
+})

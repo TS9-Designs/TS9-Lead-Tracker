@@ -1,0 +1,58 @@
+import { useState } from 'react'
+import { PEOPLE, daysSince, firstName, otherPerson } from '../lib/requests'
+import { useRequests } from '../lib/requestsContext'
+
+const ago = (iso: string) => {
+  const d = daysSince(iso)
+  return d === 0 ? 'today' : d === 1 ? '1 day ago' : `${d} days ago`
+}
+
+/** Questions between Martin and Nadif about one lead. Replaces the back and forth in chat. */
+export function LeadRequests({ leadId }: { leadId: string }) {
+  const { requests, me, ask, resolve } = useRequests()
+  const [to, setTo] = useState(otherPerson(me))
+  const [text, setText] = useState('')
+  const [busy, setBusy] = useState(false)
+  const mine = requests
+    .filter((r) => r.leadId === leadId)
+    .sort((a, b) => Number(!!a.doneAt) - Number(!!b.doneAt) || b.createdAt.localeCompare(a.createdAt))
+  async function send() {
+    if (!text.trim() || busy) return
+    setBusy(true)
+    await ask(leadId, to, text)
+    setText('')
+    setBusy(false)
+  }
+  return (
+    <div className="mt-5">
+      <div className="text-xs text-muted">Ask the other person something about this lead. It shows at the top of their screen until they mark it done.</div>
+      <div className="mt-1.5 flex flex-wrap gap-2">
+        <select className="field w-auto" aria-label="Ask who" value={to} onChange={(e) => setTo(e.target.value)}>
+          {PEOPLE.filter((p) => p !== me).concat(PEOPLE.filter((p) => p === me)).map((p) => <option key={p} value={p}>Ask {firstName(p)}</option>)}
+        </select>
+        <input
+          className="field min-w-0 flex-1"
+          aria-label="Your request"
+          placeholder="e.g. How much did they pay?"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter') void send() }}
+        />
+        <button className="btn btn-primary" disabled={busy || !text.trim()} onClick={send}>Send request</button>
+      </div>
+      {mine.length > 0 && (
+        <ul className="mt-2 grid gap-1.5">
+          {mine.map((r) => (
+            <li key={r.id} className={`flex items-start justify-between gap-3 text-[13px] ${r.doneAt ? 'text-muted' : ''}`}>
+              <span className="min-w-0">
+                <b className="font-medium">{firstName(r.from)} to {firstName(r.to)}</b> · {ago(r.createdAt)}<br />
+                <span className={r.doneAt ? 'line-through' : 'text-muted'}>{r.body}</span>
+              </span>
+              <button className="btn shrink-0" onClick={() => resolve(r.id, !r.doneAt)}>{r.doneAt ? 'Reopen' : 'Mark done'}</button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}

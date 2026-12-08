@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { bandOf, defaultRate, type Lead, type ProgressEntry } from '../lib/leads'
-import { fromRow, fromUpdateRow, supabase, toRow, type LeadRow, type UpdateRow } from '../lib/supabase'
+import type { LeadRequest } from '../lib/requests'
+import { fromRequestRow, fromRow, fromUpdateRow, supabase, toRow, type LeadRow, type RequestRow, type UpdateRow } from '../lib/supabase'
 
 export function useLeads(session: Session | null) {
   const [leads, setLeads] = useState<Lead[]>([])
   const [updates, setUpdates] = useState<ProgressEntry[]>([])
+  const [requests, setRequests] = useState<LeadRequest[]>([])
   const [loaded, setLoaded] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const email = session?.user.email ?? null
@@ -13,13 +15,15 @@ export function useLeads(session: Session | null) {
   useEffect(() => {
     if (!session) return
     let active = true
-    Promise.all([supabase.from('leads').select('*'), supabase.from('lead_updates').select('*')]).then(
-      ([l, u]) => {
+    Promise.all([supabase.from('leads').select('*'), supabase.from('lead_updates').select('*'), supabase.from('lead_requests').select('*')]).then(
+      ([l, u, r]) => {
         if (!active) return
         if (l.error) setError(l.error.message)
         else setLeads((l.data as LeadRow[]).map(fromRow))
         // The progress log is optional until its table exists.
         if (!u.error) setUpdates((u.data as UpdateRow[]).map(fromUpdateRow))
+        // Requests are optional until their table exists.
+        if (!r.error) setRequests((r.data as RequestRow[]).map(fromRequestRow))
         setLoaded(true)
       },
     )
@@ -45,6 +49,15 @@ export function useLeads(session: Session | null) {
         } else {
           const next = fromUpdateRow(p.new as UpdateRow)
           setUpdates((cur) => (cur.some((u) => u.id === next.id) ? cur : [...cur, next]))
+        }
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'lead_requests' }, (p) => {
+        if (p.eventType === 'DELETE') {
+          const id = (p.old as { id: string }).id
+          setRequests((cur) => cur.filter((r) => r.id !== id))
+        } else {
+          const next = fromRequestRow(p.new as RequestRow)
+          setRequests((cur) => (cur.some((r) => r.id === next.id) ? cur.map((r) => (r.id === next.id ? next : r)) : [...cur, next]))
         }
       })
       .subscribe()
@@ -125,5 +138,32 @@ export function useLeads(session: Session | null) {
     if (error) setError(`Could not remove the update: ${error.message}`)
   }, [])
 
-  return { leads, updates, loaded, error, clearError: () => setError(null), update, add, reorder, remove, addUpdate, removeUpdate }
+  const ask = useCallback(
+    async (leadId: string, to: string, body: string) => {
+      if (!email) return
+      const { data, error } = await supabase
+        .from('lead_requests')
+        .insert({ lead_id: leadId, from_email: email, to_email: to, body: body.trim() })
+        .select()
+        .single()
+      if (error) setError(`Could not send the request: ${error.message}`)
+      else {
+        const next = fromRequestRow(data as RequestRow)
+        setRequests((cur) => (cur.some((r) => r.id === next.id) ? cur : [...cur, next]))
+      }
+    },
+    [email],
+  )
+
+  const resolve = useCallback(
+    async (id: string, done: boolean) => {
+      const doneAt = done ? new Date().toISOString() : null
+      setRequests((cur) => cur.map((r) => (r.id === id ? { ...r, doneAt, doneBy: done ? email : null } : r)))
+      const { error } = await supabase.from('lead_requests').update({ done_at: doneAt, done_by: done ? email : null }).eq('id', id)
+      if (error) setError(`Could not update the request: ${error.message}`)
+    },
+    [email],
+  )
+
+  return { leads, updates, requests, ask, resolve, loaded, error, clearError: () => setError(null), update, add, reorder, remove, addUpdate, removeUpdate }
 }

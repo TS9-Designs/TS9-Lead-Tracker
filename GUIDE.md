@@ -47,3 +47,8 @@ Everything saves when you click away from the box. Martin sees your changes stra
 - Phone and email show on each lead, with one tap to call, write or copy. Older leads may not have them; Mailchimp has the full list.
 
 If something looks wrong or a number does not add up, tell Martin and do not try to fix it by deleting.
+
+
+## Requests between Martin and Nadif
+
+Open a lead, then Details, then Send request, to ask the other person something about it (for example how much a client paid). It shows at the top of their screen until they mark it done, and every open request is listed under the board. The top of the page has a Martin or Nadif switch: Martin sees quiet leads and the bonus, Nadif sees payments to add, projects running and money in.

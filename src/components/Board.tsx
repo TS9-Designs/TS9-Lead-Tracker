@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Details, capturedLabel, shortDate } from './LeadTable'
 import { dialable, initialOf, nameOf } from '../lib/team'
+import { openRequests } from '../lib/requests'
+import { useRequests } from '../lib/requestsContext'
 import {
   STAGES,
   STAGE_HINTS,
@@ -22,6 +24,8 @@ interface Props {
   onRemoveUpdate: (id: string) => void
   onReorder: (patches: { id: string; position: number }[]) => void
   me: string | null
+  openId: string | null
+  onOpen: (id: string | null) => void
 }
 
 const stagePatch = (l: Lead, stage: Stage): Partial<Lead> =>
@@ -45,13 +49,14 @@ const readCompact = () => {
 const chip = 'cursor-pointer rounded-card border border-line px-3.5 py-1.5 text-muted aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent'
 
 /** One column per stage; each lead is a card. Drag a card to another column, or use its stage menu. */
-export function Board({ leads, updates, onReorder, me, ...handlers }: Props) {
+export function Board({ leads, updates, onReorder, me, openId, onOpen: setOpenId, ...handlers }: Props) {
   const [bigOnly, setBigOnly] = useState(false)
   const [mineOnly, setMineOnly] = useState(false)
   const [compact, setCompact] = useState(readCompact)
   const [dropAt, setDropAt] = useState<{ id: string; after: boolean } | null>(null)
-  const [openId, setOpenId] = useState<string | null>(null)
   const [over, setOver] = useState<Stage | null>(null)
+  const { requests } = useRequests()
+  const asked = useMemo(() => new Set(openRequests(requests).map((r) => r.leadId)), [requests])
 
   const shown = useMemo(
     () => leads.filter((l) => (!bigOnly || l.band === 'big') && (!mineOnly || l.owner === me)),
@@ -91,7 +96,7 @@ export function Board({ leads, updates, onReorder, me, ...handlers }: Props) {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpenId(null)
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [openId])
+  }, [openId, setOpenId])
 
   return (
     <section className="mt-6 min-w-0" aria-label="Pipeline board">
@@ -108,7 +113,7 @@ export function Board({ leads, updates, onReorder, me, ...handlers }: Props) {
       </div>
 
       <div className="flex snap-x gap-0 overflow-x-auto rounded-card border border-line bg-surface">
-        {STAGES.map((stage) => {
+        {STAGES.filter((s) => s !== 'Lost').map((stage) => {
           const col = shown.filter((l) => l.stage === stage).sort(inOrder)
           return (
             <div
@@ -168,6 +173,7 @@ export function Board({ leads, updates, onReorder, me, ...handlers }: Props) {
                           />
                           <span className="truncate">{l.name || '(no name)'}</span>
                         </button>
+                        {asked.has(l.id) && <span className="shrink-0 rounded-[10px] bg-accent-soft px-1.5 text-[11px] text-accent" title="A request is waiting on this lead">asked</span>}
                         {l.owner && (
                           <span
                             title={`Looked after by ${nameOf(l.owner)}`}
@@ -203,6 +209,25 @@ export function Board({ leads, updates, onReorder, me, ...handlers }: Props) {
           )
         })}
       </div>
+
+      {(() => {
+        const lost = shown.filter((l) => l.stage === 'Lost').sort(newest)
+        return (
+          <details className="mt-3 rounded-card border border-line bg-surface px-4">
+            <summary className="cursor-pointer py-2.5 text-muted">Lost ({lost.length}), folded away</summary>
+            {lost.length === 0 ? <p className="pb-3 text-xs text-muted">Nobody here.</p> : (
+              <ul className="pb-3 text-[13px]">
+                {lost.map((l) => (
+                  <li key={l.id} className="flex items-center justify-between gap-3 py-1">
+                    <button className="min-w-0 cursor-pointer truncate text-left hover:text-accent" onClick={() => setOpenId(l.id)}>{l.name || '(no name)'}</button>
+                    <span className="shrink-0 text-xs text-muted">{l.capturedAt ? capturedLabel(l.capturedAt) : shortDate(l.leadDate)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </details>
+        )
+      })()}
 
       {open && (
         <div
