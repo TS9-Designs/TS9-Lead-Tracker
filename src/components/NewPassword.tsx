@@ -21,13 +21,13 @@ export function NewPassword({ onDone }: { onDone: () => void }) {
   return (
     <div className="mx-auto mt-24 max-w-sm px-4">
       <h1 className="text-[22px] font-semibold tracking-tight">Choose a new password</h1>
-      <p className="mt-1 text-muted">Pick a password you have not used here before. At least 8 characters.</p>
+      <p className="mt-1 text-muted">Pick a password you have not used here before: at least 10 characters, with upper case, lower case and a number.</p>
       <form onSubmit={submit} className="mt-6 grid gap-3">
         <input
           className="field"
           type="password"
           required
-          minLength={8}
+          minLength={10}
           autoComplete="new-password"
           placeholder="New password"
           value={password}

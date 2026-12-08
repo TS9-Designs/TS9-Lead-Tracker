@@ -51,9 +51,9 @@ export function SetPassword() {
             className="field max-w-[220px]"
             type="password"
             required
-            minLength={8}
+            minLength={10}
             autoComplete="new-password"
-            placeholder="At least 8 characters"
+            placeholder="10+ characters, upper, lower, number"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />

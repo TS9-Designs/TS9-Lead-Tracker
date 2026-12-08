@@ -102,9 +102,9 @@ export function Login() {
               className="field"
               type="password"
               required
-              minLength={mode === 'signup' ? 8 : undefined}
+              minLength={mode === 'signup' ? 10 : undefined}
               autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
-              placeholder={mode === 'signup' ? 'Choose a password (8+ characters)' : 'Password'}
+              placeholder={mode === 'signup' ? 'Choose a password (10+ characters)' : 'Password'}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />

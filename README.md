@@ -36,3 +36,10 @@ SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... node scripts/seed.mjs seed/leads.
 ```
 
 The service-role key stays on your machine only.
+
+## Security
+
+- `netlify.toml` sets security headers (content security policy, HSTS, no framing). The theme script in `index.html` is allowed by its hash; if you change that script, update the hash in the policy. Do not put your Supabase project URL in `netlify.toml`: Netlify's secret scan fails the build on it.
+- Run `supabase/migrations/009_require_two_step.sql` once the app with the two-step screens is live. From then on leads are only visible to approved emails that have entered an authenticator code.
+- If someone loses their phone: Supabase > Authentication > Users > that person > remove their authenticator factor. They set up a new one at their next sign-in.
+- Passwords need 10+ characters with upper case, lower case and a digit (Supabase > Authentication > Sign In / Providers > Email).

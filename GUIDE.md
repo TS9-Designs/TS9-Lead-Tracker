@@ -6,6 +6,10 @@ This is the page where we both keep track of leads, how far each one has got, an
 
 New here? Click "New here? Create an account", enter your email and a password, and confirm the email Supabase sends you. You will see the leads once the team has approved your email; until then you get a "Waiting for approval" screen. After that, sign in with your email and password on any phone or computer. If you forget your password, click "Forgot your password?", enter your email, and open the link we send to choose a new one. To change it any time, click "Change password" at the top.
 
+## Two-step sign-in
+
+The first time you sign in you will be asked to set up two-step sign-in. Install an authenticator app on your phone (Google Authenticator, Microsoft Authenticator, Authy or 1Password), scan the code on the screen, and type the 6-digit number it shows. After that, every sign-in asks for your password and then a 6-digit code from the app. If you lose your phone, ask the person who runs the tracker to reset it for you.
+
 ## The page
 
 The page opens on the current month. The arrows by the month name move back and forward. The figures at the top show how many leads came in that month, how many are big, how many have a call booked or later, how many have paid, the fees paid, and the bonus.
