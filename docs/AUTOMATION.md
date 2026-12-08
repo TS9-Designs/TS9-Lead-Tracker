@@ -31,6 +31,9 @@ Site configuration > Environment variables:
 | `SUPABASE_SECRET_KEY` | The Supabase secret key (`sb_secret_...`). Server only. Never add a `VITE_` prefix. |
 | `CAL_WEBHOOK_SECRET` | First secret from step 2 |
 | `INTAKE_SECRET` | Second secret from step 2 |
+| `RESEND_API_KEY` | Optional. Resend API key, used to email a person when a request is sent to them. Without it, requests only show in the tracker. |
+| `NOTIFY_FROM` | Optional. The sender for those emails, on a domain verified in Resend, for example `TS9 Tracker <tracker@ts9designs.com>` |
+| `APP_URL` | Optional. The tracker address put in the email. Defaults to the Netlify address. |
 
 Then Deploys > Trigger deploy so the functions pick them up.
 

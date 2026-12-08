@@ -150,6 +150,14 @@ export function useLeads(session: Session | null) {
       else {
         const next = fromRequestRow(data as RequestRow)
         setRequests((cur) => (cur.some((r) => r.id === next.id) ? cur : [...cur, next]))
+        // Email the other person. If this fails the request still shows in the tracker.
+        const { data: s } = await supabase.auth.getSession()
+        if (s.session)
+          void fetch('/api/notify-request', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${s.session.access_token}` },
+            body: JSON.stringify({ requestId: next.id }),
+          }).catch(() => {})
       }
     },
     [email],

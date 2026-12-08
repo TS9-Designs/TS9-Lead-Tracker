@@ -5,6 +5,9 @@ export interface Env {
   SUPABASE_SECRET_KEY?: string
   CAL_WEBHOOK_SECRET?: string
   INTAKE_SECRET?: string
+  RESEND_API_KEY?: string
+  NOTIFY_FROM?: string
+  APP_URL?: string
 }
 
 export const json = (status: number, body: unknown) =>

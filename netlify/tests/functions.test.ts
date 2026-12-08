@@ -2,6 +2,7 @@ import { createHmac } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { handleCal } from '../functions/cal-webhook'
 import { handleIntake } from '../functions/lead-intake'
+import { handleNotify } from '../functions/notify-request'
 import { matchLead } from '../lib/server'
 
 const env = {
@@ -161,5 +162,48 @@ describe('lead intake', () => {
 
   it('requires a name and id', async () => {
     expect((await handleIntake(post({ name: 'x' }), env)).status).toBe(400)
+  })
+})
+
+describe('request emails', () => {
+  const notifyEnv = { ...env, RESEND_API_KEY: 're_test', NOTIFY_FROM: 'TS9 Tracker <tracker@example.com>' }
+  const reqRow = { id: '11111111-1111-1111-1111-111111111111', lead_id: 'L1', from_email: 'martinwangata@gmail.com', to_email: 'ts9designs@gmail.com', body: 'How much did Razvan pay?', done_at: null, notified_at: null }
+  let sent: Row[]
+  let patched: Row[]
+  const run = (token: string | null, user: string, row: Row | null = reqRow, team = true) => {
+    sent = []
+    patched = []
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+      const u = String(url)
+      if (u.includes('/auth/v1/user')) return new Response(JSON.stringify({ email: user }), { status: 200 })
+      if (u.includes('api.resend.com')) { sent.push(JSON.parse(init.body as string)); return new Response('{}', { status: 200 }) }
+      if (init.method === 'PATCH') { patched.push(JSON.parse(init.body as string)); return new Response('', { status: 200 }) }
+      if (u.includes('lead_requests')) return new Response(JSON.stringify(row ? [row] : []), { status: 200 })
+      if (u.includes('team_members')) return new Response(JSON.stringify(team ? [{ email: 'x' }] : []), { status: 200 })
+      return new Response(JSON.stringify([{ name: 'Razvan Grigoras' }]), { status: 200 })
+    })
+    return handleNotify(
+      new Request('https://x/api/notify-request', { method: 'POST', headers: token ? { authorization: `Bearer ${token}` } : {}, body: JSON.stringify({ requestId: reqRow.id }) }),
+      notifyEnv,
+    )
+  }
+  it('emails the recipient once, from the sender', async () => {
+    const res = await run('jwt', 'martinwangata@gmail.com')
+    expect(await res.json()).toEqual({ sent: true })
+    expect(sent[0]).toMatchObject({ to: ['ts9designs@gmail.com'], subject: 'Martin asked about Razvan Grigoras' })
+    expect(patched[0]).toHaveProperty('notified_at')
+  })
+  it('refuses a signed-in person who is not the sender', async () => {
+    expect((await run('jwt', 'ts9designs@gmail.com')).status).toBe(403)
+    expect(sent).toHaveLength(0)
+  })
+  it('does nothing without a sign-in, or when already emailed', async () => {
+    expect((await run(null, 'martinwangata@gmail.com')).status).toBe(401)
+    await run('jwt', 'martinwangata@gmail.com', { ...reqRow, notified_at: '2026-12-08T00:00:00Z' })
+    expect(sent).toHaveLength(0)
+  })
+  it('skips quietly when email is not set up', async () => {
+    const res = await handleNotify(new Request('https://x', { method: 'POST' }), env)
+    expect(await res.json()).toEqual({ skipped: 'not configured' })
   })
 })
