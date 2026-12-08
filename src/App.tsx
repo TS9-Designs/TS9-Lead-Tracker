@@ -7,6 +7,7 @@ import { Login } from './components/Login'
 import { Logo } from './components/Logo'
 import { NeedsFollowUp } from './components/NeedsFollowUp'
 import { Board } from './components/Board'
+import { SetPassword } from './components/SetPassword'
 import { Summary } from './components/Summary'
 import { useLeads } from './hooks/useLeads'
 import { usePresence } from './hooks/usePresence'
@@ -95,6 +96,7 @@ export default function App() {
             </div>
             <button className="cursor-pointer px-1.5 py-1 text-muted hover:text-fg" onClick={() => supabase.auth.signOut()}>Sign out</button>
           </div>
+          <SetPassword />
         </div>
       </div>
 

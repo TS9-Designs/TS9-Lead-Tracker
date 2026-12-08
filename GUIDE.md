@@ -4,7 +4,7 @@ This is the page where we both keep track of leads, how far each one has got, an
 
 ## Signing in
 
-Type the email you were invited with and click "Email me a link". Open the email and click the link. You do not need a password. On a new phone or computer, repeat this.
+The first time, type the email you were invited with and click "First time or forgot your password? Email me a link". Open the email and click the link. Once you are in, click "Password" at the top and choose a password. From then on, sign in with your email and password on any phone or computer. If you forget it, use the email link again and set a new one.
 
 ## The page
 
