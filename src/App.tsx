@@ -5,6 +5,8 @@ import { AllMonths } from './components/AllMonths'
 import { HowItWorks } from './components/HowItWorks'
 import { Login } from './components/Login'
 import { Logo } from './components/Logo'
+import { MfaChallenge } from './components/MfaChallenge'
+import { MfaEnroll } from './components/MfaEnroll'
 import { NeedsFollowUp } from './components/NeedsFollowUp'
 import { NewPassword } from './components/NewPassword'
 import { Pending } from './components/Pending'
@@ -12,6 +14,7 @@ import { Board } from './components/Board'
 import { SetPassword } from './components/SetPassword'
 import { Summary } from './components/Summary'
 import { useLeads } from './hooks/useLeads'
+import { useAal } from './hooks/useAal'
 import { usePresence } from './hooks/usePresence'
 import { TeamContext } from './lib/team'
 import { useTheme } from './hooks/useTheme'
@@ -59,8 +62,11 @@ export default function App() {
     }
   }, [userEmail])
 
-  const { leads, updates, loaded, error, clearError, update, add, reorder, remove, addUpdate, removeUpdate } = useLeads(approved ? session : null)
-  const others = usePresence(approved ? session : null)
+  const { aal, refresh: refreshAal } = useAal(session)
+  // Leads only load once the person is approved and has entered their authenticator code.
+  const ready = approved === true && aal?.current === 'aal2'
+  const { leads, updates, loaded, error, clearError, update, add, reorder, remove, addUpdate, removeUpdate } = useLeads(ready ? session : null)
+  const others = usePresence(ready ? session : null)
   const { theme, toggle: toggleTheme } = useTheme()
   const team = useMemo(() => [...new Set([session?.user.email, ...others.map((o) => o.email)].filter((e): e is string => !!e))], [session, others])
   const months = useMemo(() => monthsWithData(leads), [leads])
@@ -74,6 +80,11 @@ export default function App() {
   if (recovering) return <NewPassword onDone={() => setRecovering(false)} />
   if (approved === null) return null
   if (!approved) return <Pending email={session.user.email ?? ''} />
+  if (aal === null) return null
+  if (aal.current !== 'aal2') {
+    // Has an authenticator: ask for the code. Has none yet: set one up.
+    return aal.next === 'aal2' ? <MfaChallenge onDone={() => void refreshAal()} /> : <MfaEnroll onDone={() => void refreshAal()} />
+  }
 
   return (
     <TeamContext.Provider value={team}>
