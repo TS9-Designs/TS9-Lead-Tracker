@@ -4,7 +4,7 @@ This is the page where we both keep track of leads, how far each one has got, an
 
 ## Signing in
 
-New here? Click "New here? Create an account", enter your email and a password, and confirm the email Supabase sends you. You will see the leads once the team has approved your email; until then you get a "Waiting for approval" screen. After that, sign in with your email and password on any phone or computer. If you forget your password, click "Forgot your password? Email me a link", then use Password at the top to set a new one.
+New here? Click "New here? Create an account", enter your email and a password, and confirm the email Supabase sends you. You will see the leads once the team has approved your email; until then you get a "Waiting for approval" screen. After that, sign in with your email and password on any phone or computer. If you forget your password, click "Forgot your password?", enter your email, and open the link we send to choose a new one. To change it any time, click "Change password" at the top.
 
 ## The page
 

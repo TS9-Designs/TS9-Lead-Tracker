@@ -1,0 +1,41 @@
+import { useState, type FormEvent } from 'react'
+import { supabase } from '../lib/supabase'
+
+/** Shown after someone opens a password-reset link: they choose a new password, then carry on into the tracker. */
+export function NewPassword({ onDone }: { onDone: () => void }) {
+  const [password, setPassword] = useState('')
+  const [state, setState] = useState<'idle' | 'saving'>('idle')
+  const [error, setError] = useState<string | null>(null)
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    setState('saving')
+    setError(null)
+    const { error } = await supabase.auth.updateUser({ password })
+    if (error) {
+      setError(error.message)
+      setState('idle')
+    } else onDone()
+  }
+
+  return (
+    <div className="mx-auto mt-24 max-w-sm px-4">
+      <h1 className="text-[22px] font-semibold tracking-tight">Choose a new password</h1>
+      <p className="mt-1 text-muted">Pick a password you have not used here before. At least 8 characters.</p>
+      <form onSubmit={submit} className="mt-6 grid gap-3">
+        <input
+          className="field"
+          type="password"
+          required
+          minLength={8}
+          autoComplete="new-password"
+          placeholder="New password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
+        <button className="btn btn-primary" disabled={state === 'saving'}>{state === 'saving' ? 'Saving…' : 'Save password'}</button>
+        {error && <p className="text-danger">{error}</p>}
+      </form>
+    </div>
+  )
+}

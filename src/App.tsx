@@ -6,6 +6,7 @@ import { HowItWorks } from './components/HowItWorks'
 import { Login } from './components/Login'
 import { Logo } from './components/Logo'
 import { NeedsFollowUp } from './components/NeedsFollowUp'
+import { NewPassword } from './components/NewPassword'
 import { Pending } from './components/Pending'
 import { Board } from './components/Board'
 import { SetPassword } from './components/SetPassword'
@@ -20,6 +21,7 @@ import { configured, supabase } from './lib/supabase'
 export default function App() {
   const [session, setSession] = useState<Session | null>(null)
   const [authReady, setAuthReady] = useState(false)
+  const [recovering, setRecovering] = useState(false)
   const [tab, setTab] = useState<'month' | 'all'>('month')
   const [picked, setPicked] = useState<string | null>(null)
 
@@ -28,7 +30,10 @@ export default function App() {
       setSession(data.session)
       setAuthReady(true)
     })
-    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s))
+    const { data } = supabase.auth.onAuthStateChange((event, s) => {
+      if (event === 'PASSWORD_RECOVERY') setRecovering(true)
+      setSession(s)
+    })
     return () => data.subscription.unsubscribe()
   }, [])
 
@@ -66,6 +71,7 @@ export default function App() {
     return <p className="mx-auto mt-24 max-w-md px-4 text-muted">Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY (see README).</p>
   if (!authReady) return null
   if (!session) return <Login />
+  if (recovering) return <NewPassword onDone={() => setRecovering(false)} />
   if (approved === null) return null
   if (!approved) return <Pending email={session.user.email ?? ''} />
 

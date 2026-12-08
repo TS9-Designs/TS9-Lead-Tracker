@@ -32,7 +32,7 @@ export function SetPassword() {
   if (!open)
     return (
       <button className="cursor-pointer px-1.5 py-1 text-muted hover:text-fg" onClick={() => setOpen(true)}>
-        Password
+        Change password
       </button>
     )
 

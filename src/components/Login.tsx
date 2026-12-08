@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 
-type Mode = 'password' | 'link' | 'signup'
+type Mode = 'password' | 'link' | 'signup' | 'reset'
 
 const INTRO: Record<Mode, string> = {
   password: 'Sign in with your email address and password.',
   link: 'Sign in with your email address. We will send a one-time link.',
+  reset: 'Enter your email address and we will send you a link to choose a new password.',
   signup: 'Create an account with your work email. You can see the leads once the team has approved your email.',
 }
 
@@ -24,13 +25,21 @@ export function Login() {
     if (mode === 'password') {
       const { error } = await supabase.auth.signInWithPassword({ email: address, password })
       if (error) {
-        setError(error.message === 'Invalid login credentials' ? 'Wrong email or password. If you have not set a password yet, use the email link below.' : error.message)
+        setError(error.message === 'Invalid login credentials' ? 'Wrong email or password. If you forgot it, use "Forgot your password?" below.' : error.message)
         setState('idle')
       }
       return
     }
     if (mode === 'signup') {
       const { error } = await supabase.auth.signUp({ email: address, password, options: { emailRedirectTo: window.location.origin } })
+      if (error) {
+        setError(error.message)
+        setState('idle')
+      } else setState('sent')
+      return
+    }
+    if (mode === 'reset') {
+      const { error } = await supabase.auth.resetPasswordForEmail(address, { redirectTo: window.location.origin })
       if (error) {
         setError(error.message)
         setState('idle')
@@ -53,8 +62,17 @@ export function Login() {
     setState('idle')
   }
 
-  const needsPassword = mode !== 'link'
-  const button = state === 'sending' ? 'Working…' : mode === 'password' ? 'Sign in' : mode === 'signup' ? 'Create account' : 'Email me a link'
+  const needsPassword = mode === 'password' || mode === 'signup'
+  const button =
+    state === 'sending'
+      ? 'Working…'
+      : mode === 'password'
+        ? 'Sign in'
+        : mode === 'signup'
+          ? 'Create account'
+          : mode === 'reset'
+            ? 'Send reset link'
+            : 'Email me a link'
 
   return (
     <div className="mx-auto mt-24 max-w-sm px-4">
@@ -64,7 +82,9 @@ export function Login() {
         <p className="mt-6 rounded-card border border-line bg-surface p-4">
           {mode === 'signup'
             ? 'Check your inbox and confirm your email, then sign in. If your email is on the approved list you will see the leads straight away.'
-            : 'Check your inbox for the sign-in link. Once you are in, use Password at the top to set one, so you do not need a link next time.'}
+            : mode === 'reset'
+              ? 'If that email has an account, a link to choose a new password is on its way. Check your inbox.'
+              : 'Check your inbox for the sign-in link. Once you are in, use Change password at the top if you want to set one.'}
         </p>
       ) : (
         <form onSubmit={submit} className="mt-6 grid gap-3">
@@ -102,9 +122,14 @@ export function Login() {
                 New here? Create an account
               </button>
             )}
+            {mode !== 'reset' && (
+              <button type="button" className="cursor-pointer text-left hover:text-fg" onClick={() => go('reset')}>
+                Forgot your password?
+              </button>
+            )}
             {mode !== 'link' && (
               <button type="button" className="cursor-pointer text-left hover:text-fg" onClick={() => go('link')}>
-                Forgot your password? Email me a link
+                Email me a sign-in link instead
               </button>
             )}
           </div>
