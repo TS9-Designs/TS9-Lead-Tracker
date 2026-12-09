@@ -1,24 +1,32 @@
 import { useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
+import { friendlyAuthError, passwordProblem } from '../lib/password'
 
 /** Lets a signed-in person choose their own password, so they can sign in without an email link. */
 export function SetPassword() {
   const [open, setOpen] = useState(false)
   const [password, setPassword] = useState('')
+  const [confirm, setConfirm] = useState('')
   const [state, setState] = useState<'idle' | 'saving' | 'saved'>('idle')
   const [error, setError] = useState<string | null>(null)
 
   async function submit(e: FormEvent) {
     e.preventDefault()
-    setState('saving')
     setError(null)
+    const problem = passwordProblem(password, confirm)
+    if (problem) {
+      setError(problem)
+      return
+    }
+    setState('saving')
     const { error } = await supabase.auth.updateUser({ password })
     if (error) {
-      setError(error.message)
+      setError(friendlyAuthError(error.message))
       setState('idle')
     } else {
       setState('saved')
       setPassword('')
+      setConfirm('')
     }
   }
 
@@ -27,6 +35,7 @@ export function SetPassword() {
     setState('idle')
     setError(null)
     setPassword('')
+    setConfirm('')
   }
 
   if (!open)
@@ -56,6 +65,16 @@ export function SetPassword() {
             placeholder="10+ characters, upper, lower, number"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
+          />
+          <input
+            className="field max-w-[220px]"
+            type="password"
+            required
+            autoComplete="new-password"
+            aria-label="Type the new password again"
+            placeholder="Type it again"
+            value={confirm}
+            onChange={(e) => setConfirm(e.target.value)}
           />
           <button className="btn btn-primary" disabled={state === 'saving'}>{state === 'saving' ? 'Saving…' : 'Save'}</button>
           <button type="button" className="cursor-pointer text-muted hover:text-fg" onClick={close}>Cancel</button>

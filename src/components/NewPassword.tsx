@@ -1,19 +1,26 @@
 import { useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
+import { friendlyAuthError, passwordProblem } from '../lib/password'
 
 /** Shown after someone opens a password-reset link: they choose a new password, then carry on into the tracker. */
 export function NewPassword({ onDone }: { onDone: () => void }) {
   const [password, setPassword] = useState('')
+  const [confirm, setConfirm] = useState('')
   const [state, setState] = useState<'idle' | 'saving'>('idle')
   const [error, setError] = useState<string | null>(null)
 
   async function submit(e: FormEvent) {
     e.preventDefault()
-    setState('saving')
     setError(null)
+    const problem = passwordProblem(password, confirm)
+    if (problem) {
+      setError(problem)
+      return
+    }
+    setState('saving')
     const { error } = await supabase.auth.updateUser({ password })
     if (error) {
-      setError(error.message)
+      setError(friendlyAuthError(error.message))
       setState('idle')
     } else onDone()
   }
@@ -32,6 +39,15 @@ export function NewPassword({ onDone }: { onDone: () => void }) {
           placeholder="New password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
+        />
+        <input
+          className="field"
+          type="password"
+          required
+          autoComplete="new-password"
+          placeholder="Type it again"
+          value={confirm}
+          onChange={(e) => setConfirm(e.target.value)}
         />
         <button className="btn btn-primary" disabled={state === 'saving'}>{state === 'saving' ? 'Saving…' : 'Save password'}</button>
         {error && <p className="text-danger">{error}</p>}

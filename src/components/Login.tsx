@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
+import { friendlyAuthError, passwordProblem } from '../lib/password'
 import { Logo } from './Logo'
 
 type Mode = 'password' | 'link' | 'signup' | 'reset'
@@ -15,6 +16,7 @@ export function Login() {
   const [mode, setMode] = useState<Mode>('password')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [confirm, setConfirm] = useState('')
   const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle')
   const [error, setError] = useState<string | null>(null)
 
@@ -26,15 +28,25 @@ export function Login() {
     if (mode === 'password') {
       const { error } = await supabase.auth.signInWithPassword({ email: address, password })
       if (error) {
-        setError(error.message === 'Invalid login credentials' ? 'Wrong email or password. If you forgot it, use "Forgot your password?" below.' : error.message)
+        setError(friendlyAuthError(error.message))
         setState('idle')
       }
       return
     }
     if (mode === 'signup') {
-      const { error } = await supabase.auth.signUp({ email: address, password, options: { emailRedirectTo: window.location.origin } })
+      const problem = passwordProblem(password, confirm)
+      if (problem) {
+        setError(problem)
+        setState('idle')
+        return
+      }
+      const { data, error } = await supabase.auth.signUp({ email: address, password, options: { emailRedirectTo: window.location.origin } })
       if (error) {
-        setError(error.message)
+        setError(friendlyAuthError(error.message))
+        setState('idle')
+      } else if (data.user && data.user.identities?.length === 0) {
+        // Supabase answers "success" for an address that already has an account; tell the person instead of leaving them waiting.
+        setError('That email already has an account. Sign in, or use "Forgot your password?" to choose a new one.')
         setState('idle')
       } else setState('sent')
       return
@@ -42,7 +54,7 @@ export function Login() {
     if (mode === 'reset') {
       const { error } = await supabase.auth.resetPasswordForEmail(address, { redirectTo: window.location.origin })
       if (error) {
-        setError(error.message)
+        setError(friendlyAuthError(error.message))
         setState('idle')
       } else setState('sent')
       return
@@ -59,6 +71,8 @@ export function Login() {
 
   const go = (m: Mode) => {
     setMode(m)
+    setPassword('')
+    setConfirm('')
     setError(null)
     setState('idle')
   }
@@ -111,6 +125,20 @@ export function Login() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
+          )}
+          {mode === 'signup' && (
+            <>
+              <input
+                className="field"
+                type="password"
+                required
+                autoComplete="new-password"
+                placeholder="Type the password again"
+                value={confirm}
+                onChange={(e) => setConfirm(e.target.value)}
+              />
+              <p className="text-[13px] text-muted">At least 10 characters, with upper case, lower case and a number.</p>
+            </>
           )}
           <button className="btn btn-primary" disabled={state === 'sending'}>{button}</button>
           {error && <p className="text-danger">{error}</p>}
