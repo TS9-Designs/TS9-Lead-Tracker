@@ -11,6 +11,13 @@
   --accent-soft: #fbf6e6;
   --gold: #d5a80f;
   --danger: #9b3b32;
+  --step-1: #d9ead3;
+  --step-2: #b4d9a8;
+  --step-3: #86c47e;
+  --step-4: #58ad66;
+  --step-5: #3a8f55;
+  --step-6: #1f6f43;
+  --step-empty: #ebeeea;
   color-scheme: light;
 }
 
@@ -25,6 +32,7 @@
   --accent-soft: #d5a80f1f;
   --gold: #d5a80f;
   --danger: #e08a80;
+  --step-empty: #1e293b;
   color-scheme: dark;
 }
 

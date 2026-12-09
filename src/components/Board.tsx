@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Details, capturedLabel, shortDate } from './LeadTable'
+import { StageBar } from './StageBar'
 import { dialable, initialOf, nameOf } from '../lib/team'
 import { openRequests } from '../lib/requests'
 import { useRequests } from '../lib/requestsContext'
@@ -187,6 +188,7 @@ export function Board({ leads, updates, onReorder, me, openId, onOpen: setOpenId
                       <div className="mt-0.5 text-xs text-muted">
                         {[l.callDate && `Call ${shortDate(l.callDate)}`, l.capturedAt ? capturedLabel(l.capturedAt) : shortDate(l.leadDate), paid > 0 && `${money(paid)} paid`].filter(Boolean).join(' · ')}
                       </div>
+                      <StageBar stage={l.stage} label={!compact} />
                       {!compact && l.phone && (
                         <a className="mt-0.5 block text-xs font-medium text-accent hover:underline" href={`tel:${dialable(l.phone)}`}>{l.phone}</a>
                       )}
