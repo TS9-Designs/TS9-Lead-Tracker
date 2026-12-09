@@ -4,9 +4,13 @@ export const STAGES = [
   'Call booked',
   'Proposal sent',
   'Paid / started',
+  'City approval',
   'Lost',
 ] as const
 export type Stage = (typeof STAGES)[number]
+
+/** Clients who have paid: the work is under way, so nobody needs to chase them for a sale. */
+export const PAID_STAGES: Stage[] = ['Paid / started', 'City approval']
 
 export const STAGE_HINTS: Record<Stage, string> = {
   'New lead': 'Came in, nobody has been in touch yet.',
@@ -14,6 +18,7 @@ export const STAGE_HINTS: Record<Stage, string> = {
   'Call booked': 'A call is on the calendar. Set the call date under Details.',
   'Proposal sent': 'They have a price or proposal and we are waiting to hear back.',
   'Paid / started': 'They have paid and the work has started. Log each payment under Details.',
+  'City approval': 'Plans are with the city. We stay on with the client until the city approves them. Log submittals, comments and the approval under Progress.',
   Lost: 'Not going ahead, or no longer replying.',
 }
 
@@ -162,12 +167,12 @@ export function summarize(all: Lead[], month: string): MonthSummary {
         fees += a
         bonus += (a * l.rate) / 100
       }
-  const booked: Stage[] = ['Call booked', 'Proposal sent', 'Paid / started']
+  const booked: Stage[] = ['Call booked', 'Proposal sent', ...PAID_STAGES]
   return {
     leads,
     big: leads.filter((l) => l.band === 'big').length,
     calls: leads.filter((l) => booked.includes(l.stage) || (l.callDate && l.stage !== 'Lost')).length,
-    clients: leads.filter((l) => l.stage === 'Paid / started').length,
+    clients: leads.filter((l) => PAID_STAGES.includes(l.stage)).length,
     fees,
     bonus,
   }
@@ -215,7 +220,7 @@ const plural = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`
 
 /** Whether a lead needs someone to get in touch, and why. Paid and lost leads never do. */
 export function followUpOf(l: Lead, entries: ProgressEntry[], today = todayStr()): FollowUp | null {
-  if (l.stage === 'Paid / started' || l.stage === 'Lost') return null
+  if (PAID_STAGES.includes(l.stage) || l.stage === 'Lost') return null
   const last = lastActivity(l, entries)
   const quiet = dayNumber(today) - dayNumber(last)
 

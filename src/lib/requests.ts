@@ -1,4 +1,4 @@
-import { followUpOf, paidTotal, type Lead, type ProgressEntry } from './leads'
+import { PAID_STAGES, followUpOf, paidTotal, type Lead, type ProgressEntry } from './leads'
 
 export interface LeadRequest {
   id: string
@@ -45,7 +45,7 @@ export function attentionFor(person: string, leads: Lead[], updates: ProgressEnt
     if (l && r.to === person) items.push({ leadId: l.id, name: l.name, text: `${firstName(r.from)} asks: ${r.body}`, kind: 'request', days: daysSince(r.createdAt, now) })
   }
   for (const l of leads) {
-    if (l.stage === 'Paid / started' && paidTotal(l) === 0 && person === NADIF)
+    if (PAID_STAGES.includes(l.stage) && paidTotal(l) === 0 && person === NADIF)
       items.push({ leadId: l.id, name: l.name, text: 'Started, add the payment amount', kind: 'payment', days: 0 })
   }
   for (const l of leads) {

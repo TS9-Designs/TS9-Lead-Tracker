@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 
 :root {
-  --bg: #fbfbfa;
+  --bg: #ffffff;
   --surface: #ffffff;
   --fg: #0f172a;
   --muted: #5f6877;
@@ -12,22 +12,6 @@
   --gold: #d5a80f;
   --danger: #9b3b32;
   color-scheme: light;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    --bg: #0b1120;
-    --surface: #0f172a;
-    --fg: #e8eaf0;
-    --muted: #9aa3b2;
-    --line: #1e293b;
-    --line-strong: #334155;
-    --accent: #d5a80f;
-    --accent-soft: #d5a80f1f;
-    --gold: #d5a80f;
-    --danger: #e08a80;
-    color-scheme: dark;
-  }
 }
 
 :root[data-theme='dark'] {
@@ -85,10 +69,22 @@ body {
     @apply w-full rounded-[10px] border border-line-strong bg-surface px-2.5 py-1.5;
   }
   .btn {
-    @apply cursor-pointer rounded-card border border-line-strong bg-transparent px-3.5 py-1.5 hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-50;
+    @apply cursor-pointer rounded-[10px] border border-line-strong bg-transparent px-3.5 py-1.5 hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-primary {
-    @apply border-accent bg-accent text-bg hover:text-bg;
+    @apply border-accent bg-accent px-6 py-3.5 font-semibold text-bg hover:text-bg;
+  }
+  .hero-title {
+    @apply m-0 text-balance text-[clamp(2rem,5vw,3.25rem)] font-semibold leading-[1.1] tracking-[-0.025em] text-fg;
+  }
+  .hero-title em {
+    @apply not-italic text-muted;
+  }
+  .hero-lead {
+    @apply mx-auto mt-4 max-w-[54ch] text-base leading-relaxed text-muted;
+  }
+  .hero-link {
+    @apply cursor-pointer font-semibold text-fg hover:text-muted;
   }
   .btn-danger {
     @apply border-danger text-danger hover:border-danger hover:text-danger;

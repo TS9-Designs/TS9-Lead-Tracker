@@ -26,6 +26,15 @@ export function HowItWorks() {
           </ul>
         </div>
         <div className="sm:col-span-2">
+          <h3 className="font-semibold">Our promise: we stay on until the city approves the plans</h3>
+          <ul className="mt-1 list-disc space-y-1 pl-4 text-muted">
+            <li>A client who has paid is not finished when the drawings go out. We tell them we stay on board until the city approves the plans. Once the plans go to the city, move the lead to "City approval" and keep it there until the city signs off.</li>
+            <li>Log each step in the Progress box under Details: plans submitted to the city, the date, any review comments, our revisions and resubmittal, and the final approval.</li>
+            <li>If the city sends comments, answer them promptly and tell the client what changed. Use Send request to flag anything that needs Martin or Nadif.</li>
+            <li>When the city approves, add a Progress line saying so, with the date.</li>
+          </ul>
+        </div>
+        <div className="sm:col-span-2">
           <h3 className="font-semibold">Stages</h3>
           <dl className="mt-1 grid gap-x-6 gap-y-1 text-muted sm:grid-cols-[max-content_1fr]">
             {STAGES.map((s) => (

@@ -10,7 +10,7 @@ create table if not exists public.leads (
   type text not null default '',
   location text not null default '',
   stage text not null default 'New lead'
-    check (stage in ('New lead','Contacted','Call booked','Proposal sent','Paid / started','Lost')),
+    check (stage in ('New lead','Contacted','Call booked','Proposal sent','Paid / started','City approval','Lost')),
   call_date date,
   rate numeric not null default 5 check (rate >= 0 and rate <= 100),
   payments jsonb not null default '[]'::jsonb,

@@ -93,14 +93,12 @@ export default function App() {
     <TeamContext.Provider value={team}>
     <RequestsContext.Provider value={requestsApi}>
     <div className="mx-auto min-w-0 max-w-[1120px] px-4 pb-14 pt-7">
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-line pb-4">
-        <div className="flex min-w-0 items-center gap-3">
-          <Logo className="h-9 w-10 shrink-0 text-fg" />
-          <div className="min-w-0">
-            <h1 className="text-[18px] font-semibold leading-tight tracking-tight">TS9 Lead Tracker</h1>
-            <p className="text-xs text-muted">Leads by month, how far each has got, and the bonus on fees clients pay.</p>
-          </div>
-        </div>
+      <header className="mx-auto max-w-[860px] pb-8 pt-4 text-center">
+        <Logo className="mx-auto mb-4 h-10 w-11 text-fg" />
+        <h1 className="hero-title">TS9 <em>Lead Tracker</em></h1>
+        <p className="hero-lead">Leads by month, how far each has got, and the bonus on fees clients pay.</p>
+      </header>
+      <div className="flex flex-wrap items-center justify-end gap-x-6 gap-y-3 border-y border-line py-3">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-1" role="group" aria-label="View">
             {(['month', 'all'] as const).map((t) => (

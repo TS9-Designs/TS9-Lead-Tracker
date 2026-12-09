@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { money, monthLabel, ym, type Lead, type MonthSummary, type ProgressEntry } from '../lib/leads'
+import { PAID_STAGES, money, monthLabel, ym, type Lead, type MonthSummary, type ProgressEntry } from '../lib/leads'
 import { NADIF, PEOPLE, attentionFor, firstName, openRequests, type LeadRequest } from '../lib/requests'
 
 interface Props {
@@ -21,10 +21,10 @@ export function Dashboard({ month, leads, summary, updates, requests, me, onOpen
   const [picked, setPicked] = useState<string | null>(null)
   const person = picked ?? (me && PEOPLE.includes(me) ? me : PEOPLE[0])
   const mine = attentionFor(person, leads, updates, requests)
-  const open = summary.leads.filter((l) => l.stage !== 'Paid / started' && l.stage !== 'Lost')
+  const open = summary.leads.filter((l) => !PAID_STAGES.includes(l.stage) && l.stage !== 'Lost')
   const count = (...s: Lead['stage'][]) => open.filter((l) => s.includes(l.stage)).length
-  const started = summary.leads.filter((l) => l.stage === 'Paid / started')
-  const noAmount = leads.filter((l) => l.stage === 'Paid / started' && l.payments.every((p) => !p.amount)).length
+  const started = summary.leads.filter((l) => PAID_STAGES.includes(l.stage))
+  const noAmount = leads.filter((l) => PAID_STAGES.includes(l.stage) && l.payments.every((p) => !p.amount)).length
   const quotes = leads.filter((l) => l.stage === 'Proposal sent').length
   const received = leads.flatMap((l) => l.payments).filter((p) => ym(p.date) === month && p.amount > 0).length
   const isNadif = person === NADIF

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
+import { Logo } from './Logo'
 
 type Mode = 'password' | 'link' | 'signup' | 'reset'
 
@@ -75,11 +76,13 @@ export function Login() {
             : 'Email me a link'
 
   return (
-    <div className="mx-auto mt-24 max-w-sm px-4">
-      <h1 className="text-[22px] font-semibold tracking-tight">TS9 Lead Tracker</h1>
-      <p className="mt-1 text-muted">{INTRO[mode]}</p>
+    <div className="mx-auto max-w-[860px] px-4 pb-16 pt-16 text-center sm:pt-24">
+      <Logo className="mx-auto mb-6 h-12 w-14 text-fg" />
+      <h1 className="hero-title">TS9 <em>Lead Tracker</em></h1>
+      <p className="hero-lead">{INTRO[mode]}</p>
+      <div className="mx-auto max-w-sm text-left">
       {state === 'sent' ? (
-        <p className="mt-6 rounded-card border border-line bg-surface p-4">
+        <p className="mt-8 rounded-card border border-line bg-surface p-4">
           {mode === 'signup'
             ? 'Check your inbox and confirm your email, then sign in. If your email is on the approved list you will see the leads straight away.'
             : mode === 'reset'
@@ -87,7 +90,7 @@ export function Login() {
               : 'Check your inbox for the sign-in link. Once you are in, use Change password at the top if you want to set one.'}
         </p>
       ) : (
-        <form onSubmit={submit} className="mt-6 grid gap-3">
+        <form onSubmit={submit} className="mt-8 grid gap-3">
           <input
             className="field"
             type="email"
@@ -111,30 +114,31 @@ export function Login() {
           )}
           <button className="btn btn-primary" disabled={state === 'sending'}>{button}</button>
           {error && <p className="text-danger">{error}</p>}
-          <div className="grid gap-1 text-left text-muted">
+          <div className="mt-2 grid justify-items-center gap-2 text-[13px] text-muted">
             {mode !== 'password' && (
-              <button type="button" className="cursor-pointer text-left hover:text-fg" onClick={() => go('password')}>
+              <button type="button" className="hero-link" onClick={() => go('password')}>
                 Sign in with my password
               </button>
             )}
             {mode !== 'signup' && (
-              <button type="button" className="cursor-pointer text-left hover:text-fg" onClick={() => go('signup')}>
+              <button type="button" className="hero-link" onClick={() => go('signup')}>
                 New here? Create an account
               </button>
             )}
             {mode !== 'reset' && (
-              <button type="button" className="cursor-pointer text-left hover:text-fg" onClick={() => go('reset')}>
+              <button type="button" className="hero-link" onClick={() => go('reset')}>
                 Forgot your password?
               </button>
             )}
             {mode !== 'link' && (
-              <button type="button" className="cursor-pointer text-left hover:text-fg" onClick={() => go('link')}>
+              <button type="button" className="hero-link" onClick={() => go('link')}>
                 Email me a sign-in link instead
               </button>
             )}
           </div>
         </form>
       )}
+      </div>
     </div>
   )
 }

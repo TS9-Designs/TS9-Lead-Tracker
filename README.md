@@ -1,6 +1,6 @@
 # TS9 Lead Tracker
 
-Shared month-to-month lead and bonus tracker. React, TypeScript, Tailwind CSS, Supabase (database and email sign-in).
+Shared month-to-month lead and bonus tracker. React, TypeScript, Tailwind CSS, Supabase (database and email sign-in). Text is set in Montserrat, loaded from Google Fonts in `index.html`; the font stack is `--font-sans` in `src/index.css`.
 
 - Bonus is 5% of fees paid on new clients. Repeat-client rows default to 0%. The rate is editable per lead.
 - Big projects are over 3,000 sq ft; a size range counts by its top end. Everything else is smaller.
@@ -39,7 +39,7 @@ The service-role key stays on your machine only.
 
 ## Security
 
-- `netlify.toml` sets security headers (content security policy, HSTS, no framing). The theme script in `index.html` is allowed by its hash; if you change that script, update the hash in the policy. Do not put your Supabase project URL in `netlify.toml`: Netlify's secret scan fails the build on it.
+- `netlify.toml` sets security headers (content security policy, HSTS, no framing). The theme script in `index.html` is allowed by its hash; if you change that script, update the hash in the policy. The policy also allows Google Fonts (`fonts.googleapis.com` and `fonts.gstatic.com`) for Montserrat; switching to another Google font needs no policy change. Do not put your Supabase project URL in `netlify.toml`: Netlify's secret scan fails the build on it.
 - Run `supabase/migrations/009_require_two_step.sql` once the app with the two-step screens is live. From then on leads are only visible to approved emails that have entered an authenticator code.
 - If someone loses their phone: Supabase > Authentication > Users > that person > remove their authenticator factor. They set up a new one at their next sign-in.
 - Passwords need 10+ characters with upper case, lower case and a digit (Supabase > Authentication > Sign In / Providers > Email).
