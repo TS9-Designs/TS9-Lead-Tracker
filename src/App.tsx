@@ -80,7 +80,12 @@ export default function App() {
     return <p className="mx-auto mt-24 max-w-md px-4 text-muted">Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY (see README).</p>
   if (!authReady) return null
   if (!session) return <Login />
-  if (recovering) return <NewPassword onDone={() => setRecovering(false)} />
+  if (recovering) {
+    if (aal === null) return null
+    // With two-step sign-in on, Supabase only lets a password change through after the authenticator code.
+    if (aal.current !== 'aal2' && aal.next === 'aal2') return <MfaChallenge onDone={() => void refreshAal()} />
+    return <NewPassword onDone={() => setRecovering(false)} />
+  }
   if (approved === null) return null
   if (!approved) return <Pending email={session.user.email ?? ''} />
   if (aal === null) return null
