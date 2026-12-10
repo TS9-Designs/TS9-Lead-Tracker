@@ -4,6 +4,7 @@ import { firstName } from '../lib/requests'
 import { capturedLabel, shortDate } from './LeadTable'
 import { Badge, type Brand, type IconName } from './Icon'
 import { MailchimpPanel } from './MailchimpPanel'
+import { MetaAdsPanel } from './MetaAdsPanel'
 
 interface Props {
   leads: Lead[]
@@ -87,6 +88,8 @@ export function Overview({ leads, updates, me, onOpen, onAdd, onSeeLeads }: Prop
         <Stat icon="calendar" brand="cal" label="Calls coming up" value={calls.length} note="From today on" />
         <Stat icon="money" brand="ts9" label="Fees received" value={money(month.fees)} note={`This month, bonus ${money(month.bonus)}`} />
       </section>
+
+      <MetaAdsPanel />
 
       <MailchimpPanel />
 

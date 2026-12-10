@@ -4,6 +4,7 @@ import { handleCal } from '../functions/cal-webhook'
 import { handleIntake } from '../functions/lead-intake'
 import { handleNotify } from '../functions/notify-request'
 import { handleMailchimp } from '../functions/mailchimp-summary'
+import { handleMetaAds } from '../functions/meta-ads-summary'
 import { matchLead } from '../lib/server'
 
 const env = {
@@ -242,6 +243,38 @@ describe('mailchimp summary', () => {
       contacts: 10,
       emailSubscribers: 8,
       campaigns: [{ subject: 'Hello', sentAt: '2026-12-07T18:00:00Z', recipients: 8, openRate: 0.5, clickRate: 0.25 }],
+    })
+  })
+})
+
+describe('meta ads summary', () => {
+  const token = (aal: string) => `x.${Buffer.from(JSON.stringify({ aal })).toString('base64url')}.y`
+  const ask = (t?: string) => new Request('https://t/api/meta-ads-summary', { headers: t ? { authorization: `Bearer ${t}` } : {} })
+  beforeEach(() =>
+    vi.stubGlobal('fetch', async (url: string) => {
+      const ok = (data: unknown) => new Response(JSON.stringify(data), { status: 200 })
+      if (url.includes('/auth/v1/user')) return ok({ email: 'a@example.com' })
+      if (url.includes('/rest/v1/team_members')) return ok([{ email: 'a@example.com' }])
+      if (url.includes('date_preset=this_month')) return ok({ data: [] })
+      return ok({ data: [{ spend: '100.50', reach: '900', actions: [{ action_type: 'link_click', value: '40' }, { action_type: 'lead', value: '5' }] }] })
+    }),
+  )
+
+  it('refuses anyone not signed in with two steps', async () => {
+    expect((await handleMetaAds(ask(), env)).status).toBe(401)
+    expect((await handleMetaAds(ask(token('aal1')), env)).status).toBe(401)
+  })
+
+  it('says so when no token is set', async () => {
+    expect(await (await handleMetaAds(ask(token('aal2')), env)).json()).toEqual({ configured: false })
+  })
+
+  it('returns this month and all time, with zeros when nothing ran', async () => {
+    const res = await handleMetaAds(ask(token('aal2')), { ...env, META_ACCESS_TOKEN: 'test-token' })
+    expect(await res.json()).toEqual({
+      configured: true,
+      month: { spend: 0, reach: 0, leads: 0 },
+      allTime: { spend: 100.5, reach: 900, leads: 5 },
     })
   })
 })

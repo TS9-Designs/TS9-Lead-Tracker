@@ -9,6 +9,8 @@ export interface Env {
   NOTIFY_FROM?: string
   APP_URL?: string
   MAILCHIMP_API_KEY?: string
+  META_ACCESS_TOKEN?: string
+  META_AD_ACCOUNT_ID?: string
 }
 
 export const json = (status: number, body: unknown) =>
@@ -47,6 +49,23 @@ export async function rest<T = unknown>(
   if (!res.ok) throw new Error(`Supabase ${method} ${path} failed (${res.status}): ${await res.text()}`)
   const text = await res.text()
   return (text ? JSON.parse(text) : []) as T
+}
+
+/** The caller must be on the team and past two-step sign-in, the same rule the database applies to leads. */
+export async function teamMember(req: Request, env: Env): Promise<boolean> {
+  const token = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '')
+  if (!token) return false
+  const who = await fetch(`${env.SUPABASE_URL!.replace(/\/+$/, '')}/auth/v1/user`, {
+    headers: { apikey: env.SUPABASE_SECRET_KEY!, Authorization: `Bearer ${token}` },
+  })
+  if (!who.ok) return false
+  // Supabase has just accepted this token, so its claims can be read.
+  const claims = JSON.parse(Buffer.from(token.split('.')[1] ?? '', 'base64url').toString() || '{}') as { aal?: string }
+  if (claims.aal !== 'aal2') return false
+  const email = String(((await who.json()) as { email?: string }).email ?? '').toLowerCase()
+  if (!email) return false
+  const rows = await rest<unknown[]>(env, 'GET', `team_members?select=email&email=eq.${encodeURIComponent(email)}`)
+  return rows.length > 0
 }
 
 const TZ = 'America/New_York'

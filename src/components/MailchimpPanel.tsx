@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react'
-import { supabase } from '../lib/supabase'
+import { useSummary } from '../hooks/useSummary'
 import type { MailchimpSummary } from '../lib/mailchimp'
 import { Badge } from './Icon'
 
@@ -11,31 +10,9 @@ const percent = (n: number | null) => (n === null ? '—' : `${(n * 100).toFixed
 const count = (n: number) => n.toLocaleString('en-US')
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 
-function useMailchimp() {
-  const [data, setData] = useState<MailchimpSummary | 'loading' | 'failed'>('loading')
-  useEffect(() => {
-    let active = true
-    void (async () => {
-      try {
-        const { data: s } = await supabase.auth.getSession()
-        const res = await fetch('/api/mailchimp-summary', { headers: { Authorization: `Bearer ${s.session?.access_token ?? ''}` } })
-        if (!res.ok) throw new Error(String(res.status))
-        const body = (await res.json()) as MailchimpSummary
-        if (active) setData(body)
-      } catch {
-        if (active) setData('failed')
-      }
-    })()
-    return () => {
-      active = false
-    }
-  }, [])
-  return data
-}
-
 /** Audience size and how the last few emails did, read live from Mailchimp. */
 export function MailchimpPanel() {
-  const data = useMailchimp()
+  const data = useSummary<MailchimpSummary>('/api/mailchimp-summary')
   const note = (text: string) => (
     <section className={card}>
       <h2 className={heading}>{badge}Mailchimp</h2>

@@ -1,4 +1,4 @@
-import { json, rest, type Env } from '../lib/server'
+import { json, teamMember, type Env } from '../lib/server'
 import type { MailchimpSummary } from '../../src/lib/mailchimp'
 
 interface ListsReply {
@@ -12,23 +12,6 @@ interface CampaignsReply {
     emails_sent: number
     report_summary?: { open_rate?: number; click_rate?: number }
   }[]
-}
-
-/** The caller must be on the team and past two-step sign-in, the same rule the database applies to leads. */
-async function teamMember(req: Request, env: Env): Promise<boolean> {
-  const token = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '')
-  if (!token) return false
-  const who = await fetch(`${env.SUPABASE_URL!.replace(/\/+$/, '')}/auth/v1/user`, {
-    headers: { apikey: env.SUPABASE_SECRET_KEY!, Authorization: `Bearer ${token}` },
-  })
-  if (!who.ok) return false
-  // Supabase has just accepted this token, so its claims can be read.
-  const claims = JSON.parse(Buffer.from(token.split('.')[1] ?? '', 'base64url').toString() || '{}') as { aal?: string }
-  if (claims.aal !== 'aal2') return false
-  const email = String(((await who.json()) as { email?: string }).email ?? '').toLowerCase()
-  if (!email) return false
-  const rows = await rest<unknown[]>(env, 'GET', `team_members?select=email&email=eq.${encodeURIComponent(email)}`)
-  return rows.length > 0
 }
 
 /** Reads audience size and recent email results from Mailchimp. Only totals leave this function, never contacts. */
