@@ -72,9 +72,9 @@ export function Login() {
   return (
     <div className="min-h-svh md:grid md:grid-cols-[1.15fr_1fr]">
       <img
-        src="/team.webp"
-        alt="The ts9designs team reviewing drawings together"
-        className="h-56 w-full object-cover object-[70%_42%] md:sticky md:top-0 md:h-svh md:object-[68%_50%]"
+        src="/login.webp"
+        alt="A Pet Supplies Plus store designed by ts9designs"
+        className="h-56 w-full object-cover object-[45%_50%] md:sticky md:top-0 md:h-svh"
       />
       <div className="flex flex-col justify-center px-6 py-10 sm:px-12 md:py-14 lg:px-20">
         <div className="mx-auto w-full max-w-sm">
