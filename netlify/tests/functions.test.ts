@@ -4,7 +4,7 @@ import { handleCal } from '../functions/cal-webhook'
 import { handleIntake } from '../functions/lead-intake'
 import { handleNotify } from '../functions/notify-request'
 import { handleMailchimp } from '../functions/mailchimp-summary'
-import { handleMetaAds } from '../functions/meta-ads-summary'
+import { handleMetaAds, sameDaysLastMonth } from '../functions/meta-ads-summary'
 import { matchLead } from '../lib/server'
 
 const env = {
@@ -256,6 +256,7 @@ describe('meta ads summary', () => {
       if (url.includes('/auth/v1/user')) return ok({ email: 'a@example.com' })
       if (url.includes('/rest/v1/team_members')) return ok([{ email: 'a@example.com' }])
       if (url.includes('date_preset=this_month')) return ok({ data: [] })
+      if (url.includes('time_range=')) return ok({ data: [{ spend: '20', reach: '100' }] })
       return ok({ data: [{ spend: '100.50', reach: '900', actions: [{ action_type: 'link_click', value: '40' }, { action_type: 'lead', value: '5' }] }] })
     }),
   )
@@ -269,11 +270,18 @@ describe('meta ads summary', () => {
     expect(await (await handleMetaAds(ask(token('aal2')), env)).json()).toEqual({ configured: false })
   })
 
+  it('compares with the same days of last month, even when that month is shorter', () => {
+    expect(sameDaysLastMonth('2026-12-10')).toEqual({ since: '2026-11-01', until: '2026-11-10' })
+    expect(sameDaysLastMonth('2027-03-31')).toEqual({ since: '2027-02-01', until: '2027-02-28' })
+    expect(sameDaysLastMonth('2027-01-05')).toEqual({ since: '2026-12-01', until: '2026-12-05' })
+  })
+
   it('returns this month and all time, with zeros when nothing ran', async () => {
     const res = await handleMetaAds(ask(token('aal2')), { ...env, META_ACCESS_TOKEN: 'test-token' })
     expect(await res.json()).toEqual({
       configured: true,
       month: { spend: 0, reach: 0, leads: 0 },
+      previous: { spend: 20, reach: 100, leads: 0 },
       allTime: { spend: 100.5, reach: 900, leads: 5 },
     })
   })

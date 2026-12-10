@@ -35,7 +35,7 @@ export async function handleMailchimp(req: Request, env: Env): Promise<Response>
   const [lists, sent] = await Promise.all([
     get<ListsReply>('lists?count=1&fields=lists.stats.member_count,lists.stats.total_contacts'),
     get<CampaignsReply>(
-      'campaigns?status=sent&sort_field=send_time&sort_dir=DESC&count=4' +
+      'campaigns?status=sent&sort_field=send_time&sort_dir=DESC&count=5' +
         '&fields=campaigns.settings.subject_line,campaigns.settings.title,campaigns.send_time,campaigns.emails_sent,campaigns.report_summary',
     ),
   ])

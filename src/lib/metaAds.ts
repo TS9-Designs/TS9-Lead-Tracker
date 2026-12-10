@@ -6,4 +6,5 @@ export interface AdPeriod {
 
 export type MetaAdsSummary =
   | { configured: false }
-  | { configured: true; month: AdPeriod; allTime: AdPeriod }
+  // previous: the same days of last month, to compare this month with.
+  | { configured: true; month: AdPeriod; previous: AdPeriod; allTime: AdPeriod }

@@ -1,4 +1,4 @@
-import { json, teamMember, type Env } from '../lib/server'
+import { etDate, json, teamMember, type Env } from '../lib/server'
 import type { AdPeriod, MetaAdsSummary } from '../../src/lib/metaAds'
 
 const API = 'https://graph.facebook.com/v27.0'
@@ -19,6 +19,15 @@ function period(reply: InsightsReply): AdPeriod {
   }
 }
 
+/** The 1st of last month up to the same day of the month as `today` (YYYY-MM-DD), or its last day if shorter. */
+export function sameDaysLastMonth(today: string) {
+  const [y, m, d] = today.split('-').map(Number)
+  const lastDay = new Date(Date.UTC(y, m - 1, 0)) // day 0 is the end of the month before
+  const month = lastDay.toISOString().slice(0, 8)
+  const until = String(Math.min(d, lastDay.getUTCDate())).padStart(2, '0')
+  return { since: `${month}01`, until: `${month}${until}` }
+}
+
 /** Reads ad spend and lead counts from Meta. Read only. */
 export async function handleMetaAds(req: Request, env: Env): Promise<Response> {
   if (req.method !== 'GET') return json(405, { error: 'GET only' })
@@ -29,16 +38,21 @@ export async function handleMetaAds(req: Request, env: Env): Promise<Response> {
   if (!token) return json(200, { configured: false })
   const account = (env.META_AD_ACCOUNT_ID || ACCOUNT).replace(/\D/g, '')
 
-  const get = async (preset: 'this_month' | 'maximum') => {
-    const res = await fetch(`${API}/act_${account}/insights?fields=spend,reach,actions&date_preset=${preset}`, {
+  const get = async (when: string) => {
+    const res = await fetch(`${API}/act_${account}/insights?fields=spend,reach,actions&${when}`, {
       headers: { Authorization: `Bearer ${token}` },
     })
     if (!res.ok) throw new Error(`Meta insights failed (${res.status}): ${(await res.text()).slice(0, 300)}`)
     return period((await res.json()) as InsightsReply)
   }
 
-  const [month, allTime] = await Promise.all([get('this_month'), get('maximum')])
-  const summary: MetaAdsSummary = { configured: true, month, allTime }
+  const before = encodeURIComponent(JSON.stringify(sameDaysLastMonth(etDate(new Date()))))
+  const [month, previous, allTime] = await Promise.all([
+    get('date_preset=this_month'),
+    get(`time_range=${before}`),
+    get('date_preset=maximum'),
+  ])
+  const summary: MetaAdsSummary = { configured: true, month, previous, allTime }
   return json(200, summary)
 }
 

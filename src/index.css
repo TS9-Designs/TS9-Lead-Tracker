@@ -12,6 +12,7 @@
   --accent-soft: #fbf6e6;
   --gold: #d5a80f;
   --danger: #9b3b32;
+  --good: #1f6f43;
   --step-1: #d9ead3;
   --step-2: #b4d9a8;
   --step-3: #86c47e;
@@ -34,6 +35,7 @@
   --accent-soft: #d5a80f1f;
   --gold: #d5a80f;
   --danger: #e08a80;
+  --good: #6fbf7f;
   --step-empty: #1e293b;
   color-scheme: dark;
 }
@@ -49,6 +51,7 @@
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
   --color-danger: var(--danger);
+  --color-good: var(--good);
   --color-gold: var(--gold);
   --radius-card: 15px;
   --font-sans: 'Montserrat', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
