@@ -13,7 +13,7 @@ export function friendlyAuthError(message: string): string {
   if (m.includes('invalid login credentials')) return 'Wrong email or password. If you forgot it, use "Forgot your password?" below.'
   if (m.includes('email not confirmed')) return 'Please confirm your email first. Check your inbox for the confirmation link we sent when you signed up.'
   if (m.includes('rate limit') || m.includes('too many')) return 'Too many emails have been sent in the last hour. Wait a few minutes and try once more.'
-  if (m.includes('signups not allowed') || m.includes('signup is disabled')) return 'There is no account for that email yet. Choose "New here? Create an account".'
+  if (m.includes('signups not allowed') || m.includes('signup is disabled')) return 'There is no account for that email. Ask the team to add you.'
   if (m.includes('same password') || m.includes('different from the old')) return 'Choose a password you have not used on this account before.'
   if (m.includes('weak') || m.includes('pwned')) return 'That password is too easy to guess. Choose a longer or less common one.'
   return message
