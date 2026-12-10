@@ -218,7 +218,8 @@ describe('mailchimp summary', () => {
       const ok = (data: unknown) => new Response(JSON.stringify(data), { status: 200 })
       if (url.includes('/auth/v1/user')) return ok({ email: 'a@example.com' })
       if (url.includes('/rest/v1/team_members')) return ok(onTeam ? [{ email: 'a@example.com' }] : [])
-      if (url.includes('/3.0/lists')) return ok({ lists: [{ stats: { member_count: 8, total_contacts: 10 } }] })
+      // Like Mailchimp, the total is 0 unless asked for.
+      if (url.includes('/3.0/lists')) return ok({ lists: [{ stats: { member_count: 8, total_contacts: url.includes('include_total_contacts=true') ? 10 : 0 } }] })
       return ok({ campaigns: [{ settings: { subject_line: 'Hello' }, send_time: '2026-12-07T18:00:00Z', emails_sent: 8, report_summary: { open_rate: 0.5, click_rate: 0.25 } }] })
     })
 
