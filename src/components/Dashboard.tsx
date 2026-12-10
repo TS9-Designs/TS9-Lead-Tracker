@@ -12,9 +12,9 @@ interface Props {
   onOpen: (leadId: string) => void
 }
 
-const block = 'min-w-0 border-b border-line px-[18px] py-4 last:border-b-0 sm:border-b-0 sm:border-r sm:last:border-r-0'
-const label = 'text-[11px] uppercase tracking-[0.08em] text-muted'
-const big = 'mt-1.5 text-[30px] font-semibold leading-[1.1] tabular-nums'
+const block = 'min-w-0 border-b border-line p-6 last:border-b-0 sm:border-b-0 sm:border-r sm:last:border-r-0'
+const label = 'text-xs text-muted'
+const big = 'mt-2 text-2xl font-semibold tabular-nums'
 
 /** Three plain answers: what needs this person, what is in progress, and the money. Switch person to see the other side. */
 export function Dashboard({ month, leads, summary, updates, requests, me, onOpen }: Props) {
@@ -32,16 +32,15 @@ export function Dashboard({ month, leads, summary, updates, requests, me, onOpen
   const waiting = openRequests(requests).filter((r) => r.to === person).length
 
   return (
-    <div className="mt-4">
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <div className="text-xs text-muted">Showing {firstName(person)}'s view</div>
-        <div className="flex gap-1.5" role="group" aria-label="Whose view">
+    <div className="mt-6">
+      <div className="mb-2 flex justify-end">
+        <div className="flex gap-1" role="group" aria-label="Whose view">
           {PEOPLE.map((p) => (
             <button
               key={p}
               aria-pressed={p === person}
               onClick={() => setPicked(p)}
-              className="cursor-pointer rounded-card border border-line px-3 py-1 text-xs text-muted aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent"
+              className="cursor-pointer rounded-lg px-3 py-1 text-xs text-muted hover:text-fg aria-pressed:bg-line aria-pressed:font-semibold aria-pressed:text-fg"
             >
               {firstName(p)}
             </button>

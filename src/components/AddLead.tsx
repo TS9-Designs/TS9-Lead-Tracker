@@ -38,7 +38,7 @@ export function AddLead({ month, startOpen = false, onAdd }: Props) {
   const label = 'grid gap-1 text-xs text-muted'
   return (
     <details open={open} onToggle={(e) => setOpen(e.currentTarget.open)} className="mt-6 rounded-card border border-line bg-surface px-4">
-      <summary className="cursor-pointer py-3 font-medium">Add a lead</summary>
+      <summary className="cursor-pointer py-3 text-[13px] font-semibold">Add a lead</summary>
       <form onSubmit={submit} className="pb-4">
         <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-x-5 gap-y-3.5">
           <label className={label}>Name<input className="field text-fg" required placeholder="Name as it appears in Meta" value={name} onChange={(e) => setName(e.target.value)} /></label>

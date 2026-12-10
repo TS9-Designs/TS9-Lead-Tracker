@@ -40,13 +40,13 @@ export function SetPassword() {
 
   if (!open)
     return (
-      <button className="cursor-pointer px-1.5 py-1 text-muted hover:text-fg" onClick={() => setOpen(true)}>
+      <button className="btn" onClick={() => setOpen(true)}>
         Change password
       </button>
     )
 
   return (
-    <form onSubmit={submit} className="mt-3 flex w-full flex-wrap items-center gap-2 border-t border-line pt-3 text-[13px]">
+    <form onSubmit={submit} className="flex w-full flex-wrap items-center gap-2 text-[13px]">
       {state === 'saved' ? (
         <>
           <span>Password saved. You can sign in with it from now on.</span>
@@ -76,7 +76,7 @@ export function SetPassword() {
             value={confirm}
             onChange={(e) => setConfirm(e.target.value)}
           />
-          <button className="btn btn-primary" disabled={state === 'saving'}>{state === 'saving' ? 'Saving…' : 'Save'}</button>
+          <button className="btn btn-primary !px-4 !py-1.5" disabled={state === 'saving'}>{state === 'saving' ? 'Saving…' : 'Save'}</button>
           <button type="button" className="cursor-pointer text-muted hover:text-fg" onClick={close}>Cancel</button>
           {error && <span className="text-danger">{error}</span>}
         </>

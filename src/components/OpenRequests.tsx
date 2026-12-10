@@ -9,11 +9,10 @@ export function OpenRequests({ leads, onOpen }: { leads: Lead[]; onOpen: (leadId
   const name = (id: string) => leads.find((l) => l.id === id)?.name || '(no name)'
   return (
     <section className="mt-6 min-w-0" aria-labelledby="open-requests-title">
-      <h2 id="open-requests-title" className="text-[15px] font-semibold">Open requests ({open.length})</h2>
-      <div className="mb-2 text-xs text-muted">Questions between you and the team about a lead. Open a lead to ask one.</div>
+      <h2 id="open-requests-title" className="mb-2 text-sm font-semibold">Open requests <span className="font-normal text-muted">{open.length}</span></h2>
       <div className="rounded-card border border-line bg-surface">
         {open.length === 0 ? (
-          <div className="px-4 py-5 text-center text-muted">Nothing is waiting on anyone.</div>
+          <div className="px-4 py-3 text-[13px] text-muted">Nothing is waiting. To ask a question, open a lead.</div>
         ) : (
           <ul>
             {open.map((r) => {

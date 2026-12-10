@@ -3,12 +3,12 @@ import { STAGES, STAGE_HINTS } from '../lib/leads'
 export function HowItWorks() {
   return (
     <details className="mt-6 rounded-card border border-line bg-surface px-4">
-      <summary className="cursor-pointer py-3 font-medium">How this works</summary>
+      <summary className="cursor-pointer py-3 text-[13px] text-muted">How this works</summary>
       <div className="grid gap-5 pb-4 text-[13px] leading-relaxed sm:grid-cols-2">
         <div>
           <h3 className="font-semibold">What you do here</h3>
           <ul className="mt-1 list-disc space-y-1 pl-4 text-muted">
-            <li>Each row is one lead, and a red dot means it has gone quiet. The top of the page lists what needs you. Change its stage as it moves along, and set the call date under Details once a call is booked.</li>
+            <li>Each row is one lead, and a red dot means it has gone quiet. The top of the Leads page lists what needs you. Change its stage as it moves along, and set the call date under Details once a call is booked.</li>
             <li>Under Details, the Progress box is the running log for that lead. Add a line each time something happens. The newest line shows under the lead's name.</li>
             <li>When a client pays, open Details on their row, click Add a payment, and enter the date and amount. The bonus works itself out.</li>
             <li>To ask Martin or Nadif something about a lead, open Details and use Send request. It shows at the top of their screen until they mark it done. All open requests are listed under the board.</li>

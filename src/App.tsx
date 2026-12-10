@@ -1,18 +1,16 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { AddLead } from './components/AddLead'
 import { AllMonths } from './components/AllMonths'
-import { HowItWorks } from './components/HowItWorks'
 import { Login } from './components/Login'
 import { MfaChallenge } from './components/MfaChallenge'
 import { MfaEnroll } from './components/MfaEnroll'
-import { Dashboard } from './components/Dashboard'
-import { OpenRequests } from './components/OpenRequests'
 import { NewPassword } from './components/NewPassword'
 import { Pending } from './components/Pending'
-import { Board } from './components/Board'
-import { SetPassword } from './components/SetPassword'
+import { Settings } from './components/Settings'
+import { Profile } from './components/Profile'
+import { useAvatars } from './hooks/useAvatars'
 import { Overview } from './components/Overview'
+import { LeadsPage } from './components/LeadsPage'
 import { Sidebar, type View } from './components/Sidebar'
 import { useLeads } from './hooks/useLeads'
 import { useAal } from './hooks/useAal'
@@ -20,14 +18,16 @@ import { usePresence } from './hooks/usePresence'
 import { TeamContext } from './lib/team'
 import { RequestsContext } from './lib/requestsContext'
 import { useTheme } from './hooks/useTheme'
-import { lastSeenLabel, monthLabel, monthsWithData, shiftMonth, summarize, todayYM, ym } from './lib/leads'
+import { usePrefs } from './hooks/usePrefs'
+import { monthsWithData, todayYM, ym } from './lib/leads'
 import { configured, supabase } from './lib/supabase'
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null)
   const [authReady, setAuthReady] = useState(false)
   const [recovering, setRecovering] = useState(false)
-  const [view, setView] = useState<View>('home')
+  const { prefs, change: changePrefs, refresh: refreshPrefs } = usePrefs()
+  const [view, setView] = useState<View>(prefs.startView)
   const [adding, setAdding] = useState(false)
   const [picked, setPicked] = useState<string | null>(null)
   const [openId, setOpenId] = useState<string | null>(null)
@@ -73,9 +73,9 @@ export default function App() {
   const others = usePresence(ready ? session : null)
   const { theme, toggle: toggleTheme } = useTheme()
   const team = useMemo(() => [...new Set([session?.user.email, ...others.map((o) => o.email)].filter((e): e is string => !!e))], [session, others])
+  const avatars = useAvatars(ready ? userEmail : null, ready ? team : [])
   const months = useMemo(() => monthsWithData(leads), [leads])
   const month = picked ?? (months.length ? months[months.length - 1] : todayYM())
-  const summary = useMemo(() => summarize(leads, month), [leads, month])
   const requestsApi = useMemo(() => ({ requests, me: session?.user.email ?? null, ask, resolve }), [requests, session, ask, resolve])
 
   if (!configured)
@@ -98,6 +98,7 @@ export default function App() {
 
   const go = (v: View) => {
     setAdding(false)
+    if (v === 'settings') refreshPrefs() // the board has its own compact switch
     setView(v)
   }
 
@@ -105,36 +106,7 @@ export default function App() {
     <TeamContext.Provider value={team}>
     <RequestsContext.Provider value={requestsApi}>
     <div className="flex min-h-screen flex-col md:flex-row">
-      <Sidebar view={view} onView={go}>
-        {others.map((o) => (
-          <div key={o.email} className="flex items-center gap-2">
-            <span aria-hidden className="grid size-7 place-items-center rounded-full border border-line-strong text-xs font-semibold text-muted">
-              {o.email.charAt(0).toUpperCase()}
-            </span>
-            <div className="min-w-0 leading-tight">
-              <div className="max-w-[160px] truncate" title={o.email}>{o.email.split('@')[0]}</div>
-              <div className="text-[11px] text-muted">{lastSeenLabel(o.lastSeen)}</div>
-            </div>
-          </div>
-        ))}
-        <div className="flex items-center gap-2">
-          <span aria-hidden className="grid size-7 place-items-center rounded-full bg-accent text-xs font-semibold text-bg">
-            {(session.user.email ?? '?').charAt(0).toUpperCase()}
-          </span>
-          <div className="min-w-0 leading-tight">
-            <div className="text-[11px] text-muted">Signed in as</div>
-            <div className="max-w-[160px] truncate" title={session.user.email ?? ''}>{session.user.email}</div>
-          </div>
-        </div>
-        <button
-          className="cursor-pointer px-1.5 py-1 text-muted hover:text-fg"
-          onClick={toggleTheme}
-        >
-          {theme === 'dark' ? 'Light mode' : 'Dark mode'}
-        </button>
-        <SetPassword />
-        <button className="cursor-pointer px-1.5 py-1 text-muted hover:text-fg" onClick={() => supabase.auth.signOut()}>Sign out</button>
-      </Sidebar>
+      <Sidebar view={view} onView={go} email={session.user.email ?? ''} photo={avatars.urls[(session.user.email ?? '').toLowerCase()]} onSignOut={() => void supabase.auth.signOut()} />
 
       <main className="min-w-0 flex-1 px-4 pb-14 pt-6 md:px-6">
         <div className="mx-auto max-w-[1120px]">
@@ -145,13 +117,24 @@ export default function App() {
             </p>
           )}
 
-          {!loaded ? (
+          {view === 'profile' ? (
+            <Profile email={session.user.email ?? ''} others={others} urls={avatars.urls} onUpload={avatars.upload} onRemove={avatars.remove} />
+          ) : view === 'settings' ? (
+            <Settings
+              prefs={prefs}
+              onChange={changePrefs}
+              theme={theme}
+              onToggleTheme={toggleTheme}
+              email={session.user.email ?? ''}
+              onSignOut={() => void supabase.auth.signOut()}
+            />
+          ) : !loaded ? (
             <p className="px-4 py-7 text-center text-muted">Loading leads…</p>
           ) : view === 'home' ? (
             <Overview
+              hidden={prefs.hidden}
               leads={leads}
               updates={updates}
-              me={session.user.email ?? null}
               onOpen={(l) => { setPicked(ym(l.leadDate)); setOpenId(l.id); go('month') }}
               onAdd={() => { setPicked(todayYM()); setAdding(true); setView('month') }}
               onSeeLeads={() => go('month')}
@@ -159,21 +142,23 @@ export default function App() {
           ) : view === 'all' ? (
             <AllMonths leads={leads} onPick={(m) => { setPicked(m); go('month') }} />
           ) : (
-            <>
-              <div className="flex items-center gap-2.5">
-                <button aria-label="Previous month" className="size-8 cursor-pointer rounded-card border border-line" onClick={() => setPicked(shiftMonth(month, -1))}>‹</button>
-                <div className="min-w-[150px] text-center text-lg font-semibold">{monthLabel(month)}</div>
-                <button aria-label="Next month" className="size-8 cursor-pointer rounded-card border border-line" onClick={() => setPicked(shiftMonth(month, 1))}>›</button>
-              </div>
-              <HowItWorks />
-              <Dashboard month={month} leads={leads} summary={summary} updates={updates} requests={requests} me={session.user.email ?? null} onOpen={setOpenId} />
-              <AddLead key={adding ? 'adding' : 'closed'} startOpen={adding} month={month} onAdd={add} />
-              <Board leads={summary.leads} updates={updates} onReorder={reorder} me={session.user.email ?? null} openId={openId} onOpen={setOpenId} onUpdate={update} onRemove={remove} onAddUpdate={addUpdate} onRemoveUpdate={removeUpdate} />
-              <OpenRequests leads={leads} onOpen={setOpenId} />
-              <p className="mt-7 text-xs text-muted">
-                Bonus is 5% of fees paid on new clients; repeat-client projects default to 0%. Either rate can be changed per lead under Details. Phone numbers and emails are shown to signed-in team members only; Mailchimp stays the master list for emails and texts.
-              </p>
-            </>
+            <LeadsPage
+              month={month}
+              onMonth={setPicked}
+              adding={adding}
+              onAdd={add}
+              requests={requests}
+              leads={leads}
+              updates={updates}
+              me={session.user.email ?? null}
+              openId={openId}
+              onOpen={setOpenId}
+              onReorder={reorder}
+              onUpdate={update}
+              onRemove={remove}
+              onAddUpdate={addUpdate}
+              onRemoveUpdate={removeUpdate}
+            />
           )}
         </div>
       </main>

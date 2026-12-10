@@ -1,11 +1,10 @@
 import { useSummary } from '../hooks/useSummary'
 import type { MailchimpSummary } from '../lib/mailchimp'
-import { Badge } from './Icon'
+import { Icon } from './Icon'
 
-// Mailchimp's yellow along the top marks these cards as theirs.
-const card = 'min-w-0 rounded-card border border-line border-t-4 border-t-[#ffe01b] bg-surface p-4'
-const heading = 'm-0 flex items-center gap-2 text-[15px] font-semibold'
-const badge = <Badge name="mail" brand="mailchimp" size="md" />
+const card = 'min-w-0 rounded-card border border-line bg-surface p-6'
+const heading = 'm-0 flex items-center gap-2 text-sm font-semibold'
+const badge = <Icon name="mailchimp" />
 const percent = (n: number | null) => (n === null ? '—' : `${(n * 100).toFixed(1)}%`)
 const count = (n: number) => n.toLocaleString('en-US')
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
@@ -23,34 +22,42 @@ export function MailchimpPanel() {
   if (data === 'failed') return note('Could not reach Mailchimp just now. Reload to try again.')
   if (!data.configured) return note('Not connected yet. Add the Mailchimp API key in Netlify to see contacts and email results here.')
 
-  const share = data.contacts ? Math.round((data.emailSubscribers / data.contacts) * 100) : 0
+  const num = 'py-2 pl-4 text-right tabular-nums'
   return (
-    <section className="grid grid-cols-[repeat(auto-fit,minmax(min(320px,100%),1fr))] items-stretch gap-3.5">
-      <div className={card}>
-        <h2 className={heading}>{badge}Mailchimp audience</h2>
-        <div className="mt-3 text-[30px] font-semibold leading-none tabular-nums">{count(data.emailSubscribers)}</div>
-        <div className="mt-2 text-xs text-muted">email subscribers of {count(data.contacts)} contacts</div>
-        <div className="mt-3 h-2 rounded-full bg-[var(--step-empty)]">
-          <div className="h-2 rounded-full bg-[#ffe01b]" style={{ width: `${share}%` }} />
-        </div>
+    <section className={card}>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className={heading}>{badge}Mailchimp</h2>
+        <p className="m-0 text-xs tabular-nums text-muted">
+          {count(data.emailSubscribers)} email subscribers of {count(data.contacts)} contacts
+        </p>
       </div>
-      <div className={card}>
-        <h2 className={heading}>{badge}Recent emails</h2>
-        {data.campaigns.length === 0 ? (
-          <p className="mt-2 text-[13px] text-muted">No emails sent yet.</p>
-        ) : (
-          <ul className="mt-2">
+      {data.campaigns.length === 0 ? (
+        <p className="mb-0 mt-4 text-[13px] text-muted">No emails sent yet.</p>
+      ) : (
+        <table className="mt-4 w-full table-fixed border-collapse text-[13px]">
+          <thead className="text-xs text-muted">
+            <tr>
+              <th className="pb-2 text-left font-normal">Recent emails</th>
+              <th className="hidden w-24 pb-2 pl-4 text-right font-normal sm:table-cell">Sent</th>
+              <th className="w-20 pb-2 pl-4 text-right font-normal">Opened</th>
+              <th className="w-20 pb-2 pl-4 text-right font-normal">Clicked</th>
+            </tr>
+          </thead>
+          <tbody>
             {data.campaigns.map((c) => (
-              <li key={c.sentAt + c.subject} className="border-t border-line py-2.5 first:border-t-0">
-                <div className="truncate text-[13px] font-semibold" title={c.subject}>{c.subject}</div>
-                <div className="mt-0.5 text-xs tabular-nums text-muted">
-                  {day(c.sentAt)} · {count(c.recipients)} sent · {percent(c.openRate)} opened · {percent(c.clickRate)} clicked
-                </div>
-              </li>
+              <tr key={c.sentAt + c.subject} className="border-t border-line">
+                <td className="py-2">
+                  <div className="truncate" title={c.subject}>{c.subject}</div>
+                  <div className="text-xs text-muted">{day(c.sentAt)}</div>
+                </td>
+                <td className={`${num} hidden sm:table-cell`}>{count(c.recipients)}</td>
+                <td className={num}>{percent(c.openRate)}</td>
+                <td className={num}>{percent(c.clickRate)}</td>
+              </tr>
             ))}
-          </ul>
-        )}
-      </div>
+          </tbody>
+        </table>
+      )}
     </section>
   )
 }
