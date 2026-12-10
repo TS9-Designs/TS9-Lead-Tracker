@@ -8,6 +8,7 @@ import { NewPassword } from './components/NewPassword'
 import { Pending } from './components/Pending'
 import { Settings } from './components/Settings'
 import { Profile } from './components/Profile'
+import { AccountMenu } from './components/AccountMenu'
 import { useAvatars } from './hooks/useAvatars'
 import { Overview } from './components/Overview'
 import { LeadsPage } from './components/LeadsPage'
@@ -106,10 +107,18 @@ export default function App() {
     <TeamContext.Provider value={team}>
     <RequestsContext.Provider value={requestsApi}>
     <div className="flex min-h-screen flex-col md:flex-row">
-      <Sidebar view={view} onView={go} email={session.user.email ?? ''} photo={avatars.urls[(session.user.email ?? '').toLowerCase()]} onSignOut={() => void supabase.auth.signOut()} />
+      <Sidebar view={view} onView={go} />
 
-      <main className="min-w-0 flex-1 px-4 pb-14 pt-6 md:px-6">
+      <main className="min-w-0 flex-1 px-4 pb-14 pt-4 md:px-6">
         <div className="mx-auto max-w-[1120px]">
+          <div className="mb-4">
+            <AccountMenu
+              email={session.user.email ?? ''}
+              photo={avatars.urls[(session.user.email ?? '').toLowerCase()]}
+              onProfile={() => go('profile')}
+              onSignOut={() => void supabase.auth.signOut()}
+            />
+          </div>
           {error && (
             <p role="alert" className="mb-4 flex items-center justify-between rounded-card border border-danger px-4 py-2 text-danger">
               {error}
