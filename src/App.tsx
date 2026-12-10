@@ -100,7 +100,7 @@ export default function App() {
     <div className="mx-auto min-w-0 max-w-[1120px] px-4 pb-14 pt-7">
       <header className="mx-auto max-w-[860px] pb-8 pt-4 text-center">
         <Logo className="mx-auto mb-4 h-10 w-11 text-fg" />
-        <h1 className="hero-title">TS9 <em>Lead Tracker</em></h1>
+        <h1 className="hero-title">ts9 <em>Lead Tracker</em></h1>
         <p className="hero-lead">Leads by month, how far each has got, and the bonus on fees clients pay.</p>
       </header>
       <div className="flex flex-wrap items-center justify-end gap-x-6 gap-y-3 border-y border-line py-3">
