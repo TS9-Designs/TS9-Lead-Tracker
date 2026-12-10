@@ -89,83 +89,115 @@ export function Login() {
             ? 'Send reset link'
             : 'Email me a link'
 
+  const input =
+    'w-full rounded-none border-0 border-b border-line-strong bg-transparent px-0 pb-3 pt-2 text-base outline-none focus:border-fg'
+  const label = 'grid gap-0 text-xs text-muted'
+
   return (
-    <div className="mx-auto max-w-[860px] px-4 pb-16 pt-16 text-center sm:pt-24">
-      <Logo className="mx-auto mb-6 h-12 w-14 text-fg" />
-      <h1 className="hero-title">ts9 <em>Lead Tracker</em></h1>
-      <p className="hero-lead">{INTRO[mode]}</p>
-      <div className="mx-auto max-w-sm text-left">
-      {state === 'sent' ? (
-        <p className="mt-8 rounded-card border border-line bg-surface p-4">
-          {mode === 'signup'
-            ? 'Check your inbox and confirm your email, then sign in. If your email is on the approved list you will see the leads straight away.'
-            : mode === 'reset'
-              ? 'If that email has an account, a link to choose a new password is on its way. Check your inbox.'
-              : 'Check your inbox for the sign-in link. Once you are in, use Change password at the top if you want to set one.'}
-        </p>
-      ) : (
-        <form onSubmit={submit} className="mt-8 grid gap-3">
-          <input
-            className="field"
-            type="email"
-            required
-            autoComplete="email"
-            placeholder="you@example.com"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-          {needsPassword && (
-            <input
-              className="field"
-              type="password"
-              required
-              minLength={mode === 'signup' ? 10 : undefined}
-              autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
-              placeholder={mode === 'signup' ? 'Choose a password (10+ characters)' : 'Password'}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
+    <div className="min-h-svh md:grid md:grid-cols-[1.15fr_1fr]">
+      <img
+        src="/team.webp"
+        alt="The ts9designs team reviewing drawings together"
+        className="h-56 w-full object-cover object-[70%_42%] md:sticky md:top-0 md:h-svh md:object-[68%_50%]"
+      />
+      <div className="flex flex-col justify-center px-6 py-10 sm:px-12 md:py-14 lg:px-20">
+        <div className="mx-auto w-full max-w-sm">
+          <Logo className="h-10 w-11 text-fg" />
+          <h1 className="mt-6 text-[clamp(1.75rem,3.2vw,2.5rem)] font-light leading-[1.15] tracking-[-0.02em]">
+            <span className="block font-semibold">ts9designs</span> Lead Tracker
+          </h1>
+          {state !== 'sent' &&
+            (mode === 'password' ? (
+              <p className="mt-4 text-lg font-light leading-relaxed">
+                <span className="font-semibold">Your leads,</span> calls and ads in one place.
+              </p>
+            ) : (
+              <p className="mt-3 text-muted">{INTRO[mode]}</p>
+            ))}
+          {state === 'sent' ? (
+            <p className="mt-8 border-t border-line pt-5">
+              {mode === 'signup'
+                ? 'Check your inbox and confirm your email, then sign in. If your email is on the approved list you will see the leads straight away.'
+                : mode === 'reset'
+                  ? 'If that email has an account, a link to choose a new password is on its way. Check your inbox.'
+                  : 'Check your inbox for the sign-in link. Once you are in, use Change password at the top if you want to set one.'}
+            </p>
+          ) : (
+            <form onSubmit={submit} className="mt-8 grid gap-6">
+              <label className={label}>
+                Email
+                <input
+                  className={`${input} text-fg`}
+                  type="email"
+                  required
+                  autoComplete="email"
+                  placeholder="you@ts9designs.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+              </label>
+              {needsPassword && (
+                <label className={label}>
+                  Password
+                  <input
+                    className={`${input} text-fg`}
+                    type="password"
+                    required
+                    minLength={mode === 'signup' ? 10 : undefined}
+                    autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                    placeholder={mode === 'signup' ? 'Choose a password (10+ characters)' : 'Your password'}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                  />
+                </label>
+              )}
+              {mode === 'signup' && (
+                <>
+                  <label className={label}>
+                    Password again
+                    <input
+                      className={`${input} text-fg`}
+                      type="password"
+                      required
+                      autoComplete="new-password"
+                      placeholder="Type the password again"
+                      value={confirm}
+                      onChange={(e) => setConfirm(e.target.value)}
+                    />
+                  </label>
+                  <p className="text-[13px] text-muted">At least 10 characters, with upper case, lower case and a number.</p>
+                </>
+              )}
+              <button className="btn btn-primary mt-2 rounded-full" disabled={state === 'sending'}>{button}</button>
+              {error && <p className="text-danger" role="alert">{error}</p>}
+            </form>
           )}
-          {mode === 'signup' && (
-            <>
-              <input
-                className="field"
-                type="password"
-                required
-                autoComplete="new-password"
-                placeholder="Type the password again"
-                value={confirm}
-                onChange={(e) => setConfirm(e.target.value)}
-              />
-              <p className="text-[13px] text-muted">At least 10 characters, with upper case, lower case and a number.</p>
-            </>
-          )}
-          <button className="btn btn-primary" disabled={state === 'sending'}>{button}</button>
-          {error && <p className="text-danger">{error}</p>}
-          <div className="mt-2 grid justify-items-center gap-2 text-[13px] text-muted">
+          <div className="mt-5 flex flex-wrap justify-between gap-x-4 gap-y-2 text-[13px]">
             {mode !== 'password' && (
               <button type="button" className="hero-link" onClick={() => go('password')}>
                 Sign in with my password
               </button>
             )}
-            {mode !== 'signup' && (
-              <button type="button" className="hero-link" onClick={() => go('signup')}>
-                New here? Create an account
-              </button>
-            )}
-            {mode !== 'reset' && (
+            {state !== 'sent' && mode !== 'reset' && (
               <button type="button" className="hero-link" onClick={() => go('reset')}>
                 Forgot your password?
               </button>
             )}
-            {mode !== 'link' && (
+            {state !== 'sent' && mode !== 'link' && (
               <button type="button" className="hero-link" onClick={() => go('link')}>
-                Email me a sign-in link instead
+                Email me a sign-in link
               </button>
             )}
           </div>
-        </form>
-      )}
+          {state !== 'sent' && mode !== 'signup' && (
+            <p className="mt-8 border-t border-line pt-5 text-[13px] text-muted">
+              New to the team?{' '}
+              <button type="button" className="hero-link" onClick={() => go('signup')}>
+                Create an account
+              </button>
+            </p>
+          )}
+        </div>
       </div>
     </div>
   )
