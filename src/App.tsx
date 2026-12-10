@@ -4,7 +4,6 @@ import { AddLead } from './components/AddLead'
 import { AllMonths } from './components/AllMonths'
 import { HowItWorks } from './components/HowItWorks'
 import { Login } from './components/Login'
-import { Logo } from './components/Logo'
 import { MfaChallenge } from './components/MfaChallenge'
 import { MfaEnroll } from './components/MfaEnroll'
 import { Dashboard } from './components/Dashboard'
@@ -13,20 +12,23 @@ import { NewPassword } from './components/NewPassword'
 import { Pending } from './components/Pending'
 import { Board } from './components/Board'
 import { SetPassword } from './components/SetPassword'
+import { Overview } from './components/Overview'
+import { Sidebar, type View } from './components/Sidebar'
 import { useLeads } from './hooks/useLeads'
 import { useAal } from './hooks/useAal'
 import { usePresence } from './hooks/usePresence'
 import { TeamContext } from './lib/team'
 import { RequestsContext } from './lib/requestsContext'
 import { useTheme } from './hooks/useTheme'
-import { lastSeenLabel, monthLabel, monthsWithData, shiftMonth, summarize, todayYM } from './lib/leads'
+import { lastSeenLabel, monthLabel, monthsWithData, shiftMonth, summarize, todayYM, ym } from './lib/leads'
 import { configured, supabase } from './lib/supabase'
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null)
   const [authReady, setAuthReady] = useState(false)
   const [recovering, setRecovering] = useState(false)
-  const [tab, setTab] = useState<'month' | 'all'>('month')
+  const [view, setView] = useState<View>('home')
+  const [adding, setAdding] = useState(false)
   const [picked, setPicked] = useState<string | null>(null)
   const [openId, setOpenId] = useState<string | null>(null)
 
@@ -94,91 +96,87 @@ export default function App() {
     return aal.next === 'aal2' ? <MfaChallenge onDone={() => void refreshAal()} /> : <MfaEnroll onDone={() => void refreshAal()} />
   }
 
+  const go = (v: View) => {
+    setAdding(false)
+    setView(v)
+  }
+
   return (
     <TeamContext.Provider value={team}>
     <RequestsContext.Provider value={requestsApi}>
-    <div className="mx-auto min-w-0 max-w-[1120px] px-4 pb-14 pt-7">
-      <header className="mx-auto max-w-[860px] pb-8 pt-4 text-center">
-        <Logo className="mx-auto mb-4 h-10 w-11 text-fg" />
-        <h1 className="hero-title">ts9 <em>Lead Tracker</em></h1>
-        <p className="hero-lead">Leads by month, how far each has got, and the bonus on fees clients pay.</p>
-      </header>
-      <div className="flex flex-wrap items-center justify-end gap-x-6 gap-y-3 border-y border-line py-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-1" role="group" aria-label="View">
-            {(['month', 'all'] as const).map((t) => (
-              <button
-                key={t}
-                aria-pressed={tab === t}
-                onClick={() => setTab(t)}
-                className="cursor-pointer rounded-card border border-line px-3.5 py-1.5 text-muted aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent"
-              >
-                {t === 'month' ? 'Month' : 'All months'}
-              </button>
-            ))}
-          </div>
-          <button
-            className="cursor-pointer rounded-card border border-line px-3 py-1.5 text-muted hover:text-fg"
-            onClick={toggleTheme}
-            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-          >
-            {theme === 'dark' ? 'Light' : 'Dark'}
-          </button>
-          {others.map((o) => (
-            <div key={o.email} className="flex items-center gap-2 border-l border-line pl-3 text-[13px]">
-              <span aria-hidden className="grid size-7 place-items-center rounded-full border border-line-strong text-xs font-semibold text-muted">
-                {o.email.charAt(0).toUpperCase()}
-              </span>
-              <div className="min-w-0 leading-tight">
-                <div className="max-w-[160px] truncate" title={o.email}>{o.email.split('@')[0]}</div>
-                <div className="text-[11px] text-muted">{lastSeenLabel(o.lastSeen)}</div>
-              </div>
-            </div>
-          ))}
-          <div className="flex items-center gap-2 border-l border-line pl-3 text-[13px]">
-            <span aria-hidden className="grid size-7 place-items-center rounded-full bg-accent text-xs font-semibold text-bg">
-              {(session.user.email ?? '?').charAt(0).toUpperCase()}
+    <div className="flex min-h-screen flex-col md:flex-row">
+      <Sidebar view={view} onView={go}>
+        {others.map((o) => (
+          <div key={o.email} className="flex items-center gap-2">
+            <span aria-hidden className="grid size-7 place-items-center rounded-full border border-line-strong text-xs font-semibold text-muted">
+              {o.email.charAt(0).toUpperCase()}
             </span>
             <div className="min-w-0 leading-tight">
-              <div className="text-[11px] text-muted">Signed in as</div>
-              <div className="max-w-[200px] truncate" title={session.user.email ?? ''}>{session.user.email}</div>
+              <div className="max-w-[160px] truncate" title={o.email}>{o.email.split('@')[0]}</div>
+              <div className="text-[11px] text-muted">{lastSeenLabel(o.lastSeen)}</div>
             </div>
-            <button className="cursor-pointer px-1.5 py-1 text-muted hover:text-fg" onClick={() => supabase.auth.signOut()}>Sign out</button>
           </div>
-          <SetPassword />
+        ))}
+        <div className="flex items-center gap-2">
+          <span aria-hidden className="grid size-7 place-items-center rounded-full bg-accent text-xs font-semibold text-bg">
+            {(session.user.email ?? '?').charAt(0).toUpperCase()}
+          </span>
+          <div className="min-w-0 leading-tight">
+            <div className="text-[11px] text-muted">Signed in as</div>
+            <div className="max-w-[160px] truncate" title={session.user.email ?? ''}>{session.user.email}</div>
+          </div>
         </div>
-      </div>
+        <button
+          className="cursor-pointer px-1.5 py-1 text-muted hover:text-fg"
+          onClick={toggleTheme}
+        >
+          {theme === 'dark' ? 'Light mode' : 'Dark mode'}
+        </button>
+        <SetPassword />
+        <button className="cursor-pointer px-1.5 py-1 text-muted hover:text-fg" onClick={() => supabase.auth.signOut()}>Sign out</button>
+      </Sidebar>
 
-      <HowItWorks />
+      <main className="min-w-0 flex-1 px-4 pb-14 pt-6 md:px-6">
+        <div className="mx-auto max-w-[1120px]">
+          {error && (
+            <p role="alert" className="mb-4 flex items-center justify-between rounded-card border border-danger px-4 py-2 text-danger">
+              {error}
+              <button className="cursor-pointer" onClick={clearError}>Dismiss</button>
+            </p>
+          )}
 
-      {error && (
-        <p role="alert" className="mt-4 flex items-center justify-between rounded-card border border-danger px-4 py-2 text-danger">
-          {error}
-          <button className="cursor-pointer" onClick={clearError}>Dismiss</button>
-        </p>
-      )}
-
-      {!loaded ? (
-        <p className="px-4 py-7 text-center text-muted">Loading leads…</p>
-      ) : tab === 'all' ? (
-        <AllMonths leads={leads} onPick={(m) => { setPicked(m); setTab('month') }} />
-      ) : (
-        <>
-          <div className="mt-6 flex items-center gap-2.5">
-            <button aria-label="Previous month" className="size-8 cursor-pointer rounded-card border border-line" onClick={() => setPicked(shiftMonth(month, -1))}>‹</button>
-            <div className="min-w-[150px] text-center text-lg font-semibold">{monthLabel(month)}</div>
-            <button aria-label="Next month" className="size-8 cursor-pointer rounded-card border border-line" onClick={() => setPicked(shiftMonth(month, 1))}>›</button>
-          </div>
-          <Dashboard month={month} leads={leads} summary={summary} updates={updates} requests={requests} me={session.user.email ?? null} onOpen={setOpenId} />
-          <AddLead month={month} onAdd={add} />
-          <Board leads={summary.leads} updates={updates} onReorder={reorder} me={session.user.email ?? null} openId={openId} onOpen={setOpenId} onUpdate={update} onRemove={remove} onAddUpdate={addUpdate} onRemoveUpdate={removeUpdate} />
-          <OpenRequests leads={leads} onOpen={setOpenId} />
-        </>
-      )}
-
-      <p className="mt-7 text-xs text-muted">
-        Bonus is 5% of fees paid on new clients; repeat-client projects default to 0%. Either rate can be changed per lead under Details. Phone numbers and emails are shown to signed-in team members only; Mailchimp stays the master list for emails and texts.
-      </p>
+          {!loaded ? (
+            <p className="px-4 py-7 text-center text-muted">Loading leads…</p>
+          ) : view === 'home' ? (
+            <Overview
+              leads={leads}
+              updates={updates}
+              me={session.user.email ?? null}
+              onOpen={(l) => { setPicked(ym(l.leadDate)); setOpenId(l.id); go('month') }}
+              onAdd={() => { setPicked(todayYM()); setAdding(true); setView('month') }}
+              onSeeLeads={() => go('month')}
+            />
+          ) : view === 'all' ? (
+            <AllMonths leads={leads} onPick={(m) => { setPicked(m); go('month') }} />
+          ) : (
+            <>
+              <div className="flex items-center gap-2.5">
+                <button aria-label="Previous month" className="size-8 cursor-pointer rounded-card border border-line" onClick={() => setPicked(shiftMonth(month, -1))}>‹</button>
+                <div className="min-w-[150px] text-center text-lg font-semibold">{monthLabel(month)}</div>
+                <button aria-label="Next month" className="size-8 cursor-pointer rounded-card border border-line" onClick={() => setPicked(shiftMonth(month, 1))}>›</button>
+              </div>
+              <HowItWorks />
+              <Dashboard month={month} leads={leads} summary={summary} updates={updates} requests={requests} me={session.user.email ?? null} onOpen={setOpenId} />
+              <AddLead key={adding ? 'adding' : 'closed'} startOpen={adding} month={month} onAdd={add} />
+              <Board leads={summary.leads} updates={updates} onReorder={reorder} me={session.user.email ?? null} openId={openId} onOpen={setOpenId} onUpdate={update} onRemove={remove} onAddUpdate={addUpdate} onRemoveUpdate={removeUpdate} />
+              <OpenRequests leads={leads} onOpen={setOpenId} />
+              <p className="mt-7 text-xs text-muted">
+                Bonus is 5% of fees paid on new clients; repeat-client projects default to 0%. Either rate can be changed per lead under Details. Phone numbers and emails are shown to signed-in team members only; Mailchimp stays the master list for emails and texts.
+              </p>
+            </>
+          )}
+        </div>
+      </main>
     </div>
     </RequestsContext.Provider>
     </TeamContext.Provider>

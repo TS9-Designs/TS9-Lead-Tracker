@@ -3,12 +3,13 @@ import { SOURCES, bandOf, todayStr, ym, type Band, type Source } from '../lib/le
 
 interface Props {
   month: string
+  startOpen?: boolean
   onAdd: (d: { name: string; leadDate: string; source: Source; sizeText: string; location: string; band: Band; email: string; phone: string }) => Promise<void>
 }
 
-export function AddLead({ month, onAdd }: Props) {
+export function AddLead({ month, startOpen = false, onAdd }: Props) {
   const startDate = () => (ym(todayStr()) === month ? todayStr() : `${month}-01`)
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(startOpen)
   const [name, setName] = useState('')
   const [date, setDate] = useState(startDate)
   const [source, setSource] = useState<Source>('Meta lead ad')
