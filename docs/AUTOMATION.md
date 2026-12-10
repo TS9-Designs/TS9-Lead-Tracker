@@ -36,6 +36,7 @@ Site configuration > Environment variables:
 | `MAILCHIMP_API_KEY` | Optional. A Mailchimp API key (ends in `-us22` or similar). Shows audience size and recent email results on the dashboard. Server only. |
 | `META_ACCESS_TOKEN` | Optional. A Meta system user token with the `ads_read` permission. Shows ad spend, form leads and cost per lead on the dashboard. Server only. |
 | `META_AD_ACCOUNT_ID` | Optional. The ad account number, without `act_`. Defaults to the TS9 account. |
+| `WEBSITE_INTAKE_SECRET` | Optional. Lets the website's form Worker add contact and estimate requests as leads with the source "Website". Set the same value on the Worker as `TRACKER_INTAKE_SECRET`. |
 | `APP_URL` | Optional. The tracker address put in the email. Defaults to the Netlify address. |
 
 Then Deploys > Trigger deploy so the functions pick them up.

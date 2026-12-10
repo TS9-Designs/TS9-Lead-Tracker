@@ -286,3 +286,31 @@ describe('meta ads summary', () => {
     })
   })
 })
+
+describe('website leads', () => {
+  const send = (secret: string, e: Record<string, string> = { ...env, WEBSITE_INTAKE_SECRET: 'websecret' }) =>
+    handleIntake(
+      new Request('https://t/api/lead-intake', {
+        method: 'POST',
+        headers: { 'x-intake-secret': secret },
+        body: JSON.stringify({ externalId: 'web:1', name: 'Web Person', email: 'Web@Example.com', size: '4000 sq ft' }),
+      }),
+      e,
+    )
+
+  it('adds a lead marked as coming from the website', async () => {
+    expect((await send('websecret')).status).toBe(200)
+    expect(leads.at(-1)).toMatchObject({ source: 'Website', updated_by: 'Website form', email: 'web@example.com', band: 'big' })
+    expect(updates.at(-1)).toMatchObject({ body: 'Lead came in through the website form.' })
+  })
+
+  it('keeps Meta leads marked as Meta', async () => {
+    await send(env.INTAKE_SECRET)
+    expect(leads.at(-1)).toMatchObject({ source: 'Meta lead ad', updated_by: 'Meta lead form' })
+  })
+
+  it('refuses a wrong or empty secret', async () => {
+    expect((await send('nope')).status).toBe(401)
+    expect((await send('', env)).status).toBe(401)
+  })
+})

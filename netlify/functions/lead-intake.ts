@@ -6,13 +6,17 @@ interface InsertedLead {
 }
 
 /**
- * Called by Make for each new Meta lead. Accepts only the fields below. The phone
- * and email are kept so the team can reach a lead without opening Mailchimp.
+ * Called by Make for each new Meta lead, and by the website's form Worker for each contact or
+ * estimate request. Each has its own secret, and the secret decides the lead's source. Accepts only
+ * the fields below. The phone and email are kept so the team can reach a lead without opening Mailchimp.
  */
 export async function handleIntake(req: Request, env: Env): Promise<Response> {
   if (req.method !== 'POST') return json(405, { error: 'POST only' })
-  if (!env.INTAKE_SECRET || !env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) return json(500, { error: 'Not configured' })
-  if (!safeEqual(req.headers.get('x-intake-secret') ?? '', env.INTAKE_SECRET)) return json(401, { error: 'Bad secret' })
+  if (!(env.INTAKE_SECRET || env.WEBSITE_INTAKE_SECRET) || !env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) return json(500, { error: 'Not configured' })
+  const given = req.headers.get('x-intake-secret') ?? ''
+  const matches = (secret?: string) => !!secret && safeEqual(given, secret)
+  const fromWebsite = matches(env.WEBSITE_INTAKE_SECRET)
+  if (!fromWebsite && !matches(env.INTAKE_SECRET)) return json(401, { error: 'Bad secret' })
 
   let b: Record<string, unknown>
   try {
@@ -36,7 +40,8 @@ export async function handleIntake(req: Request, env: Env): Promise<Response> {
     : stamp && !Number.isNaN(stamp.getTime())
       ? etDate(stamp)
       : etDate(new Date())
-  const source = 'Meta lead ad'
+  const source = fromWebsite ? 'Website' : 'Meta lead ad'
+  const author = fromWebsite ? 'Website form' : 'Meta lead form'
   const note = [start && `Start: ${start}.`, scope && `Asked for: ${scope}.`].filter(Boolean).join(' ')
 
   const inserted = await rest<InsertedLead[]>(
@@ -58,13 +63,13 @@ export async function handleIntake(req: Request, env: Env): Promise<Response> {
       email: clip(b.email, 200).toLowerCase(),
       phone: clip(b.phone, 40),
       external_id: externalId,
-      updated_by: 'Meta lead form',
+      updated_by: author,
     },
     'resolution=ignore-duplicates,return=representation',
   )
 
   if (!inserted.length) return json(200, { duplicate: true })
-  await rest(env, 'POST', 'lead_updates', { lead_id: inserted[0].id, body: 'Lead came in through the Meta lead form.', author: 'Meta lead form' })
+  await rest(env, 'POST', 'lead_updates', { lead_id: inserted[0].id, body: `Lead came in through the ${fromWebsite ? 'website' : 'Meta lead'} form.`, author })
   return json(200, { added: true, id: inserted[0].id })
 }
 
