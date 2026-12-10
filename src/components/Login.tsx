@@ -92,7 +92,7 @@ export function Login() {
   return (
     <div className="mx-auto max-w-[860px] px-4 pb-16 pt-16 text-center sm:pt-24">
       <Logo className="mx-auto mb-6 h-12 w-14 text-fg" />
-      <h1 className="hero-title">TS9 <em>Lead Tracker</em></h1>
+      <h1 className="hero-title">ts9 <em>Lead Tracker</em></h1>
       <p className="hero-lead">{INTRO[mode]}</p>
       <div className="mx-auto max-w-sm text-left">
       {state === 'sent' ? (
