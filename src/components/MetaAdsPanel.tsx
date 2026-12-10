@@ -6,7 +6,7 @@ import { Icon } from './Icon'
 import { Change } from './Change'
 import { UpdatedAgo } from './UpdatedAgo'
 
-const card = 'min-w-0 rounded-card border border-line bg-surface p-6'
+const card = 'min-w-0 rounded-card border border-line bg-surface p-4 sm:p-6'
 const heading = 'm-0 flex items-center gap-2 text-sm font-semibold'
 const badge = <Icon name="meta" />
 const count = (n: number) => n.toLocaleString('en-US')

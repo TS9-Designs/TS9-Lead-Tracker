@@ -103,22 +103,24 @@ export default function App() {
     setView(v)
   }
 
+  const account = (
+    <AccountMenu
+      email={session.user.email ?? ''}
+      photo={avatars.urls[(session.user.email ?? '').toLowerCase()]}
+      onProfile={() => go('profile')}
+      onSignOut={() => void supabase.auth.signOut()}
+    />
+  )
+
   return (
     <TeamContext.Provider value={team}>
     <RequestsContext.Provider value={requestsApi}>
     <div className="flex min-h-screen flex-col md:flex-row">
-      <Sidebar view={view} onView={go} />
+      <Sidebar view={view} onView={go} account={account} />
 
-      <main className="min-w-0 flex-1 px-4 pb-14 pt-4 md:px-6">
+      <main className="min-w-0 flex-1 px-4 pb-28 pt-4 md:px-6 md:pb-14">
         <div className="mx-auto max-w-[1120px]">
-          <div className="mb-4">
-            <AccountMenu
-              email={session.user.email ?? ''}
-              photo={avatars.urls[(session.user.email ?? '').toLowerCase()]}
-              onProfile={() => go('profile')}
-              onSignOut={() => void supabase.auth.signOut()}
-            />
-          </div>
+          <div className="mb-4 hidden md:block">{account}</div>
           {error && (
             <p role="alert" className="mb-4 flex items-center justify-between rounded-card border border-danger px-4 py-2 text-danger">
               {error}

@@ -1,0 +1,173 @@
+import type { ReactNode } from 'react'
+import type { Section } from '../hooks/usePrefs'
+import { useSummary } from '../hooks/useSummary'
+import { money, needsFollowUp, summarize, todayStr, todayYM, type Lead, type ProgressEntry } from '../lib/leads'
+import type { MailchimpSummary } from '../lib/mailchimp'
+import type { MetaAdsSummary } from '../lib/metaAds'
+import { Change } from './Change'
+import { Icon } from './Icon'
+import { shortDate } from './LeadTable'
+import { MARKETING } from './marketing'
+import { UpdatedAgo } from './UpdatedAgo'
+
+interface Props {
+  hidden: Section[]
+  leads: Lead[]
+  updates: ProgressEntry[]
+  onOpen: (lead: Lead) => void
+  onAdd: () => void
+  onSeeLeads: () => void
+}
+
+const DAYS = 14
+const arrived = (l: Lead) => l.capturedAt ?? `${l.leadDate}T00:00`
+
+/** The dates of the last two weeks as YYYY-MM-DD, oldest first. */
+function lastDays(today: string) {
+  return Array.from({ length: DAYS }, (_, i) => {
+    const d = new Date(`${today}T12:00`)
+    d.setDate(d.getDate() - (DAYS - 1 - i))
+    return d.toLocaleDateString('en-CA')
+  })
+}
+
+function Trend({ leads, today }: { leads: Lead[]; today: string }) {
+  const days = lastDays(today)
+  const counts = days.map((d) => leads.filter((l) => l.leadDate === d).length)
+  const top = Math.max(1, ...counts)
+  const points = counts.map((n, i) => [(i * 322) / (DAYS - 1) + 4, 72 - (n / top) * 64])
+  const [x, y] = points[points.length - 1]
+  return (
+    <figure className="m-0">
+      <svg viewBox="0 0 330 80" className="block w-full" role="img" aria-label={`New leads per day over the last two weeks: ${counts.join(', ')}`}>
+        <polyline points={points.map((p) => p.join(',')).join(' ')} fill="none" stroke="var(--fg)" strokeWidth="1.5" strokeLinejoin="round" />
+        <circle cx={x} cy={y} r="4" fill="var(--gold)" />
+        <line x1="0" y1="79" x2="330" y2="79" stroke="var(--line)" />
+      </svg>
+      <figcaption className="mt-2 flex justify-between text-[11px] text-muted">
+        <span>{shortDate(days[0])}</span>
+        <span>New leads per day</span>
+        <span>Today</span>
+      </figcaption>
+    </figure>
+  )
+}
+
+function Figure({ label, value, note }: { label: string; value: string; note?: ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <div className="text-[11px] text-muted">{label}</div>
+      <div className="mt-1.5 text-[28px] font-light leading-none tabular-nums">{value}</div>
+      {note && <div className="mt-2 text-xs text-muted">{note}</div>}
+    </div>
+  )
+}
+
+function Row({ title, detail, onClick }: { title: string; detail: string; onClick: () => void }) {
+  return (
+    <li className="border-b border-line">
+      <button onClick={onClick} className="flex w-full cursor-pointer items-baseline justify-between gap-4 py-4 text-left text-sm">
+        <span className="truncate">{title || '(no name)'}</span>
+        <span className="shrink-0 text-xs text-muted">{detail}</span>
+      </button>
+    </li>
+  )
+}
+
+/** The dashboard on a phone: one plain sentence, a trend line, four figures, then who to talk to. */
+export function PhoneOverview({ hidden, leads, updates, onOpen, onAdd, onSeeLeads }: Props) {
+  const today = todayStr()
+  const month = summarize(leads, todayYM())
+  const waiting = needsFollowUp(leads, updates, today).length
+  const ads = useSummary<MetaAdsSummary>('/api/meta-ads-summary')
+  const email = useSummary<MailchimpSummary>('/api/mailchimp-summary')
+  const showAds = !hidden.includes('ads')
+  const showEmail = !hidden.includes('email')
+
+  // Until the numbers arrive, or if they can't be fetched, the figure shows a dash.
+  const meta = typeof ads.data === 'object' && ads.data.configured ? ads.data.month : null
+  const campaigns = typeof email.data === 'object' && email.data.configured ? email.data.campaigns : []
+  const [latestEmail, emailBefore] = campaigns
+  const opened = latestEmail?.openRate ?? null
+  const openedBy = opened !== null && emailBefore?.openRate != null ? Math.round((opened - emailBefore.openRate) * 1000) / 10 : null
+
+  const calls = hidden.includes('calls')
+    ? []
+    : leads
+        .filter((l) => l.callDate && l.callDate >= today && l.stage !== 'Lost')
+        .sort((a, b) => a.callDate!.localeCompare(b.callDate!))
+        .slice(0, 3)
+  const latest = hidden.includes('latest') ? [] : [...leads].sort((a, b) => arrived(b).localeCompare(arrived(a))).slice(0, 4)
+  const strong = 'font-semibold'
+  const list = 'm-0 list-none border-t border-line p-0'
+
+  return (
+    <div className="grid gap-8 px-2">
+      <h1 className="m-0 mt-3 text-[27px] font-light leading-[1.4] tracking-tight">
+        <span className={strong}>{month.leads.length} new {month.leads.length === 1 ? 'lead' : 'leads'}</span> this month.{' '}
+        {showAds && meta && meta.leads > 0 && (
+          <>Ad leads cost <span className={strong}>{money(meta.spend / meta.leads)}</span> each. </>
+        )}
+        <span className="text-muted">
+          {waiting === 0 ? 'Nobody is waiting on you.' : waiting === 1 ? '1 lead is waiting to hear from you.' : `${waiting} leads are waiting to hear from you.`}
+        </span>
+      </h1>
+
+      <Trend leads={leads} today={today} />
+
+      <section className="grid grid-cols-2 gap-x-4 gap-y-7 border-t border-line pt-7">
+        {showAds && <Figure label="Ad spend this month" value={meta ? money(meta.spend) : '—'} />}
+        {showAds && <Figure label="People reached" value={meta ? meta.reach.toLocaleString('en-US') : '—'} />}
+        {showEmail && (
+          <Figure
+            label="Last email opened by"
+            value={opened === null ? '—' : `${Math.round(opened * 100)}%`}
+            note={openedBy !== null && <Change by={openedBy} text={Math.abs(openedBy).toFixed(1)} good="up" />}
+          />
+        )}
+        <Figure label="Fees this month" value={money(month.fees)} note={`Bonus ${money(month.bonus)}`} />
+        {(showAds || showEmail) && (
+          <div className="col-span-2 -mt-2">
+            <UpdatedAgo at={ads.updatedAt ?? email.updatedAt} />
+          </div>
+        )}
+      </section>
+
+      {calls.length > 0 && (
+        <section>
+          <h2 className="m-0 mb-3 text-[13px] font-semibold">Calls coming up</h2>
+          <ul className={list}>
+            {calls.map((l) => (
+              <Row key={l.id} title={l.name} detail={l.callDate === today ? 'Today' : shortDate(l.callDate!)} onClick={() => onOpen(l)} />
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {latest.length > 0 && (
+        <section>
+          <div className="mb-3 flex items-baseline justify-between">
+            <h2 className="m-0 text-[13px] font-semibold">Latest leads</h2>
+            <button className="cursor-pointer text-xs text-muted" onClick={onSeeLeads}>View all</button>
+          </div>
+          <ul className={list}>
+            {latest.map((l) => (
+              <Row key={l.id} title={l.name} detail={shortDate(l.leadDate)} onClick={() => onOpen(l)} />
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <button className="btn btn-primary w-full !rounded-full" onClick={onAdd}>Add lead</button>
+
+      <nav aria-label="Marketing" className="flex justify-center gap-6">
+        {MARKETING.map((m) => (
+          <a key={m.label} href={m.href} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 py-2 text-xs text-muted no-underline">
+            <Icon name={m.icon} />
+            {m.label}
+          </a>
+        ))}
+      </nav>
+    </div>
+  )
+}

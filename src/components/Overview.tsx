@@ -4,6 +4,8 @@ import { money, needsFollowUp, summarize, todayStr, todayYM, type Lead, type Pro
 import { capturedLabel, shortDate } from './LeadTable'
 import { MailchimpPanel } from './MailchimpPanel'
 import { MetaAdsPanel } from './MetaAdsPanel'
+import { PhoneOverview } from './PhoneOverview'
+import { useIsPhone } from '../hooks/useIsPhone'
 
 interface Props {
   hidden?: Section[]
@@ -14,7 +16,7 @@ interface Props {
   onSeeLeads: () => void
 }
 
-const card = 'min-w-0 rounded-card border border-line bg-surface p-6'
+const card = 'min-w-0 rounded-card border border-line bg-surface p-4 sm:p-6'
 const arrived = (l: Lead) => l.capturedAt ?? `${l.leadDate}T00:00`
 
 function Stat({ label, value, note }: { label: string; value: ReactNode; note: string }) {
@@ -40,6 +42,7 @@ function Row({ title, detail, onClick }: { title: string; detail: string; onClic
 
 /** The first screen: this month at a glance, how the marketing is doing, and what is new or coming up. */
 export function Overview({ hidden = [], leads, updates, onOpen, onAdd, onSeeLeads }: Props) {
+  const phone = useIsPhone()
   const today = todayStr()
   const month = summarize(leads, todayYM())
   const fromMeta = month.leads.filter((l) => l.source === 'Meta lead ad').length
@@ -48,6 +51,8 @@ export function Overview({ hidden = [], leads, updates, onOpen, onAdd, onSeeLead
     .filter((l) => l.callDate && l.callDate >= today && l.stage !== 'Lost')
     .sort((a, b) => a.callDate!.localeCompare(b.callDate!))
   const latest = [...leads].sort((a, b) => arrived(b).localeCompare(arrived(a))).slice(0, 5)
+
+  if (phone) return <PhoneOverview hidden={hidden} leads={leads} updates={updates} onOpen={onOpen} onAdd={onAdd} onSeeLeads={onSeeLeads} />
 
   return (
     <div className="grid gap-6">
