@@ -8,6 +8,7 @@ export interface Env {
   RESEND_API_KEY?: string
   NOTIFY_FROM?: string
   APP_URL?: string
+  MAILCHIMP_API_KEY?: string
 }
 
 export const json = (status: number, body: unknown) =>

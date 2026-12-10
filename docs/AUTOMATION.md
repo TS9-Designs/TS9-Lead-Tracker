@@ -33,6 +33,7 @@ Site configuration > Environment variables:
 | `INTAKE_SECRET` | Second secret from step 2 |
 | `RESEND_API_KEY` | Optional. Resend API key, used to email a person when a request is sent to them. Without it, requests only show in the tracker. |
 | `NOTIFY_FROM` | Optional. The sender for those emails, on a domain verified in Resend, for example `TS9 Tracker <tracker@ts9designs.com>` |
+| `MAILCHIMP_API_KEY` | Optional. A Mailchimp API key (ends in `-us22` or similar). Shows audience size and recent email results on the dashboard. Server only. |
 | `APP_URL` | Optional. The tracker address put in the email. Defaults to the Netlify address. |
 
 Then Deploys > Trigger deploy so the functions pick them up.

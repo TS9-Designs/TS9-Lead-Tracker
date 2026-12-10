@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { handleCal } from '../functions/cal-webhook'
 import { handleIntake } from '../functions/lead-intake'
 import { handleNotify } from '../functions/notify-request'
+import { handleMailchimp } from '../functions/mailchimp-summary'
 import { matchLead } from '../lib/server'
 
 const env = {
@@ -205,5 +206,42 @@ describe('request emails', () => {
   it('skips quietly when email is not set up', async () => {
     const res = await handleNotify(new Request('https://x', { method: 'POST' }), env)
     expect(await res.json()).toEqual({ skipped: 'not configured' })
+  })
+})
+
+describe('mailchimp summary', () => {
+  const token = (aal: string) => `x.${Buffer.from(JSON.stringify({ aal })).toString('base64url')}.y`
+  const ask = (t?: string) => new Request('https://t/api/mailchimp-summary', { headers: t ? { authorization: `Bearer ${t}` } : {} })
+  const stub = (onTeam = true) =>
+    vi.stubGlobal('fetch', async (url: string) => {
+      const ok = (data: unknown) => new Response(JSON.stringify(data), { status: 200 })
+      if (url.includes('/auth/v1/user')) return ok({ email: 'a@example.com' })
+      if (url.includes('/rest/v1/team_members')) return ok(onTeam ? [{ email: 'a@example.com' }] : [])
+      if (url.includes('/3.0/lists')) return ok({ lists: [{ stats: { member_count: 8, total_contacts: 10 } }] })
+      return ok({ campaigns: [{ settings: { subject_line: 'Hello' }, send_time: '2026-12-07T18:00:00Z', emails_sent: 8, report_summary: { open_rate: 0.5, click_rate: 0.25 } }] })
+    })
+
+  it('refuses anyone not signed in with two steps and on the team', async () => {
+    stub()
+    expect((await handleMailchimp(ask(), env)).status).toBe(401)
+    expect((await handleMailchimp(ask(token('aal1')), env)).status).toBe(401)
+    stub(false)
+    expect((await handleMailchimp(ask(token('aal2')), env)).status).toBe(401)
+  })
+
+  it('says so when no key is set', async () => {
+    stub()
+    expect(await (await handleMailchimp(ask(token('aal2')), env)).json()).toEqual({ configured: false })
+  })
+
+  it('returns totals and recent campaign results', async () => {
+    stub()
+    const res = await handleMailchimp(ask(token('aal2')), { ...env, MAILCHIMP_API_KEY: 'abc-us22' })
+    expect(await res.json()).toEqual({
+      configured: true,
+      contacts: 10,
+      emailSubscribers: 8,
+      campaigns: [{ subject: 'Hello', sentAt: '2026-12-07T18:00:00Z', recipients: 8, openRate: 0.5, clickRate: 0.25 }],
+    })
   })
 })

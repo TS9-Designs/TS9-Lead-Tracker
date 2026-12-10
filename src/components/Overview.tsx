@@ -3,6 +3,7 @@ import { money, needsFollowUp, summarize, todayStr, todayYM, type Lead, type Pro
 import { firstName } from '../lib/requests'
 import { capturedLabel, shortDate } from './LeadTable'
 import { Icon, type IconName } from './Icon'
+import { MailchimpPanel } from './MailchimpPanel'
 
 interface Props {
   leads: Lead[]
@@ -130,6 +131,8 @@ export function Overview({ leads, updates, me, onOpen, onAdd, onSeeLeads }: Prop
           )}
         </div>
       </section>
+
+      <MailchimpPanel />
     </div>
   )
 }
