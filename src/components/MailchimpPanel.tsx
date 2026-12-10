@@ -1,8 +1,12 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import type { MailchimpSummary } from '../lib/mailchimp'
+import { Badge } from './Icon'
 
-const card = 'min-w-0 rounded-card border border-line bg-surface p-4'
+// Mailchimp's yellow along the top marks these cards as theirs.
+const card = 'min-w-0 rounded-card border border-line border-t-4 border-t-[#ffe01b] bg-surface p-4'
+const heading = 'm-0 flex items-center gap-2 text-[15px] font-semibold'
+const badge = <Badge name="mail" brand="mailchimp" size="md" />
 const percent = (n: number | null) => (n === null ? '—' : `${(n * 100).toFixed(1)}%`)
 const count = (n: number) => n.toLocaleString('en-US')
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
@@ -34,7 +38,7 @@ export function MailchimpPanel() {
   const data = useMailchimp()
   const note = (text: string) => (
     <section className={card}>
-      <h2 className="m-0 text-[15px] font-semibold">Mailchimp</h2>
+      <h2 className={heading}>{badge}Mailchimp</h2>
       <p className="mt-2 text-[13px] text-muted">{text}</p>
     </section>
   )
@@ -44,17 +48,17 @@ export function MailchimpPanel() {
 
   const share = data.contacts ? Math.round((data.emailSubscribers / data.contacts) * 100) : 0
   return (
-    <section className="grid grid-cols-[repeat(auto-fit,minmax(min(320px,100%),1fr))] items-start gap-3.5">
+    <section className="grid grid-cols-[repeat(auto-fit,minmax(min(320px,100%),1fr))] items-stretch gap-3.5">
       <div className={card}>
-        <h2 className="m-0 text-[15px] font-semibold">Mailchimp audience</h2>
+        <h2 className={heading}>{badge}Mailchimp audience</h2>
         <div className="mt-3 text-[30px] font-semibold leading-none tabular-nums">{count(data.emailSubscribers)}</div>
         <div className="mt-2 text-xs text-muted">email subscribers of {count(data.contacts)} contacts</div>
-        <div className="mt-3 h-1.5 rounded-full bg-[var(--step-empty)]">
-          <div className="h-1.5 rounded-full bg-[var(--step-5)]" style={{ width: `${share}%` }} />
+        <div className="mt-3 h-2 rounded-full bg-[var(--step-empty)]">
+          <div className="h-2 rounded-full bg-[#ffe01b]" style={{ width: `${share}%` }} />
         </div>
       </div>
       <div className={card}>
-        <h2 className="m-0 text-[15px] font-semibold">Recent emails</h2>
+        <h2 className={heading}>{badge}Recent emails</h2>
         {data.campaigns.length === 0 ? (
           <p className="mt-2 text-[13px] text-muted">No emails sent yet.</p>
         ) : (

@@ -12,6 +12,26 @@ const PATHS = {
 
 export type IconName = keyof typeof PATHS
 
+/** Each platform's own color, so people can tell at a glance where something comes from. */
+export const BRAND = {
+  ts9: { background: '#d5a80f', color: '#0f172a' },
+  mailchimp: { background: '#ffe01b', color: '#241c15' },
+  meta: { background: '#0866ff', color: '#ffffff' },
+  social: { background: 'linear-gradient(45deg, #f58529, #dd2a7b 55%, #8134af)', color: '#ffffff' },
+  cal: { background: '#111111', color: '#ffffff' },
+} as const
+
+export type Brand = keyof typeof BRAND
+
+export function Badge({ name, brand, size = 'sm' }: { name: IconName; brand: Brand; size?: 'sm' | 'md' | 'lg' }) {
+  const box = size === 'lg' ? 'size-12 rounded-[14px]' : size === 'md' ? 'size-8 rounded-lg' : 'size-6 rounded-md'
+  return (
+    <span className={`grid shrink-0 place-items-center ${box}`} style={BRAND[brand]}>
+      <Icon name={name} size={size === 'lg' ? 22 : size === 'md' ? 16 : 14} />
+    </span>
+  )
+}
+
 export function Icon({ name, size = 16 }: { name: IconName; size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">

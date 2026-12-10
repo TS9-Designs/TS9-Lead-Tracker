@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Icon, type IconName } from './Icon'
+import { Badge, Icon, type Brand, type IconName } from './Icon'
 import { Logo } from './Logo'
 
 export type View = 'home' | 'month' | 'all'
@@ -11,11 +11,11 @@ const PAGES: { view: View; label: string; icon: IconName }[] = [
 ]
 
 // These open the platform itself until its numbers are shown here.
-const MARKETING: { label: string; icon: IconName; href: string }[] = [
-  { label: 'Meta ads', icon: 'ad', href: 'https://adsmanager.facebook.com/adsmanager/manage/campaigns?act=1338333016882673' },
-  { label: 'Email', icon: 'mail', href: 'https://us22.admin.mailchimp.com/campaigns/' },
-  { label: 'Texts', icon: 'sms', href: 'https://us22.admin.mailchimp.com/sms/' },
-  { label: 'Social', icon: 'share', href: 'https://business.facebook.com/latest/insights' },
+const MARKETING: { label: string; icon: IconName; brand: Brand; href: string }[] = [
+  { label: 'Meta ads', icon: 'ad', brand: 'meta', href: 'https://adsmanager.facebook.com/adsmanager/manage/campaigns?act=1338333016882673' },
+  { label: 'Email', icon: 'mail', brand: 'mailchimp', href: 'https://us22.admin.mailchimp.com/campaigns/' },
+  { label: 'Texts', icon: 'sms', brand: 'mailchimp', href: 'https://us22.admin.mailchimp.com/sms/' },
+  { label: 'Social', icon: 'share', brand: 'social', href: 'https://business.facebook.com/latest/insights' },
 ]
 
 const item = 'flex cursor-pointer items-center gap-2.5 rounded-[9px] px-2.5 py-2 text-[13px] font-medium no-underline'
@@ -42,7 +42,7 @@ export function Sidebar({ view, onView, children }: { view: View; onView: (v: Vi
         <div className="w-full px-2.5 pb-1 pt-3 text-[11px] text-muted">Marketing</div>
         {MARKETING.map((m) => (
           <a key={m.label} href={m.href} target="_blank" rel="noreferrer" className={`${item} text-fg hover:bg-line`}>
-            <Icon name={m.icon} />
+            <Badge name={m.icon} brand={m.brand} />
             {m.label}
             <span aria-hidden className="ml-auto text-muted">↗</span>
           </a>

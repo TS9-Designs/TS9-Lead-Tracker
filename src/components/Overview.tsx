@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { money, needsFollowUp, summarize, todayStr, todayYM, type Lead, type ProgressEntry } from '../lib/leads'
 import { firstName } from '../lib/requests'
 import { capturedLabel, shortDate } from './LeadTable'
-import { Icon, type IconName } from './Icon'
+import { Badge, type Brand, type IconName } from './Icon'
 import { MailchimpPanel } from './MailchimpPanel'
 
 interface Props {
@@ -19,11 +19,11 @@ const arrived = (l: Lead) => l.capturedAt ?? `${l.leadDate}T00:00`
 
 const greeting = (hour: number) => (hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening')
 
-function Stat({ icon, label, value, note }: { icon: IconName; label: string; value: ReactNode; note: string }) {
+function Stat({ icon, brand, label, value, note }: { icon: IconName; brand: Brand; label: string; value: ReactNode; note: string }) {
   return (
     <div className={card}>
       <div className="flex items-center gap-2 text-[13px] text-muted">
-        <span className="grid size-8 place-items-center rounded-lg border border-line"><Icon name={icon} /></span>
+        <Badge name={icon} brand={brand} size="md" />
         {label}
       </div>
       <div className="mt-3 text-[30px] font-semibold leading-none tabular-nums">{value}</div>
@@ -32,13 +32,11 @@ function Stat({ icon, label, value, note }: { icon: IconName; label: string; val
   )
 }
 
-function Tile({ icon, color, title, text }: { icon: IconName; color: string; title: string; text: string }) {
+function Tile({ icon, brand, title, text }: { icon: IconName; brand: Brand; title: string; text: string }) {
   return (
     <>
       <span className="grid h-24 place-items-center rounded-[10px] bg-soft">
-        <span className="grid size-12 place-items-center rounded-[14px] text-[#262629]" style={{ background: color }}>
-          <Icon name={icon} size={22} />
-        </span>
+        <Badge name={icon} brand={brand} size="lg" />
       </span>
       <span className="mt-3 block text-sm font-semibold">{title}</span>
       <span className="mt-1 block text-xs text-muted">{text}</span>
@@ -46,11 +44,11 @@ function Tile({ icon, color, title, text }: { icon: IconName; color: string; tit
   )
 }
 
-function Row({ icon, title, detail, onClick }: { icon: IconName; title: string; detail: string; onClick: () => void }) {
+function Row({ icon, brand, title, detail, onClick }: { icon: IconName; brand: Brand; title: string; detail: string; onClick: () => void }) {
   return (
     <li>
       <button onClick={onClick} className="flex w-full cursor-pointer items-center gap-3 rounded-[10px] border border-line p-3 text-left hover:border-line-strong">
-        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-soft"><Icon name={icon} /></span>
+        <Badge name={icon} brand={brand} size="md" />
         <span className="min-w-0">
           <span className="block truncate text-[13px] font-semibold">{title || '(no name)'}</span>
           <span className="block truncate text-xs text-muted">{detail}</span>
@@ -84,21 +82,23 @@ export function Overview({ leads, updates, me, onOpen, onAdd, onSeeLeads }: Prop
       </header>
 
       <section className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-3.5">
-        <Stat icon="user" label="New leads" value={month.leads.length} note={`This month, ${fromMeta} from Meta ads`} />
-        <Stat icon="clock" label="To follow up" value={waiting.length} note="Leads that have gone quiet" />
-        <Stat icon="calendar" label="Calls coming up" value={calls.length} note="From today on" />
-        <Stat icon="money" label="Fees received" value={money(month.fees)} note={`This month, bonus ${money(month.bonus)}`} />
+        <Stat icon="user" brand="meta" label="New leads" value={month.leads.length} note={`This month, ${fromMeta} from Meta ads`} />
+        <Stat icon="clock" brand="ts9" label="To follow up" value={waiting.length} note="Leads that have gone quiet" />
+        <Stat icon="calendar" brand="cal" label="Calls coming up" value={calls.length} note="From today on" />
+        <Stat icon="money" brand="ts9" label="Fees received" value={money(month.fees)} note={`This month, bonus ${money(month.bonus)}`} />
       </section>
+
+      <MailchimpPanel />
 
       <section className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-3.5">
         <button className={tile} onClick={onAdd}>
-          <Tile icon="user" color="#c9cbf7" title="Add a lead" text="Put a call or walk-in on the board." />
+          <Tile icon="user" brand="ts9" title="Add a lead" text="Put a call or walk-in on the board." />
         </button>
         <a className={tile} href="https://us22.admin.mailchimp.com/campaigns/" target="_blank" rel="noreferrer">
-          <Tile icon="mail" color="#fcd3a9" title="Write an email" text="Opens your Mailchimp campaigns." />
+          <Tile icon="mail" brand="mailchimp" title="Write an email" text="Opens your Mailchimp campaigns." />
         </a>
         <a className={tile} href="https://us22.admin.mailchimp.com/sms/" target="_blank" rel="noreferrer">
-          <Tile icon="sms" color="#a9dfc7" title="Send a text" text="Opens Mailchimp SMS." />
+          <Tile icon="sms" brand="mailchimp" title="Send a text" text="Opens Mailchimp SMS." />
         </a>
       </section>
 
@@ -113,7 +113,7 @@ export function Overview({ leads, updates, me, onOpen, onAdd, onSeeLeads }: Prop
           ) : (
             <ul className="mt-3 grid gap-2">
               {latest.map((l) => (
-                <Row key={l.id} icon="user" title={l.name} detail={`${l.source} · ${l.capturedAt ? capturedLabel(l.capturedAt) : shortDate(l.leadDate)}`} onClick={() => onOpen(l)} />
+                <Row key={l.id} icon="user" brand={l.source === 'Meta lead ad' ? 'meta' : 'ts9'} title={l.name} detail={`${l.source} · ${l.capturedAt ? capturedLabel(l.capturedAt) : shortDate(l.leadDate)}`} onClick={() => onOpen(l)} />
               ))}
             </ul>
           )}
@@ -125,14 +125,12 @@ export function Overview({ leads, updates, me, onOpen, onAdd, onSeeLeads }: Prop
           ) : (
             <ul className="mt-3 grid gap-2">
               {calls.slice(0, 5).map((l) => (
-                <Row key={l.id} icon="calendar" title={l.name} detail={l.callDate === today ? 'Call today' : `Call on ${shortDate(l.callDate!)}`} onClick={() => onOpen(l)} />
+                <Row key={l.id} icon="calendar" brand="cal" title={l.name} detail={l.callDate === today ? 'Call today' : `Call on ${shortDate(l.callDate!)}`} onClick={() => onOpen(l)} />
               ))}
             </ul>
           )}
         </div>
       </section>
-
-      <MailchimpPanel />
     </div>
   )
 }
