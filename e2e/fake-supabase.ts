@@ -81,13 +81,31 @@ export const LEADS = [
   lead('lead-3', 'Casey Moore', daysFromNow(-2), { type: 'Bathroom' }),
 ]
 
+type Row = Record<string, unknown> & { id: string }
+type Change = 'INSERT' | 'UPDATE' | 'DELETE'
+
+/** The tables the app saves to, as the pretend database holds them. Tests read these to see what was saved. */
+export interface Db {
+  leads: Row[]
+  lead_updates: Row[]
+  lead_requests: Row[]
+}
+
 interface Options {
   /** Hold back the leads until the test says so, to see the loading state. */
   holdLeads?: Promise<void>
 }
 
-/** Sign in and answer every request the app makes to Supabase and its own /api endpoints. */
+/**
+ * Sign in and answer every request the app makes to Supabase and its own /api endpoints.
+ *
+ * Saves are kept, so a reload shows them, and every change is announced over the live connection the way
+ * Supabase does. The app relies on that: a new or deleted lead only shows on screen once the announcement arrives.
+ */
 export async function fakeSupabase(page: Page, { holdLeads }: Options = {}) {
+  const db: Db = { leads: structuredClone(LEADS), lead_updates: [], lead_requests: [] }
+  const live = realtime()
+
   const session = {
     access_token: accessToken(),
     token_type: 'bearer',
@@ -98,24 +116,117 @@ export async function fakeSupabase(page: Page, { holdLeads }: Options = {}) {
   }
   await page.addInitScript((value) => localStorage.setItem('sb-test-auth-token', value), JSON.stringify(session))
 
+  let next = 1
   await page.route(`${SUPABASE}/**`, async (route) => {
-    const url = new URL(route.request().url())
-    const method = route.request().method()
+    const request = route.request()
+    const url = new URL(request.url())
+    const method = request.method()
     const json = (body: unknown, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) })
     const table = url.pathname.replace('/rest/v1/', '')
 
     if (url.pathname === '/auth/v1/user') return json(user)
     if (url.pathname.startsWith('/storage/v1/')) return json([])
-    if (method !== 'GET' && method !== 'HEAD') return json([], 201)
     if (table === 'team_members') return json([{ email: ME }])
-    if (table === 'leads') {
-      if (holdLeads) await holdLeads
-      return json(LEADS)
+    if (!(table in db)) return method === 'GET' ? json([]) : route.fulfill({ status: 201 })
+
+    const rows = db[table as keyof Db]
+    // The app only ever picks rows by id (id=eq.<id>).
+    const id = url.searchParams.get('id')?.replace(/^eq\./, '')
+    const picked = id ? rows.filter((r) => r.id === id) : rows
+    // .select() after a save asks for the saved rows back; .single() asks for one row, not a list.
+    const answer = (saved: Row[], status: number) => {
+      if (!request.headers()['prefer']?.includes('return=representation')) return route.fulfill({ status })
+      return json(request.headers()['accept']?.includes('vnd.pgrst.object') ? saved[0] : saved, status)
     }
-    return json([])
+
+    if (method === 'GET') {
+      if (table === 'leads' && holdLeads) await holdLeads
+      return json(picked)
+    }
+    if (method === 'POST') {
+      const body = request.postDataJSON() as Record<string, unknown> | Record<string, unknown>[]
+      const added = (Array.isArray(body) ? body : [body]).map((r) => ({
+        id: `${table}-new-${next++}`,
+        created_at: new Date().toISOString(),
+        updated_at: null,
+        ...r,
+      }))
+      rows.push(...added)
+      added.forEach((r) => live.announce(table, 'INSERT', r))
+      return answer(added, 201)
+    }
+    if (method === 'PATCH') {
+      const patch = request.postDataJSON() as Record<string, unknown>
+      picked.forEach((r) => Object.assign(r, patch))
+      picked.forEach((r) => live.announce(table, 'UPDATE', r))
+      return answer(picked, 200)
+    }
+    if (method === 'DELETE') {
+      db[table as keyof Db] = rows.filter((r) => !picked.includes(r))
+      picked.forEach((r) => live.announce(table, 'DELETE', { id: r.id }))
+      return answer(picked, 200)
+    }
+    return route.fulfill({ status: 405 })
   })
-  // Realtime: accept the connection and say nothing, so it does not keep retrying.
-  await page.routeWebSocket(/test\.supabase\.co/, () => {})
+  await page.routeWebSocket(/test\.supabase\.co/, live.connect)
   // The Meta and Mailchimp summaries are Netlify functions, which the dev server does not run.
   await page.route('**/api/*-summary', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"configured":false}' }))
+
+  return {
+    db,
+    /** Make a change as if a teammate saved it from their own computer. */
+    teammate(table: keyof Db, type: Change, row: Row) {
+      if (type === 'UPDATE') Object.assign(db[table].find((r) => r.id === row.id) ?? {}, row)
+      live.announce(table, type, type === 'DELETE' ? { id: row.id } : (db[table].find((r) => r.id === row.id) ?? row))
+    },
+  }
+}
+
+/**
+ * Supabase's live connection (Phoenix channels, protocol 2.0.0: each message is [join_ref, ref, topic, event, payload]).
+ * It accepts the app's subscriptions and sends a change to every subscription for that table.
+ */
+function realtime() {
+  type Socket = Parameters<Parameters<Page['routeWebSocket']>[1]>[0]
+  const subscriptions: { socket: Socket; topic: string; id: number; table?: string; event: string }[] = []
+  let nextId = 1
+
+  return {
+    connect(socket: Socket) {
+      // A reload opens a new connection; forget the old one's subscriptions.
+      socket.onClose(() => {
+        for (let i = subscriptions.length - 1; i >= 0; i--) if (subscriptions[i].socket === socket) subscriptions.splice(i, 1)
+      })
+      socket.onMessage((message) => {
+        const [joinRef, ref, topic, event, payload] = JSON.parse(String(message))
+        const reply = (response: unknown) => socket.send(JSON.stringify([joinRef, ref, topic, 'phx_reply', { status: 'ok', response }]))
+        if (event !== 'phx_join') return reply({})
+        // Hand each filter back with an id; changes name the ids they are for.
+        const filters = (payload?.config?.postgres_changes ?? []) as { event: string; schema: string; table?: string }[]
+        const joined = filters.map((f) => {
+          const id = nextId++
+          subscriptions.push({ socket, topic, id, table: f.table, event: f.event })
+          return { ...f, id }
+        })
+        reply({ postgres_changes: joined })
+      })
+    },
+    announce(table: string, type: Change, row: Record<string, unknown>) {
+      const record = type === 'DELETE' ? {} : row
+      const old_record = type === 'INSERT' ? {} : { id: row.id }
+      // One message per channel on each connection, naming every subscription of that channel it is for.
+      const sends = new Map<Socket, Map<string, number[]>>()
+      for (const s of subscriptions) {
+        if (s.table && s.table !== table) continue
+        if (s.event !== '*' && s.event !== type) continue
+        const channels = sends.get(s.socket) ?? new Map<string, number[]>()
+        channels.set(s.topic, [...(channels.get(s.topic) ?? []), s.id])
+        sends.set(s.socket, channels)
+      }
+      for (const [socket, channels] of sends) for (const [topic, ids] of channels) {
+        const data = { schema: 'public', table, commit_timestamp: new Date().toISOString(), type, record, old_record, columns: [], errors: null }
+        socket.send(JSON.stringify([null, null, topic, 'postgres_changes', { ids, data }]))
+      }
+    },
+  }
 }
