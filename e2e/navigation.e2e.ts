@@ -98,8 +98,13 @@ test('Add lead on the dashboard opens Leads with the form showing', async ({ pag
 test('changing page starts at the top', async ({ page }) => {
   test.skip(isPhone(page), 'The dashboard is short on a phone')
   await page.goto('/')
-  await page.mouse.wheel(0, 2000)
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
+  // Scroll only once the dashboard has filled in, and keep at it: on a slow machine
+  // the page can still be too short to scroll when the first wheel turn arrives.
+  await expect(page.getByRole('heading', { name: 'Calls coming up' })).toBeVisible()
+  await expect.poll(async () => {
+    await page.mouse.wheel(0, 2000)
+    return page.evaluate(() => window.scrollY)
+  }).toBeGreaterThan(0)
   await menu(page).getByRole('link', { name: 'Settings' }).click()
   await expect(page).toHaveURL('/settings')
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)

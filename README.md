@@ -29,6 +29,8 @@ Automatic lead and booking sync is described in `docs/AUTOMATION.md`.
 
 The first time, install the browser: `npx playwright install chromium`.
 
+GitHub runs all the checks on every pull request and after each merge to `main` (`.github/workflows/checks.yml`): lint, types, build, unit tests and browser tests. The pull request shows a mark for each. When the browser tests fail, the run keeps a recording of each failed test under its Artifacts, which `npx playwright show-trace` opens.
+
 Every pull request also gets a Netlify deploy preview, linked in a comment on the pull request. Previews use the real Supabase project, so changes made there change real leads.
 
 ## Deploy (Netlify or Vercel)
