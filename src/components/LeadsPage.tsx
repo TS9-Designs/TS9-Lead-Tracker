@@ -41,7 +41,7 @@ export function LeadsPage({ loaded, month, onMonth, leads, updates, me, onOpen, 
               placeholder="Search name, phone or town"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="field min-w-0 flex-1 md:w-72 md:flex-none"
+              className="field min-w-0 flex-1 rounded-button px-4 md:w-72 md:flex-none"
             />
             <button className="btn btn-primary shrink-0" aria-expanded={showAdd} onClick={() => setShowAdd((v) => !v)}>
               {showAdd ? 'Close' : 'Add lead'}
