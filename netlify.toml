@@ -13,3 +13,9 @@
     X-Frame-Options = "DENY"
     Referrer-Policy = "strict-origin-when-cross-origin"
     Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=()"
+
+# Every page has its own address (/leads/2026-12, /settings…). Send them all to the app so a refresh or a shared link works.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { AllMonths } from './components/AllMonths'
 import { Login } from './components/Login'
@@ -13,7 +13,8 @@ import { useAvatars } from './hooks/useAvatars'
 import { Overview } from './components/Overview'
 import { Welcome } from './components/Welcome'
 import { LeadsPage } from './components/LeadsPage'
-import { Sidebar, type View } from './components/Sidebar'
+import { LeadDialog } from './components/LeadDialog'
+import { Sidebar } from './components/Sidebar'
 import { SidebarSummary } from './components/SidebarSummary'
 import { useLeads } from './hooks/useLeads'
 import { useAal } from './hooks/useAal'
@@ -22,7 +23,8 @@ import { TeamContext } from './lib/team'
 import { RequestsContext } from './lib/requestsContext'
 import { useTheme } from './hooks/useTheme'
 import { usePrefs } from './hooks/usePrefs'
-import { monthsWithData, todayYM, ym } from './lib/leads'
+import { monthsWithData, todayYM } from './lib/leads'
+import { navigate, pathFor, useLocation } from './lib/router'
 import { configured, supabase } from './lib/supabase'
 
 export default function App() {
@@ -30,10 +32,10 @@ export default function App() {
   const [authReady, setAuthReady] = useState(false)
   const [recovering, setRecovering] = useState(false)
   const { prefs, change: changePrefs } = usePrefs()
-  const [view, setView] = useState<View>(prefs.startView)
-  const [adding, setAdding] = useState(false)
-  const [picked, setPicked] = useState<string | null>(null)
-  const [openId, setOpenId] = useState<string | null>(null)
+  const { pathname, params, route } = useLocation()
+  const openId = params.get('lead')
+  // "Add lead" on the dashboard opens the Leads page with the form showing.
+  const adding = (window.history.state as { adding?: boolean } | null)?.adding === true
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -78,7 +80,26 @@ export default function App() {
   const team = useMemo(() => [...new Set([session?.user.email, ...others.map((o) => o.email)].filter((e): e is string => !!e))], [session, others])
   const avatars = useAvatars(ready ? userEmail : null, ready ? team : [])
   const months = useMemo(() => monthsWithData(leads), [leads])
-  const month = picked ?? (months.length ? months[months.length - 1] : todayYM())
+  const month = (route.page === 'leads' && route.month) || (months.length ? months[months.length - 1] : todayYM())
+
+  // Opening the tracker at its front door takes you to the page chosen in Settings, once.
+  const started = useRef(false)
+  useEffect(() => {
+    if (!ready || started.current) return
+    started.current = true
+    if (window.location.pathname === '/' && prefs.startView === 'month') navigate('/leads' + window.location.search, { replace: true })
+  }, [ready, prefs.startView])
+
+  // A lead opens over whatever page you are on, as ?lead=<id>, so it can be linked to and closed with Back.
+  const openLead = useCallback(
+    (id: string) => navigate(`${pathname}?lead=${encodeURIComponent(id)}`, { keepScroll: true, state: { overlay: true } }),
+    [pathname],
+  )
+  const closeLead = useCallback(() => {
+    // Opened from inside the app: step back. Arrived on a link: just take the lead off the address.
+    if ((window.history.state as { overlay?: boolean } | null)?.overlay) window.history.back()
+    else navigate(pathname, { replace: true, keepScroll: true })
+  }, [pathname])
   const requestsApi = useMemo(() => ({ requests, me: session?.user.email ?? null, ask, resolve }), [requests, session, ask, resolve])
 
   if (!configured)
@@ -99,19 +120,15 @@ export default function App() {
     return aal.next === 'aal2' ? <MfaChallenge onDone={() => void refreshAal()} /> : <MfaEnroll onDone={() => void refreshAal()} />
   }
 
-  const go = (v: View) => {
-    setAdding(false)
-    setView(v)
-  }
-
-  const home = view === 'home'
-  const openLead = (l: { id: string; leadDate: string }) => { setPicked(ym(l.leadDate)); setOpenId(l.id); go('month') }
+  const page = route.page
+  const home = page === 'home'
+  const open = openId ? leads.find((l) => l.id === openId) : undefined
 
   const account = (
     <AccountMenu
       email={session.user.email ?? ''}
       photo={avatars.urls[(session.user.email ?? '').toLowerCase()]}
-      onProfile={() => go('profile')}
+      onProfile={() => navigate('/profile')}
       onSignOut={() => void supabase.auth.signOut()}
     />
   )
@@ -121,27 +138,14 @@ export default function App() {
     <RequestsContext.Provider value={requestsApi}>
     <div className="flex min-h-screen flex-col md:flex-row">
       <Sidebar
-        view={view}
-        onView={go}
+        page={page}
         account={account}
-        noAside={home}
-        summary={loaded && <SidebarSummary leads={leads} me={session.user.email ?? null} onOpen={openLead} />}
+        // The dashboard already says the next call and this month, so the sidebar leaves them out there.
+        summary={loaded && !home && <SidebarSummary leads={leads} me={session.user.email ?? null} onOpen={(l) => openLead(l.id)} />}
       />
 
-      <main className={`min-w-0 flex-1 pb-28 md:pb-14 ${home ? 'pt-3 md:pt-0' : 'px-4 pt-4 md:px-8 md:pt-7'}`}>
-        {home && (
-          <Welcome
-            email={session.user.email ?? ''}
-            photo={avatars.urls[(session.user.email ?? '').toLowerCase()]}
-            leads={leads}
-            updates={updates}
-            loaded={loaded}
-            onView={go}
-            onOpen={openLead}
-            onSignOut={() => void supabase.auth.signOut()}
-          />
-        )}
-        <div className={`mx-auto max-w-[1120px] ${home ? 'px-4 pt-6 md:px-12 md:pt-10' : ''}`}>
+      <main className="min-w-0 flex-1 px-4 pb-28 pt-4 md:px-8 md:pb-14 md:pt-7">
+        <div className="mx-auto max-w-[1120px]">
           {error && (
             <p role="alert" className="mb-4 flex items-center justify-between rounded-card border border-danger px-4 py-2 text-danger">
               {error}
@@ -149,9 +153,9 @@ export default function App() {
             </p>
           )}
 
-          {view === 'profile' ? (
+          {page === 'profile' ? (
             <Profile email={session.user.email ?? ''} others={others} urls={avatars.urls} onUpload={avatars.upload} onRemove={avatars.remove} />
-          ) : view === 'settings' ? (
+          ) : page === 'settings' ? (
             <Settings
               prefs={prefs}
               onChange={changePrefs}
@@ -160,38 +164,53 @@ export default function App() {
               email={session.user.email ?? ''}
               onSignOut={() => void supabase.auth.signOut()}
             />
+          ) : home ? (
+            <>
+              <Welcome email={session.user.email ?? ''} leads={leads} updates={updates} loaded={loaded} onOpen={(l) => openLead(l.id)} />
+              {loaded && (
+                <div className="mt-8">
+                  <Overview
+                    hidden={prefs.hidden}
+                    leads={leads}
+                    updates={updates}
+                    onOpen={(l) => openLead(l.id)}
+                    onAdd={() => navigate(pathFor('leads', todayYM()), { state: { adding: true } })}
+                    onSeeLeads={() => navigate('/leads')}
+                  />
+                </div>
+              )}
+            </>
           ) : !loaded ? (
-            !home && <p className="px-4 py-7 text-center text-muted">Loading leads…</p>
-          ) : view === 'home' ? (
-            <Overview
-              hidden={prefs.hidden}
-              leads={leads}
-              updates={updates}
-              onOpen={openLead}
-              onAdd={() => { setPicked(todayYM()); setAdding(true); setView('month') }}
-              onSeeLeads={() => go('month')}
-            />
-          ) : view === 'all' ? (
-            <AllMonths leads={leads} onPick={(m) => { setPicked(m); go('month') }} />
+            <p className="px-4 py-7 text-center text-muted">Loading leads…</p>
+          ) : page === 'months' ? (
+            <AllMonths leads={leads} onPick={(m) => navigate(pathFor('leads', m))} />
           ) : (
             <LeadsPage
               month={month}
-              onMonth={setPicked}
+              onMonth={(m) => navigate(pathFor('leads', m), { replace: true, keepScroll: true })}
               adding={adding}
               onAdd={add}
               leads={leads}
               updates={updates}
               me={session.user.email ?? null}
-              openId={openId}
-              onOpen={setOpenId}
+              onOpen={openLead}
               onUpdate={update}
-              onRemove={remove}
-              onAddUpdate={addUpdate}
-              onRemoveUpdate={removeUpdate}
             />
           )}
         </div>
       </main>
+
+      {open && (
+        <LeadDialog
+          lead={open}
+          entries={updates.filter((u) => u.leadId === open.id)}
+          onClose={closeLead}
+          onUpdate={update}
+          onRemove={remove}
+          onAddUpdate={addUpdate}
+          onRemoveUpdate={removeUpdate}
+        />
+      )}
     </div>
     </RequestsContext.Provider>
     </TeamContext.Provider>
