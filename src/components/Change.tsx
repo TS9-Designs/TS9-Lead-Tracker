@@ -1,5 +1,5 @@
 import { faArrowDown, faArrowUp } from '@fortawesome/free-solid-svg-icons'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { Svg } from './Svg'
 
 interface Props {
   /** How much it moved. Zero shows as no change. */
@@ -16,7 +16,7 @@ export function Change({ by, text, good }: Props) {
   const tone = !good ? 'text-muted' : up === (good === 'up') ? 'text-good' : 'text-danger'
   return (
     <span className={`inline-flex items-center gap-1 whitespace-nowrap text-caption tabular-nums ${tone}`}>
-      <FontAwesomeIcon icon={up ? faArrowUp : faArrowDown} />
+      <Svg icon={up ? faArrowUp : faArrowDown} />
       <span className="sr-only">{up ? 'up' : 'down'}</span>
       {text}
     </span>
