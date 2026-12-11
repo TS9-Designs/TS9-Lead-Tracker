@@ -3,8 +3,8 @@ import { STAGES, STAGE_HINTS } from '../lib/leads'
 export function HowItWorks() {
   return (
     <details className="mt-6 rounded-card border border-line bg-surface px-4">
-      <summary className="cursor-pointer py-3 text-[13px] text-muted">How this works</summary>
-      <div className="grid gap-5 pb-4 text-[13px] leading-relaxed sm:grid-cols-2">
+      <summary className="cursor-pointer py-3 text-small text-muted">How this works</summary>
+      <div className="grid gap-5 pb-4 text-small leading-relaxed sm:grid-cols-2">
         <div>
           <h3 className="font-semibold">What you do here</h3>
           <ul className="mt-1 list-disc space-y-1 pl-4 text-muted">

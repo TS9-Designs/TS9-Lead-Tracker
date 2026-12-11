@@ -1,5 +1,5 @@
 /** A person's picture, or their initial until they add one. Pass the size as a class. */
-export function Avatar({ email, url, className = 'size-7 text-xs' }: { email: string; url?: string; className?: string }) {
+export function Avatar({ email, url, className = 'size-7 text-caption' }: { email: string; url?: string; className?: string }) {
   return url ? (
     <img src={url} alt="" className={`shrink-0 rounded-full object-cover ${className}`} />
   ) : (

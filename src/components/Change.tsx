@@ -11,11 +11,11 @@ interface Props {
 
 /** An arrow and an amount: green when it moved the right way, red when it did not. */
 export function Change({ by, text, good }: Props) {
-  if (by === 0) return <span className="whitespace-nowrap text-xs text-muted">same</span>
+  if (by === 0) return <span className="whitespace-nowrap text-caption text-muted">same</span>
   const up = by > 0
   const tone = !good ? 'text-muted' : up === (good === 'up') ? 'text-good' : 'text-danger'
   return (
-    <span className={`inline-flex items-center gap-1 whitespace-nowrap text-xs tabular-nums ${tone}`}>
+    <span className={`inline-flex items-center gap-1 whitespace-nowrap text-caption tabular-nums ${tone}`}>
       <FontAwesomeIcon icon={up ? faArrowUp : faArrowDown} />
       <span className="sr-only">{up ? 'up' : 'down'}</span>
       {text}

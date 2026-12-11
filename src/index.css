@@ -53,8 +53,43 @@
   --color-danger: var(--danger);
   --color-good: var(--good);
   --color-gold: var(--gold);
-  --radius-card: 15px;
+  /*
+   * The type scale. Tailwind's own sizes (text-xs, text-2xl…) are switched off so these are the only ones:
+   * caption 12 · small 13 · body 14 · lead 16 · heading 18 · title 24 · display 32 · hero (the two big greetings).
+   */
+  --text-*: initial;
+  --text-caption: 12px;
+  --text-caption--line-height: 16px;
+  --text-small: 13px;
+  --text-small--line-height: 1.45;
+  --text-body: 14px;
+  --text-body--line-height: 1.45;
+  --text-lead: 16px;
+  --text-lead--line-height: 1.5;
+  --text-heading: 18px;
+  --text-heading--line-height: 1.35;
+  --text-title: 24px;
+  --text-title--line-height: 1.25;
+  --text-display: 32px;
+  --text-display--line-height: 1.2;
+  --text-hero: clamp(2rem, 5vw, 3.25rem);
+  --text-hero--line-height: 1.1;
+
+  /* Two roundings, plus rounded-full for pills, dots and photos. Set --radius-control to 999px for pill buttons. */
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --font-sans: 'Montserrat', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+html {
+  /* Room for the scrollbar is kept even on short pages, so the layout does not shift sideways between pages. */
+  scrollbar-gutter: stable;
+}
+
+/* The page behind an open lead stays still. */
+html:has(dialog[open]) {
+  overflow: hidden;
 }
 
 body {
@@ -62,36 +97,120 @@ body {
   background: var(--bg);
   color: var(--fg);
   font-family: var(--font-sans);
-  font-size: 14px;
+  font-size: var(--text-body);
   line-height: 1.45;
 }
 
 @layer components {
-  .cell {
-    @apply -mx-1.5 -my-1 w-full rounded-lg border border-transparent bg-transparent px-1.5 py-1 hover:border-line focus:border-transparent focus:bg-bg focus:outline-2 focus:outline-accent disabled:opacity-60;
+  /* Controls: buttons and fields share one height (34px), one rounding and one text size. */
+  .btn {
+    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-control border border-line-strong bg-transparent px-3.5 py-1.5 text-body font-medium text-fg no-underline hover:border-accent hover:text-accent active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  /* Colour only: size comes from .btn, or .btn-lg for the one main action on a screen of its own. */
+  .btn-primary {
+    @apply border-accent bg-accent font-semibold text-bg hover:text-bg hover:opacity-90;
+  }
+  .btn-danger {
+    @apply border-danger text-danger hover:border-danger hover:text-danger;
+  }
+  .btn-lg {
+    @apply px-6 py-3;
   }
   .field {
-    @apply w-full rounded-[10px] border border-line-strong bg-surface px-2.5 py-1.5;
+    @apply w-full rounded-control border border-line-strong bg-surface px-2.5 py-1.5 text-body text-fg;
   }
-  .btn {
-    @apply cursor-pointer rounded-[10px] border border-line-strong bg-transparent px-3.5 py-1.5 hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-50;
+  .cell {
+    @apply -mx-1.5 -my-1 w-full rounded-control border border-transparent bg-transparent px-1.5 py-1 hover:border-line focus:border-transparent focus:bg-bg focus:outline-2 focus:outline-accent disabled:opacity-60;
   }
-  .btn-primary {
-    @apply border-accent bg-accent px-6 py-3.5 font-semibold text-bg hover:text-bg;
+  /* A panel on a page. */
+  .card {
+    @apply min-w-0 rounded-card border border-line bg-surface p-4 sm:p-6;
   }
   .hero-title {
-    @apply m-0 text-balance text-[clamp(2rem,5vw,3.25rem)] font-semibold leading-[1.1] tracking-[-0.025em] text-fg;
+    @apply m-0 text-balance text-hero font-semibold tracking-[-0.025em] text-fg;
   }
   .hero-title em {
     @apply not-italic text-muted;
   }
   .hero-lead {
-    @apply mx-auto mt-4 max-w-[54ch] text-base leading-relaxed text-muted;
+    @apply mx-auto mt-4 max-w-[54ch] text-lead leading-relaxed text-muted;
   }
   .hero-link {
     @apply cursor-pointer font-semibold text-fg hover:text-muted;
   }
-  .btn-danger {
-    @apply border-danger text-danger hover:border-danger hover:text-danger;
+}
+
+/* Motion: one speed and one curve for everything small. */
+@layer base {
+  a,
+  button,
+  input,
+  select,
+  textarea,
+  summary {
+    transition-property: color, background-color, border-color, outline-color, box-shadow, opacity, scale;
+    transition-duration: 150ms;
+    transition-timing-function: var(--ease-out);
+  }
+}
+
+/* Page changes (lib/router.ts). A new page: the old one fades out and the new one rises in; the sidebar stays put. */
+::view-transition-group(*) {
+  animation-duration: 220ms;
+  animation-timing-function: var(--ease-out);
+}
+html[data-transition='page']::view-transition-group(page) {
+  animation: none;
+}
+html[data-transition='page']::view-transition-old(page) {
+  animation: 120ms ease-in both vt-fade-out;
+}
+html[data-transition='page']::view-transition-new(page) {
+  animation: 240ms var(--ease-out) 60ms both vt-rise;
+}
+
+/* A lead opening or closing over the page: only its window moves. */
+::view-transition-new(lead) {
+  animation: 220ms var(--ease-out) both vt-pop;
+}
+::view-transition-old(lead) {
+  animation: 150ms ease-in both reverse vt-pop;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes vt-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vt-rise {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+@keyframes vt-pop {
+  from {
+    opacity: 0;
+    scale: 0.97;
+    translate: 0 8px;
+  }
+}
+
+/* Anyone who has asked their device for less motion gets none. */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0.01ms !important;
   }
 }

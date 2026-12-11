@@ -28,7 +28,7 @@ export function MfaChallenge({ onDone }: { onDone: () => void }) {
 
   return (
     <div className="mx-auto mt-24 max-w-sm px-4">
-      <h1 className="text-[22px] font-semibold tracking-tight">Enter your code</h1>
+      <h1 className="text-title font-semibold tracking-tight">Enter your code</h1>
       <p className="mt-1 text-muted">Open your authenticator app and type the 6-digit code for TS9 Lead Tracker.</p>
       <form onSubmit={submit} className="mt-6 grid gap-3">
         <input
@@ -43,7 +43,7 @@ export function MfaChallenge({ onDone }: { onDone: () => void }) {
           value={code}
           onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
         />
-        <button className="btn btn-primary" disabled={state === 'checking' || code.length !== 6}>
+        <button className="btn btn-primary btn-lg" disabled={state === 'checking' || code.length !== 6}>
           {state === 'checking' ? 'Checking…' : 'Continue'}
         </button>
         {error && <p className="text-danger">{error}</p>}

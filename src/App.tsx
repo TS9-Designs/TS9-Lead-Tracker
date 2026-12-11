@@ -15,6 +15,7 @@ import { Welcome } from './components/Welcome'
 import { LeadsPage } from './components/LeadsPage'
 import { LeadDialog } from './components/LeadDialog'
 import { Sidebar } from './components/Sidebar'
+import { Splash } from './components/Splash'
 import { SidebarSummary } from './components/SidebarSummary'
 import { useLeads } from './hooks/useLeads'
 import { useAal } from './hooks/useAal'
@@ -104,17 +105,17 @@ export default function App() {
 
   if (!configured)
     return <p className="mx-auto mt-24 max-w-md px-4 text-muted">Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY (see README).</p>
-  if (!authReady) return null
+  if (!authReady) return <Splash />
   if (!session) return <Login />
   if (recovering) {
-    if (aal === null) return null
+    if (aal === null) return <Splash />
     // With two-step sign-in on, Supabase only lets a password change through after the authenticator code.
     if (aal.current !== 'aal2' && aal.next === 'aal2') return <MfaChallenge onDone={() => void refreshAal()} />
     return <NewPassword onDone={() => setRecovering(false)} />
   }
-  if (approved === null) return null
+  if (approved === null) return <Splash />
   if (!approved) return <Pending email={session.user.email ?? ''} />
-  if (aal === null) return null
+  if (aal === null) return <Splash />
   if (aal.current !== 'aal2') {
     // Has an authenticator: ask for the code. Has none yet: set one up.
     return aal.next === 'aal2' ? <MfaChallenge onDone={() => void refreshAal()} /> : <MfaEnroll onDone={() => void refreshAal()} />
@@ -145,7 +146,7 @@ export default function App() {
       />
 
       <main className="min-w-0 flex-1 px-4 pb-28 pt-4 md:px-8 md:pb-14 md:pt-7">
-        <div className="mx-auto max-w-[1120px]">
+        <div className="mx-auto max-w-[1120px] [view-transition-name:page]">
           {error && (
             <p role="alert" className="mb-4 flex items-center justify-between rounded-card border border-danger px-4 py-2 text-danger">
               {error}
@@ -167,25 +168,23 @@ export default function App() {
           ) : home ? (
             <>
               <Welcome email={session.user.email ?? ''} leads={leads} updates={updates} loaded={loaded} onOpen={(l) => openLead(l.id)} />
-              {loaded && (
-                <div className="mt-8">
-                  <Overview
+              <div className="mt-8">
+                <Overview
+                    loaded={loaded}
                     hidden={prefs.hidden}
                     leads={leads}
                     updates={updates}
                     onOpen={(l) => openLead(l.id)}
                     onAdd={() => navigate(pathFor('leads', todayYM()), { state: { adding: true } })}
                     onSeeLeads={() => navigate('/leads')}
-                  />
-                </div>
-              )}
+                />
+              </div>
             </>
-          ) : !loaded ? (
-            <p className="px-4 py-7 text-center text-muted">Loading leads…</p>
           ) : page === 'months' ? (
-            <AllMonths leads={leads} onPick={(m) => navigate(pathFor('leads', m))} />
+            <AllMonths loaded={loaded} leads={leads} onPick={(m) => navigate(pathFor('leads', m))} />
           ) : (
             <LeadsPage
+              loaded={loaded}
               month={month}
               onMonth={(m) => navigate(pathFor('leads', m), { replace: true, keepScroll: true })}
               adding={adding}

@@ -23,12 +23,12 @@ export function SidebarSummary({ leads, me, onOpen }: Props) {
   ]
 
   return (
-    <div className="px-2.5 text-xs">
+    <div className="px-2.5 text-caption">
       <div className="border-t border-line pt-4">
-        <div className="text-[11px] text-muted">Next call</div>
+        <div className="text-caption text-muted">Next call</div>
         {next ? (
           <button className="mt-1.5 block w-full cursor-pointer text-left hover:underline" onClick={() => onOpen(next)}>
-            <span className="block truncate text-sm font-semibold">{next.name || '(no name)'}</span>
+            <span className="block truncate text-body font-semibold">{next.name || '(no name)'}</span>
             <span className="text-muted">{next.callDate === today ? 'Today' : shortDate(next.callDate!)}</span>
           </button>
         ) : (
@@ -36,7 +36,7 @@ export function SidebarSummary({ leads, me, onOpen }: Props) {
         )}
       </div>
       <div className="mt-4 border-t border-line pt-3">
-        <div className="mb-1 text-[11px] text-muted">This month</div>
+        <div className="mb-1 text-caption text-muted">This month</div>
         <dl className="m-0">
           {rows.map(([label, value]) => (
             <div key={label} className="flex justify-between py-1.5">

@@ -44,7 +44,7 @@ function Trend({ leads, today }: { leads: Lead[]; today: string }) {
         <circle cx={x} cy={y} r="4" fill="var(--gold)" />
         <line x1="0" y1="79" x2="330" y2="79" stroke="var(--line)" />
       </svg>
-      <figcaption className="mt-2 flex justify-between text-[11px] text-muted">
+      <figcaption className="mt-2 flex justify-between text-caption text-muted">
         <span>{shortDate(days[0])}</span>
         <span>New leads per day</span>
         <span>Today</span>
@@ -56,9 +56,9 @@ function Trend({ leads, today }: { leads: Lead[]; today: string }) {
 function Figure({ label, value, note }: { label: string; value: string; note?: ReactNode }) {
   return (
     <div className="min-w-0">
-      <div className="text-[11px] text-muted">{label}</div>
-      <div className="mt-1.5 text-[28px] font-light leading-none tabular-nums">{value}</div>
-      {note && <div className="mt-2 text-xs text-muted">{note}</div>}
+      <div className="text-caption text-muted">{label}</div>
+      <div className="mt-1.5 text-display font-light leading-none tabular-nums">{value}</div>
+      {note && <div className="mt-2 text-caption text-muted">{note}</div>}
     </div>
   )
 }
@@ -66,9 +66,9 @@ function Figure({ label, value, note }: { label: string; value: string; note?: R
 function Row({ title, detail, onClick }: { title: string; detail: string; onClick: () => void }) {
   return (
     <li className="border-b border-line">
-      <button onClick={onClick} className="flex w-full cursor-pointer items-baseline justify-between gap-4 py-4 text-left text-sm">
+      <button onClick={onClick} className="flex w-full cursor-pointer items-baseline justify-between gap-4 py-4 text-left text-body">
         <span className="truncate">{title || '(no name)'}</span>
-        <span className="shrink-0 text-xs text-muted">{detail}</span>
+        <span className="shrink-0 text-caption text-muted">{detail}</span>
       </button>
     </li>
   )
@@ -102,7 +102,7 @@ export function PhoneOverview({ hidden, leads, onOpen, onAdd, onSeeLeads }: Prop
 
   return (
     <div className="grid gap-8 px-2">
-      <p className="m-0 text-[22px] font-light leading-[1.4] tracking-tight">
+      <p className="m-0 text-title font-light leading-[1.4] tracking-tight">
         <span className={strong}>{month.leads.length} new {month.leads.length === 1 ? 'lead' : 'leads'}</span> this month.
         {showAds && meta && meta.leads > 0 && (
           <> Ad leads cost <span className={strong}>{money(meta.spend / meta.leads)}</span> each.</>
@@ -131,7 +131,7 @@ export function PhoneOverview({ hidden, leads, onOpen, onAdd, onSeeLeads }: Prop
 
       {calls.length > 0 && (
         <section>
-          <h2 className="m-0 mb-3 text-[13px] font-semibold">Calls coming up</h2>
+          <h2 className="m-0 mb-3 text-small font-semibold">Calls coming up</h2>
           <ul className={list}>
             {calls.map((l) => (
               <Row key={l.id} title={l.name} detail={l.callDate === today ? 'Today' : shortDate(l.callDate!)} onClick={() => onOpen(l)} />
@@ -143,8 +143,8 @@ export function PhoneOverview({ hidden, leads, onOpen, onAdd, onSeeLeads }: Prop
       {latest.length > 0 && (
         <section>
           <div className="mb-3 flex items-baseline justify-between">
-            <h2 className="m-0 text-[13px] font-semibold">Latest leads</h2>
-            <button className="cursor-pointer text-xs text-muted" onClick={onSeeLeads}>View all</button>
+            <h2 className="m-0 text-small font-semibold">Latest leads</h2>
+            <button className="cursor-pointer text-caption text-muted" onClick={onSeeLeads}>View all</button>
           </div>
           <ul className={list}>
             {latest.map((l) => (
@@ -154,11 +154,11 @@ export function PhoneOverview({ hidden, leads, onOpen, onAdd, onSeeLeads }: Prop
         </section>
       )}
 
-      <button className="btn btn-primary w-full !rounded-full" onClick={onAdd}>Add lead</button>
+      <button className="btn btn-primary btn-lg w-full" onClick={onAdd}>Add lead</button>
 
       <nav aria-label="Marketing" className="flex justify-center gap-6">
         {MARKETING.map((m) => (
-          <a key={m.label} href={m.href} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 py-2 text-xs text-muted no-underline">
+          <a key={m.label} href={m.href} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 py-2 text-caption text-muted no-underline">
             <Icon name={m.icon} />
             {m.label}
           </a>

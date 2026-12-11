@@ -56,7 +56,7 @@ function Progress({ leadId, entries, onAdd, onRemove }: {
   }
   return (
     <div className="mt-4">
-      <div className="text-xs text-muted">Progress so far. Add a line each time something happens: a call, a message, a price sent, a reply.</div>
+      <div className="text-caption text-muted">Progress so far. Add a line each time something happens: a call, a message, a price sent, a reply.</div>
       <div className="mt-1.5 flex gap-2">
         <textarea
           className="field min-h-10 flex-1 resize-y"
@@ -76,7 +76,7 @@ function Progress({ leadId, entries, onAdd, onRemove }: {
           {sorted.map((u) => (
             <li key={u.id} className="border-l-2 border-line-strong pl-3">
               <div className="whitespace-pre-wrap">{u.body}</div>
-              <div className="mt-0.5 flex items-center gap-2 text-xs text-muted">
+              <div className="mt-0.5 flex items-center gap-2 text-caption text-muted">
                 <span>{when(u.createdAt)}{u.author ? ` · ${u.author}` : ''}</span>
                 <button className="cursor-pointer hover:text-danger" onClick={() => onRemove(u.id)}>Remove</button>
               </div>
@@ -111,7 +111,7 @@ function CopyButton({ text, label }: { text: string; label: string }) {
 export function ContactLine({ l }: { l: Lead }) {
   if (!l.phone && !l.email) return null
   return (
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px]">
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-small">
       {l.phone && (
         <span className="flex items-center gap-2">
           <a className="font-medium text-accent underline-offset-2 hover:underline" href={`tel:${dialable(l.phone)}`}>{l.phone}</a>
@@ -175,7 +175,7 @@ export function LeadRow({ l, entries, open, toggle, showReason, onUpdate, onRemo
           />
           <span className="truncate">{l.name || '(no name)'}</span>
           {l.source === 'Repeat client' && (
-            <span className="rounded-[10px] border border-line-strong px-1.5 text-[11px] font-normal text-muted">repeat</span>
+            <span className="rounded-control border border-line-strong px-1.5 text-caption font-normal text-muted">repeat</span>
           )}
         </div>
         <select
@@ -191,22 +191,22 @@ export function LeadRow({ l, entries, open, toggle, showReason, onUpdate, onRemo
           {STAGES.map((s) => <option key={s} title={STAGE_HINTS[s]}>{s}</option>)}
         </select>
 
-        <div className="min-w-0 text-[13px] text-muted">
+        <div className="min-w-0 text-small text-muted">
           {facts || 'No details yet'}
         </div>
-        <div className="flex items-center justify-end gap-3 text-[13px] text-muted">
+        <div className="flex items-center justify-end gap-3 text-small text-muted">
           {l.capturedAt && <span className="tabular-nums" title="When this lead was captured">Came in {capturedLabel(l.capturedAt)}</span>}
           {paid > 0 && <span className="tabular-nums">{money(paid)} paid · bonus {money(bonusOf(l))}</span>}
-          <button className="cursor-pointer rounded-lg px-2 py-0.5 hover:text-fg" aria-expanded={open} onClick={toggle}>
+          <button className="cursor-pointer rounded-control px-2 py-0.5 hover:text-fg" aria-expanded={open} onClick={toggle}>
             {open ? 'Close' : 'Details'}
           </button>
         </div>
 
         {(l.phone || l.email) && <div className="col-span-full"><ContactLine l={l} /></div>}
         {(showReason && flag) ? (
-          <div className="col-span-full text-[13px] text-danger">{flag.reason}</div>
+          <div className="col-span-full text-small text-danger">{flag.reason}</div>
         ) : latest ? (
-          <div className="col-span-full min-w-0 truncate text-[13px] text-muted" title={latest.body}>
+          <div className="col-span-full min-w-0 truncate text-small text-muted" title={latest.body}>
             {when(latest.createdAt)}: {latest.body}
           </div>
         ) : null}
@@ -226,7 +226,7 @@ export function Details({ l, entries, onUpdate, onRemove, onAddUpdate, onRemoveU
 }) {
   const [armed, setArmed] = useState(false)
   const team = useTeam()
-  const label = 'grid gap-1 text-xs text-muted'
+  const label = 'grid gap-1 text-caption text-muted'
   return (
     <div className="border-t border-line bg-bg px-4 py-4">
       <div>
@@ -308,7 +308,7 @@ export function Details({ l, entries, onUpdate, onRemove, onAddUpdate, onRemoveU
         <LeadRequests leadId={l.id} />
 
         <div className="mt-5">
-          <div className="text-xs text-muted">Payments the client has made. Bonus = rate × total paid.</div>
+          <div className="text-caption text-muted">Payments the client has made. Bonus = rate × total paid.</div>
           {l.payments.map((p, i) => (
             <div key={`${i}-${p.date}-${p.amount}`} className="mt-1.5 grid grid-cols-[140px_140px_auto] items-center gap-2 max-sm:grid-cols-2">
               <input
@@ -364,10 +364,10 @@ export function LeadTable({ title, hint, empty, rows, updates, onUpdate, onRemov
     <section className="mt-9 min-w-0">
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-3">
         <div>
-          <h2 className="text-[15px] font-semibold">{title} ({rows.length})</h2>
-          <div className="text-xs text-muted">{hint}</div>
+          <h2 className="text-lead font-semibold">{title} ({rows.length})</h2>
+          <div className="text-caption text-muted">{hint}</div>
         </div>
-        <div className="text-xs text-muted">Bonus on these: {money(total)}</div>
+        <div className="text-caption text-muted">Bonus on these: {money(total)}</div>
       </div>
       <div className="rounded-card border border-line bg-surface">
         {sorted.length === 0 ? (

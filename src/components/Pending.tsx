@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase'
 export function Pending({ email }: { email: string }) {
   return (
     <div className="mx-auto mt-24 max-w-sm px-4">
-      <h1 className="text-[22px] font-semibold tracking-tight">Waiting for approval</h1>
+      <h1 className="text-title font-semibold tracking-tight">Waiting for approval</h1>
       <p className="mt-1 text-muted">
         You are signed in as {email}, but this email has not been approved yet. Ask the team to add it, then reload this page.
       </p>
