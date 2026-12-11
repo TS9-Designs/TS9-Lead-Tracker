@@ -1,0 +1,116 @@
+import { expect, test, type Page } from '@playwright/test'
+import { ME, fakeSupabase, type Db } from './fake-supabase'
+
+/**
+ * Changing leads: what someone does with them every day. Each test checks both what the screen shows
+ * and what reached the (pretend) database, so a change that only looks saved fails.
+ */
+
+let db: Db
+let teammate: Awaited<ReturnType<typeof fakeSupabase>>['teammate']
+
+test.beforeEach(async ({ page }) => {
+  ;({ db, teammate } = await fakeSupabase(page))
+})
+
+const lead = (id: string) => db.leads.find((l) => l.id === id)
+
+/** Open a lead's window from the Leads page by its name. */
+async function openLead(page: Page, name: string) {
+  await page.goto('/leads')
+  await page.getByRole('button', { name, exact: true }).click()
+  const dialog = page.getByRole('dialog', { name })
+  await expect(dialog).toBeVisible()
+  return dialog
+}
+
+test('changing a stage on the Leads page saves it, and booking a call dates it today', async ({ page }) => {
+  await page.goto('/leads')
+  await page.getByLabel('Stage for Avery Stone').selectOption('Call booked')
+
+  await expect.poll(() => lead('lead-1')?.stage).toBe('Call booked')
+  expect(lead('lead-1')?.call_date).toBe(new Date().toLocaleDateString('en-CA'))
+  expect(lead('lead-1')?.updated_by).toBe(ME)
+
+  // Still there after a reload: it came back from the database, not from the page's memory.
+  await page.reload()
+  await expect(page.getByLabel('Stage for Avery Stone')).toHaveValue('Call booked')
+})
+
+test('a new lead shows in the list and is saved with what was typed', async ({ page }) => {
+  await page.goto('/leads')
+  await page.getByRole('button', { name: 'Add lead' }).click()
+  await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Drew Park')
+  await page.getByRole('textbox', { name: 'Size', exact: true }).fill('6000 sq ft')
+  await page.getByRole('textbox', { name: 'Where', exact: true }).fill('Shelbyville')
+  await page.getByRole('button', { name: 'Add lead', exact: true }).click()
+
+  await expect(page.getByRole('button', { name: 'Drew Park', exact: true })).toBeVisible()
+  // The form goes away once the lead is in.
+  await expect(page.getByRole('textbox', { name: 'Name', exact: true })).toBeHidden()
+
+  const saved = db.leads.find((l) => l.name === 'Drew Park')
+  expect(saved).toMatchObject({ stage: 'New lead', size_text: '6000 sq ft', location: 'Shelbyville', band: 'big', updated_by: ME })
+})
+
+test('details typed in a lead window are saved when you move on', async ({ page }) => {
+  const dialog = await openLead(page, 'Avery Stone')
+
+  await dialog.getByLabel('Project type').fill('Garage conversion')
+  await dialog.getByLabel('Notes').fill('Wants to start in spring')
+  // Saving happens when the field loses focus.
+  await dialog.getByLabel('Location').focus()
+
+  await expect.poll(() => lead('lead-1')?.note).toBe('Wants to start in spring')
+  expect(lead('lead-1')?.type).toBe('Garage conversion')
+
+  await page.reload()
+  await expect(page.getByRole('dialog', { name: 'Avery Stone' }).getByLabel('Notes')).toHaveValue('Wants to start in spring')
+})
+
+test('a progress update shows in the lead window and is saved under your name', async ({ page }) => {
+  const dialog = await openLead(page, 'Avery Stone')
+
+  await dialog.getByLabel('New progress update').fill('Left a voicemail')
+  await dialog.getByRole('button', { name: 'Add update' }).click()
+
+  await expect(dialog.getByRole('listitem').filter({ hasText: 'Left a voicemail' })).toBeVisible()
+  await expect(dialog.getByLabel('New progress update')).toHaveValue('')
+  await expect(dialog.getByText('No updates yet.')).toBeHidden()
+  expect(db.lead_updates).toEqual([expect.objectContaining({ lead_id: 'lead-1', body: 'Left a voicemail', author: ME })])
+})
+
+test('a payment adds up the total paid and is saved', async ({ page }) => {
+  const dialog = await openLead(page, 'Avery Stone')
+
+  await dialog.getByRole('button', { name: 'Add a payment' }).click()
+  await dialog.getByLabel('Amount paid').fill('1500')
+  await dialog.getByLabel('Amount paid').blur()
+
+  await expect(dialog.getByText('Total paid: $1,500')).toBeVisible()
+  await expect.poll(() => lead('lead-1')?.payments).toEqual([{ date: new Date().toLocaleDateString('en-CA'), amount: 1500 }])
+})
+
+test('deleting a lead asks twice, then takes it off the list and out of the database', async ({ page }) => {
+  const dialog = await openLead(page, 'Avery Stone')
+
+  await dialog.getByRole('button', { name: 'Delete lead' }).click()
+  // One click only arms it.
+  expect(lead('lead-1')).toBeDefined()
+  await dialog.getByRole('button', { name: 'Click again to delete' }).click()
+
+  await expect(dialog).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Avery Stone', exact: true })).toBeHidden()
+  expect(lead('lead-1')).toBeUndefined()
+})
+
+test("a teammate's changes show without a reload", async ({ page }) => {
+  await page.goto('/leads')
+  await expect(page.getByRole('button', { name: 'Avery Stone', exact: true })).toBeVisible()
+
+  teammate('leads', 'UPDATE', { id: 'lead-1', name: 'Avery Stone-Lee' })
+  await expect(page.getByRole('button', { name: 'Avery Stone-Lee', exact: true })).toBeVisible()
+
+  teammate('leads', 'DELETE', { id: 'lead-3' })
+  await expect(page.getByRole('button', { name: 'Casey Moore', exact: true })).toBeHidden()
+})
