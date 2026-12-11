@@ -23,6 +23,14 @@ After `schema.sql`, also run the files in `supabase/migrations/` in order (they 
 
 Automatic lead and booking sync is described in `docs/AUTOMATION.md`.
 
+## Browser tests
+
+`npm run test:e2e` opens the app in a real browser (computer and phone sizes) and checks moving between pages, Back and refresh, opening and closing a lead, and the loading placeholders. It runs against a pretend Supabase (`e2e/fake-supabase.ts`) with made-up leads, so it needs no account or authenticator code and never touches real data. It can run while `npm run dev` is open.
+
+The first time, install the browser: `npx playwright install chromium`.
+
+Every pull request also gets a Netlify deploy preview, linked in a comment on the pull request. Previews use the real Supabase project, so changes made there change real leads.
+
 ## Deploy (Netlify or Vercel)
 
 Build command `npm run build`, output directory `dist`. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` as environment variables. Only the anon key goes there.
