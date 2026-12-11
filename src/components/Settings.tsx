@@ -32,7 +32,7 @@ function Choice<T extends string>({ label, value, options, onPick }: { label: st
             key={v}
             aria-pressed={v === value}
             onClick={() => v !== value && onPick(v)}
-            className="cursor-pointer rounded-control px-3 py-1 text-muted hover:text-fg aria-pressed:bg-line aria-pressed:font-semibold aria-pressed:text-fg"
+            className="cursor-pointer rounded-button px-3 py-1 text-muted hover:text-fg aria-pressed:bg-line aria-pressed:font-semibold aria-pressed:text-fg"
           >
             {text}
           </button>
