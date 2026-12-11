@@ -15,10 +15,10 @@ export const PAID_STAGES: Stage[] = ['Paid / started', 'City approval']
 export const STAGE_HINTS: Record<Stage, string> = {
   'New lead': 'Came in, nobody has been in touch yet.',
   Contacted: 'We have called, texted or emailed them.',
-  'Call booked': 'A call is on the calendar. Set the call date under Details.',
+  'Call booked': 'A call is on the calendar. Open the lead to set the call date.',
   'Proposal sent': 'They have a price or proposal and we are waiting to hear back.',
-  'Paid / started': 'They have paid and the work has started. Log each payment under Details.',
-  'City approval': 'Plans are with the city. We stay on with the client until the city approves them. Log submittals, comments and the approval under Progress.',
+  'Paid / started': 'They have paid and the work has started. Open the lead to log each payment.',
+  'City approval': 'Plans are with the city. We stay on with the client until the city approves them. Log submittals, comments and the approval in its Progress box.',
   Lost: 'Not going ahead, or no longer replying.',
 }
 

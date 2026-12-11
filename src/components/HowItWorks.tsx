@@ -8,12 +8,12 @@ export function HowItWorks() {
         <div>
           <h3 className="font-semibold">What you do here</h3>
           <ul className="mt-1 list-disc space-y-1 pl-4 text-muted">
-            <li>Each row is one lead. The ones waiting on you are listed first, with the reason in red. Change its stage as it moves along, and set the call date under Details once a call is booked.</li>
-            <li>Under Details, the Progress box is the running log for that lead. Add a line each time something happens. The newest line shows under the lead's name.</li>
-            <li>When a client pays, open Details on their row, click Add a payment, and enter the date and amount. The bonus works itself out.</li>
-            <li>To ask Martin or Nadif something about a lead, open Details and use Send request. It shows at the top of their screen until they mark it done. All open requests are listed under the leads.</li>
-            <li>Click any date, size, place or rate to edit it. It saves when you click away.</li>
-            <li>Both of you see changes straight away. Under Details, a row shows who last changed it.</li>
+            <li>Each row is one lead. The ones waiting on you are listed first, with the reason in red. Change its stage as it moves along.</li>
+            <li>Click a lead's name to open it. You can edit its details there, including the call date once a call is booked.</li>
+            <li>The Progress box inside a lead is its running log. Add a line each time something happens: a call, a message, a price sent, a reply.</li>
+            <li>When a client pays, open their lead, click Add a payment, and enter the date and amount. The bonus works itself out.</li>
+            <li>To ask Martin or Nadif something about a lead, open it and use Send request. It stays at the top of their list until they mark it done. All open requests are listed under the leads.</li>
+            <li>Both of you see changes straight away. Open a lead to see who last changed it.</li>
           </ul>
         </div>
         <div>
@@ -29,7 +29,7 @@ export function HowItWorks() {
           <h3 className="font-semibold">Our promise: we stay on until the city approves the plans</h3>
           <ul className="mt-1 list-disc space-y-1 pl-4 text-muted">
             <li>A client who has paid is not finished when the drawings go out. We tell them we stay on board until the city approves the plans. Once the plans go to the city, move the lead to "City approval" and keep it there until the city signs off.</li>
-            <li>Log each step in the Progress box under Details: plans submitted to the city, the date, any review comments, our revisions and resubmittal, and the final approval.</li>
+            <li>Log each step in the lead's Progress box: plans submitted to the city, the date, any review comments, our revisions and resubmittal, and the final approval.</li>
             <li>If the city sends comments, answer them promptly and tell the client what changed. Use Send request to flag anything that needs Martin or Nadif.</li>
             <li>When the city approves, add a Progress line saying so, with the date.</li>
           </ul>
