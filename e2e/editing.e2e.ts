@@ -6,11 +6,12 @@ import { ME, fakeSupabase, type Db } from './fake-supabase'
  * and what reached the (pretend) database, so a change that only looks saved fails.
  */
 
+let fake: Awaited<ReturnType<typeof fakeSupabase>>
 let db: Db
-let teammate: Awaited<ReturnType<typeof fakeSupabase>>['teammate']
 
 test.beforeEach(async ({ page }) => {
-  ;({ db, teammate } = await fakeSupabase(page))
+  fake = await fakeSupabase(page)
+  db = fake.db
 })
 
 const lead = (id: string) => db.leads.find((l) => l.id === id)
@@ -108,9 +109,60 @@ test("a teammate's changes show without a reload", async ({ page }) => {
   await page.goto('/leads')
   await expect(page.getByRole('button', { name: 'Avery Stone', exact: true })).toBeVisible()
 
-  teammate('leads', 'UPDATE', { id: 'lead-1', name: 'Avery Stone-Lee' })
+  fake.teammate('leads', 'UPDATE', { id: 'lead-1', name: 'Avery Stone-Lee' })
   await expect(page.getByRole('button', { name: 'Avery Stone-Lee', exact: true })).toBeVisible()
 
-  teammate('leads', 'DELETE', { id: 'lead-3' })
+  fake.teammate('leads', 'DELETE', { id: 'lead-3' })
   await expect(page.getByRole('button', { name: 'Casey Moore', exact: true })).toBeHidden()
+})
+
+test('a new lead shows even when the live updates have dropped', async ({ page }) => {
+  fake.pauseLive()
+  await page.goto('/leads')
+  await page.getByRole('button', { name: 'Add lead' }).click()
+  await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Drew Park')
+  await page.getByRole('button', { name: 'Add lead', exact: true }).click()
+
+  await expect(page.getByRole('button', { name: 'Drew Park', exact: true })).toBeVisible()
+})
+
+test('a deleted lead goes even when the live updates have dropped', async ({ page }) => {
+  fake.pauseLive()
+  const dialog = await openLead(page, 'Avery Stone')
+  await dialog.getByRole('button', { name: 'Delete lead' }).click()
+  await dialog.getByRole('button', { name: 'Click again to delete' }).click()
+
+  await expect(page.getByRole('button', { name: 'Avery Stone', exact: true })).toBeHidden()
+})
+
+test('a stage change that does not save goes back, and says so', async ({ page }) => {
+  await page.goto('/leads')
+  fake.refuseSaves()
+  await page.getByLabel('Stage for Avery Stone').selectOption('Call booked')
+
+  await expect(page.getByRole('alert')).toContainText('Could not save')
+  await expect(page.getByLabel('Stage for Avery Stone')).toHaveValue('New lead')
+  expect(lead('lead-1')?.stage).toBe('New lead')
+})
+
+test('a note that does not save goes back to what was saved', async ({ page }) => {
+  const dialog = await openLead(page, 'Avery Stone')
+  fake.refuseSaves()
+  await dialog.getByLabel('Notes').fill('Wants to start in spring')
+  await dialog.getByLabel('Location').focus()
+
+  await expect(page.getByRole('alert')).toContainText('Could not save')
+  await expect(dialog.getByLabel('Notes')).toHaveValue('')
+})
+
+test('a lead that does not save keeps what was typed in the form', async ({ page }) => {
+  await page.goto('/leads')
+  fake.refuseSaves()
+  await page.getByRole('button', { name: 'Add lead' }).click()
+  await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Drew Park')
+  await page.getByRole('button', { name: 'Add lead', exact: true }).click()
+
+  await expect(page.getByRole('alert')).toContainText('Could not add')
+  await expect(page.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue('Drew Park')
+  expect(db.leads.some((l) => l.name === 'Drew Park')).toBe(false)
 })

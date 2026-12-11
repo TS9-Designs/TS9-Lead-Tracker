@@ -69,19 +69,30 @@ export function useLeads(session: Session | null) {
 
   const update = useCallback(
     async (id: string, patch: Partial<Lead>) => {
-      setLeads((cur) => cur.map((l) => (l.id === id ? { ...l, ...patch } : l)))
+      let before: Partial<Lead> = {}
+      setLeads((cur) =>
+        cur.map((l) => {
+          if (l.id !== id) return l
+          before = Object.fromEntries(Object.keys(patch).map((k) => [k, l[k as keyof Lead]]))
+          return { ...l, ...patch }
+        }),
+      )
       const { error } = await supabase
         .from('leads')
         .update({ ...toRow(patch), updated_by: email, updated_at: new Date().toISOString() })
         .eq('id', id)
-      if (error) setError(`Could not save: ${error.message}`)
+      if (error) {
+        // Put back what was there, so the screen never shows a change that was not saved.
+        setLeads((cur) => cur.map((l) => (l.id === id ? { ...l, ...before } : l)))
+        setError(`Could not save: ${error.message}`)
+      }
     },
     [email],
   )
 
   const add = useCallback(
     async (data: Pick<Lead, 'name' | 'leadDate' | 'source' | 'sizeText' | 'location'> & { band?: Lead['band']; email?: string; phone?: string }) => {
-      const { error } = await supabase.from('leads').insert({
+      const { data: row, error } = await supabase.from('leads').insert({
         ...toRow({
           ...data,
           band: data.band ?? bandOf(data.sizeText),
@@ -94,8 +105,15 @@ export function useLeads(session: Session | null) {
           phone: data.phone ?? '',
         }),
         updated_by: email,
-      })
-      if (error) setError(`Could not add: ${error.message}`)
+      }).select().single()
+      if (error) {
+        setError(`Could not add: ${error.message}`)
+        return false
+      }
+      // Show it now rather than waiting for the live update, which may never come on a bad connection.
+      const next = fromRow(row as LeadRow)
+      setLeads((cur) => (cur.some((l) => l.id === next.id) ? cur : [...cur, next]))
+      return true
     },
     [email],
   )
@@ -103,15 +121,26 @@ export function useLeads(session: Session | null) {
   /** Save card order only. This is not activity on the lead, so it leaves "last updated" alone. */
   const reorder = useCallback(async (patches: { id: string; position: number }[]) => {
     const by = new Map(patches.map((x) => [x.id, x.position]))
-    setLeads((cur) => cur.map((l) => (by.has(l.id) ? { ...l, position: by.get(l.id)! } : l)))
+    const before = new Map<string, number | null>()
+    setLeads((cur) =>
+      cur.map((l) => {
+        if (!by.has(l.id)) return l
+        before.set(l.id, l.position)
+        return { ...l, position: by.get(l.id)! }
+      }),
+    )
     const results = await Promise.all(patches.map((x) => supabase.from('leads').update({ position: x.position }).eq('id', x.id)))
     const failed = results.find((r) => r.error)
-    if (failed?.error) setError(`Could not save the order: ${failed.error.message}`)
+    if (failed?.error) {
+      setLeads((cur) => cur.map((l) => (before.has(l.id) ? { ...l, position: before.get(l.id)! } : l)))
+      setError(`Could not save the order: ${failed.error.message}`)
+    }
   }, [])
 
   const remove = useCallback(async (id: string) => {
     const { error } = await supabase.from('leads').delete().eq('id', id)
     if (error) setError(`Could not delete: ${error.message}`)
+    else setLeads((cur) => cur.filter((l) => l.id !== id))
   }, [])
 
   const addUpdate = useCallback(
@@ -133,9 +162,16 @@ export function useLeads(session: Session | null) {
   )
 
   const removeUpdate = useCallback(async (id: string) => {
-    setUpdates((cur) => cur.filter((u) => u.id !== id))
+    let removed: ProgressEntry | undefined
+    setUpdates((cur) => {
+      removed = cur.find((u) => u.id === id) ?? removed
+      return cur.filter((u) => u.id !== id)
+    })
     const { error } = await supabase.from('lead_updates').delete().eq('id', id)
-    if (error) setError(`Could not remove the update: ${error.message}`)
+    if (error) {
+      setUpdates((cur) => (removed && !cur.some((u) => u.id === id) ? [...cur, removed] : cur))
+      setError(`Could not remove the update: ${error.message}`)
+    }
   }, [])
 
   const ask = useCallback(
@@ -166,9 +202,19 @@ export function useLeads(session: Session | null) {
   const resolve = useCallback(
     async (id: string, done: boolean) => {
       const doneAt = done ? new Date().toISOString() : null
-      setRequests((cur) => cur.map((r) => (r.id === id ? { ...r, doneAt, doneBy: done ? email : null } : r)))
+      let before: LeadRequest | undefined
+      setRequests((cur) =>
+        cur.map((r) => {
+          if (r.id !== id) return r
+          before = r
+          return { ...r, doneAt, doneBy: done ? email : null }
+        }),
+      )
       const { error } = await supabase.from('lead_requests').update({ done_at: doneAt, done_by: done ? email : null }).eq('id', id)
-      if (error) setError(`Could not update the request: ${error.message}`)
+      if (error) {
+        setRequests((cur) => cur.map((r) => (r.id === id && before ? before : r)))
+        setError(`Could not update the request: ${error.message}`)
+      }
     },
     [email],
   )
