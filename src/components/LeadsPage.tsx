@@ -2,11 +2,9 @@ import { useState, type ComponentProps } from 'react'
 import { monthLabel, shiftMonth, summarize, type Lead, type ProgressEntry } from '../lib/leads'
 import { AddLead } from './AddLead'
 import { HowItWorks } from './HowItWorks'
-import { LeadDialog } from './LeadDialog'
 import { LeadList } from './LeadList'
 import { OpenRequests } from './OpenRequests'
 
-type DialogProps = ComponentProps<typeof LeadDialog>
 
 interface Props {
   month: string
@@ -14,23 +12,18 @@ interface Props {
   leads: Lead[] // every lead, any month
   updates: ProgressEntry[]
   me: string | null
-  openId: string | null
-  onOpen: (id: string | null) => void
+  onOpen: (id: string) => void
   adding: boolean
   onAdd: ComponentProps<typeof AddLead>['onAdd']
-  onUpdate: DialogProps['onUpdate']
-  onRemove: DialogProps['onRemove']
-  onAddUpdate: DialogProps['onAddUpdate']
-  onRemoveUpdate: DialogProps['onRemoveUpdate']
+  onUpdate: ComponentProps<typeof LeadList>['onUpdate']
 }
 
 const arrow = 'size-8 cursor-pointer rounded-[10px] text-muted hover:bg-soft hover:text-fg'
 
 /** Search, the month's leads as a list, and open requests. */
-export function LeadsPage({ month, onMonth, leads, updates, me, openId, onOpen, adding, onAdd, ...handlers }: Props) {
+export function LeadsPage({ month, onMonth, leads, updates, me, onOpen, adding, onAdd, onUpdate }: Props) {
   const [query, setQuery] = useState('')
   const [showAdd, setShowAdd] = useState(adding)
-  const open = leads.find((l) => l.id === openId) ?? null
 
   return (
     <>
@@ -58,11 +51,9 @@ export function LeadsPage({ month, onMonth, leads, updates, me, openId, onOpen, 
 
       {showAdd && <AddLead startOpen month={month} onAdd={async (d) => { await onAdd(d); setShowAdd(false) }} />}
 
-      <LeadList leads={leads} monthLeads={summarize(leads, month).leads} updates={updates} query={query} me={me} onUpdate={handlers.onUpdate} onOpen={onOpen} />
+      <LeadList leads={leads} monthLeads={summarize(leads, month).leads} updates={updates} query={query} me={me} onUpdate={onUpdate} onOpen={onOpen} />
       <OpenRequests leads={leads} onOpen={onOpen} />
       <HowItWorks />
-
-      {open && <LeadDialog lead={open} entries={updates.filter((u) => u.leadId === open.id)} onClose={() => onOpen(null)} {...handlers} />}
     </>
   )
 }
