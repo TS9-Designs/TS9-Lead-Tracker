@@ -29,11 +29,11 @@ export function usePresence(session: Session | null): Seen[] {
     async function load() {
       const { data, error } = await supabase.from('presence').select('email,last_seen')
       if (!active || error || !data) return
-      setOthers(
-        data
-          .filter((r) => r.email !== email)
-          .map((r) => ({ email: r.email as string, lastSeen: r.last_seen as string })),
-      )
+      const next = data
+        .filter((r) => r.email !== email)
+        .map((r) => ({ email: r.email as string, lastSeen: r.last_seen as string }))
+      // Keep the same list when nothing changed, so the tracker does not redraw every minute.
+      setOthers((cur) => (sameSeen(cur, next) ? cur : next))
     }
     const onVisible = () => {
       if (document.visibilityState === 'visible') void beat().then(load)
@@ -53,3 +53,6 @@ export function usePresence(session: Session | null): Seen[] {
 
   return others
 }
+
+const sameSeen = (a: Seen[], b: Seen[]) =>
+  a.length === b.length && a.every((s, i) => s.email === b[i].email && s.lastSeen === b[i].lastSeen)
