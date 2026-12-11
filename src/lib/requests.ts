@@ -51,7 +51,7 @@ export function attentionFor(person: string, leads: Lead[], updates: ProgressEnt
   for (const l of leads) {
     const mine = l.owner ? l.owner === person : person === MARTIN
     if (!mine) continue
-    const f = followUpOf(l, updates.filter((u) => u.leadId === l.id))
+    const f = followUpOf(l, updates.filter((u) => u.leadId === l.id), new Date(now).toLocaleDateString('en-CA'))
     if (f) items.push({ leadId: l.id, name: l.name, text: f.reason, kind: 'follow-up', days: f.days })
   }
   const rank = { request: 0, payment: 1, 'follow-up': 2 }

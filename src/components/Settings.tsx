@@ -62,7 +62,6 @@ export function Settings({ prefs, onChange, theme, onToggleTheme, email, onSignO
       <Group title="Appearance">
         <Choice label="Theme" value={theme} options={[['light', 'Light'], ['dark', 'Dark']]} onPick={onToggleTheme} />
         <Choice label="Open the tracker on" value={prefs.startView} options={[['home', 'Dashboard'], ['month', 'Leads']]} onPick={(startView) => onChange({ startView })} />
-        <Check label="Compact cards on the board" checked={prefs.compactCards} onChange={(compactCards) => onChange({ compactCards })} />
       </Group>
 
       <Group title="Show on dashboard">

@@ -100,6 +100,9 @@ export function parseSize(text: string): number | null {
   return v
 }
 
+/** The size as shown on screen. Form answers often include the unit already, so it is not added twice. */
+export const sizeLabel = (text: string) => (!text ? '' : /sq|ft|feet|m2|met/i.test(text) ? text : `${text} sq ft`)
+
 export const bandOf = (text: string): Band => {
   const v = parseSize(text)
   return v !== null && v > BIG_OVER_SQFT ? 'big' : 'small'
@@ -123,6 +126,10 @@ export const shiftMonth = (m: string, k: number) => {
   const d = new Date(y, mo - 1 + k, 1)
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`
 }
+
+/** Moving a lead to "Call booked" fills in today as the call date if there is none yet. */
+export const stagePatch = (l: Lead, stage: Stage): Partial<Lead> =>
+  stage === 'Call booked' && !l.callDate ? { stage, callDate: todayStr() } : { stage }
 
 export const monthLabel = (m: string) => {
   const [y, mo] = m.split('-').map(Number)

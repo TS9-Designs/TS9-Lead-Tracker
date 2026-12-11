@@ -13,6 +13,7 @@ import { useAvatars } from './hooks/useAvatars'
 import { Overview } from './components/Overview'
 import { LeadsPage } from './components/LeadsPage'
 import { Sidebar, type View } from './components/Sidebar'
+import { SidebarSummary } from './components/SidebarSummary'
 import { useLeads } from './hooks/useLeads'
 import { useAal } from './hooks/useAal'
 import { usePresence } from './hooks/usePresence'
@@ -27,7 +28,7 @@ export default function App() {
   const [session, setSession] = useState<Session | null>(null)
   const [authReady, setAuthReady] = useState(false)
   const [recovering, setRecovering] = useState(false)
-  const { prefs, change: changePrefs, refresh: refreshPrefs } = usePrefs()
+  const { prefs, change: changePrefs } = usePrefs()
   const [view, setView] = useState<View>(prefs.startView)
   const [adding, setAdding] = useState(false)
   const [picked, setPicked] = useState<string | null>(null)
@@ -70,7 +71,7 @@ export default function App() {
   const { aal, refresh: refreshAal } = useAal(session)
   // Leads only load once the person is approved and has entered their authenticator code.
   const ready = approved === true && aal?.current === 'aal2'
-  const { leads, updates, requests, ask, resolve, loaded, error, clearError, update, add, reorder, remove, addUpdate, removeUpdate } = useLeads(ready ? session : null)
+  const { leads, updates, requests, ask, resolve, loaded, error, clearError, update, add, remove, addUpdate, removeUpdate } = useLeads(ready ? session : null)
   const others = usePresence(ready ? session : null)
   const { theme, toggle: toggleTheme } = useTheme()
   const team = useMemo(() => [...new Set([session?.user.email, ...others.map((o) => o.email)].filter((e): e is string => !!e))], [session, others])
@@ -99,7 +100,6 @@ export default function App() {
 
   const go = (v: View) => {
     setAdding(false)
-    if (v === 'settings') refreshPrefs() // the board has its own compact switch
     setView(v)
   }
 
@@ -116,11 +116,17 @@ export default function App() {
     <TeamContext.Provider value={team}>
     <RequestsContext.Provider value={requestsApi}>
     <div className="flex min-h-screen flex-col md:flex-row">
-      <Sidebar view={view} onView={go} account={account} />
+      <Sidebar
+        view={view}
+        onView={go}
+        account={account}
+        summary={loaded && (
+          <SidebarSummary leads={leads} me={session.user.email ?? null} onOpen={(l) => { setPicked(ym(l.leadDate)); setOpenId(l.id); go('month') }} />
+        )}
+      />
 
-      <main className="min-w-0 flex-1 px-4 pb-28 pt-4 md:px-6 md:pb-14">
+      <main className="min-w-0 flex-1 px-4 pb-28 pt-4 md:px-8 md:pb-14 md:pt-7">
         <div className="mx-auto max-w-[1120px]">
-          <div className="mb-4 hidden md:block">{account}</div>
           {error && (
             <p role="alert" className="mb-4 flex items-center justify-between rounded-card border border-danger px-4 py-2 text-danger">
               {error}
@@ -158,13 +164,11 @@ export default function App() {
               onMonth={setPicked}
               adding={adding}
               onAdd={add}
-              requests={requests}
               leads={leads}
               updates={updates}
               me={session.user.email ?? null}
               openId={openId}
               onOpen={setOpenId}
-              onReorder={reorder}
               onUpdate={update}
               onRemove={remove}
               onAddUpdate={addUpdate}
