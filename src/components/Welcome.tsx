@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useSyncExternalStore, type ReactNode } from 'react'
 import { greeting } from '../lib/greeting'
 import { summarize, todayStr, todayYM, type Lead, type ProgressEntry } from '../lib/leads'
 import { MARTIN, PEOPLE, attentionFor, firstName } from '../lib/requests'
@@ -26,7 +26,13 @@ const MENU: { view: View; label: string }[] = [
   { view: 'settings', label: 'Settings' },
 ]
 
-const link = 'cursor-pointer text-[13px] text-white/75 no-underline hover:text-white'
+const link = 'cursor-pointer text-[13px] no-underline'
+
+const onScroll = (changed: () => void) => {
+  window.addEventListener('scroll', changed, { passive: true })
+  return () => window.removeEventListener('scroll', changed)
+}
+const useScrolled = () => useSyncExternalStore(onScroll, () => window.scrollY > 40)
 
 const longDate = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })
 
@@ -43,6 +49,8 @@ function Fact({ label, value, note, onClick }: { label: string; value: ReactNode
 /** The top of the dashboard: a greeting over one of our projects, then who to start with. */
 export function Welcome({ email, photo, leads, updates, loaded, onView, onOpen, onSignOut }: Props) {
   const { requests } = useRequests()
+  const scrolled = useScrolled()
+  const tone = scrolled ? 'text-muted hover:text-fg aria-[current=page]:text-fg' : 'text-white/75 hover:text-white aria-[current=page]:text-white'
   const name = firstName(email)
   const today = todayStr()
 
@@ -64,26 +72,28 @@ export function Welcome({ email, photo, leads, updates, loaded, onView, onOpen, 
 
   return (
     <section aria-label="Welcome">
-      <div className="relative mx-4 h-[340px] overflow-hidden rounded-card bg-[#0f172a] md:mx-0 md:h-[72svh] md:min-h-[460px] md:rounded-none">
-        <img src="/login.webp" alt="" className="absolute inset-0 size-full object-cover object-[45%_50%]" />
-        <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(8,12,24,0.72)_0%,rgba(8,12,24,0.12)_30%,rgba(8,12,24,0.3)_55%,rgba(8,12,24,0.85)_100%)]" />
-
-        <div className="absolute inset-x-12 top-7 hidden flex-wrap items-center justify-between gap-4 text-white md:flex">
-          <div className="flex flex-wrap items-center gap-x-7 gap-y-2">
-            <span className="mr-3 text-[19px] font-semibold">ts9designs</span>
-            <nav aria-label="Sections" className="flex gap-7">
-              {MENU.map((m) => (
-                <button key={m.view} aria-current={m.view === 'home' ? 'page' : undefined} onClick={() => onView(m.view)} className={`${link} aria-[current=page]:font-semibold aria-[current=page]:text-white`}>
-                  {m.label}
-                </button>
-              ))}
-            </nav>
-            <nav aria-label="Marketing" className="hidden gap-7 border-l border-white/30 pl-7 lg:flex">
-              {MARKETING.map((m) => (
-                <a key={m.label} href={m.href} target="_blank" rel="noreferrer" className={link}>{m.label}</a>
-              ))}
-            </nav>
-          </div>
+      {/* Stays at the top. Over the photo it has the name and who is signed in; once you scroll, just the menu. */}
+      <header
+        className={`fixed inset-x-0 top-0 z-30 hidden flex-wrap items-center gap-4 px-12 transition-colors md:flex ${
+          scrolled ? 'justify-center border-b border-line bg-bg py-4' : 'justify-between py-7 text-white'
+        }`}
+      >
+        <div className="flex flex-wrap items-center gap-x-7 gap-y-2">
+          {!scrolled && <span className="mr-3 text-[19px] font-semibold">ts9designs</span>}
+          <nav aria-label="Sections" className="flex gap-7">
+            {MENU.map((m) => (
+              <button key={m.view} aria-current={m.view === 'home' ? 'page' : undefined} onClick={() => onView(m.view)} className={`${link} ${tone} aria-[current=page]:font-semibold`}>
+                {m.label}
+              </button>
+            ))}
+          </nav>
+          <nav aria-label="Marketing" className={`hidden gap-7 border-l pl-7 lg:flex ${scrolled ? 'border-line' : 'border-white/30'}`}>
+            {MARKETING.map((m) => (
+              <a key={m.label} href={m.href} target="_blank" rel="noreferrer" className={`${link} ${tone}`}>{m.label}</a>
+            ))}
+          </nav>
+        </div>
+        {!scrolled && (
           <div className="flex items-center gap-2">
             <button onClick={() => onView('profile')} aria-label="Your profile" title={email} className="flex cursor-pointer items-center gap-3 text-right">
               <span>
@@ -96,7 +106,12 @@ export function Welcome({ email, photo, leads, updates, loaded, onView, onOpen, 
               <Icon name="signOut" />
             </button>
           </div>
-        </div>
+        )}
+      </header>
+
+      <div className="relative mx-4 h-[340px] overflow-hidden rounded-card bg-[#0f172a] md:mx-0 md:h-[72svh] md:min-h-[460px] md:rounded-none">
+        <img src="/login.webp" alt="" className="absolute inset-0 size-full object-cover object-[45%_50%]" />
+        <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(8,12,24,0.72)_0%,rgba(8,12,24,0.12)_30%,rgba(8,12,24,0.3)_55%,rgba(8,12,24,0.85)_100%)]" />
 
         <div className="absolute inset-x-5 bottom-6 text-white md:inset-x-12 md:bottom-12">
           <h1 className="m-0 text-[34px] font-semibold leading-[1.15] tracking-tight md:text-[clamp(40px,5vw,72px)]">
