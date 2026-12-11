@@ -49,7 +49,7 @@ export function LeadDialog({ lead, entries, onClose, onRemove, ...handlers }: Pr
           <h2 id={title} className="m-0 min-w-0 text-body font-semibold">
             <span className="truncate">{lead.name}</span> <span className="font-normal text-muted">· {lead.stage}</span>
           </h2>
-          <button className="cursor-pointer rounded-control px-2 py-0.5 text-muted hover:text-fg" onClick={onClose}>Close</button>
+          <button className="cursor-pointer rounded-button px-2 py-0.5 text-muted hover:text-fg" onClick={onClose}>Close</button>
         </div>
         <Details l={lead} entries={entries} onRemove={(id) => { onRemove(id); onClose() }} {...handlers} />
       </div>

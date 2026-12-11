@@ -75,7 +75,8 @@
   --text-hero: clamp(2rem, 5vw, 3.25rem);
   --text-hero--line-height: 1.1;
 
-  /* Two roundings, plus rounded-full for pills, dots and photos. Set --radius-control to 999px for pill buttons. */
+  /* Buttons are pills. Fields, menu items and tags use the control rounding; panels the card one. Round dots and photos use rounded-full. */
+  --radius-button: 999px;
   --radius-control: 8px;
   --radius-card: 12px;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -102,9 +103,9 @@ body {
 }
 
 @layer components {
-  /* Controls: buttons and fields share one height (34px), one rounding and one text size. */
+  /* Controls: buttons and fields share one height (34px) and one text size. */
   .btn {
-    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-control border border-line-strong bg-transparent px-3.5 py-1.5 text-body font-medium text-fg no-underline hover:border-accent hover:text-accent active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-button border border-line-strong bg-transparent px-3.5 py-1.5 text-body font-medium text-fg no-underline hover:border-accent hover:text-accent active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
   }
   /* Colour only: size comes from .btn, or .btn-lg for the one main action on a screen of its own. */
   .btn-primary {

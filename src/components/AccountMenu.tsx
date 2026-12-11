@@ -17,7 +17,7 @@ export function AccountMenu({ email, photo, onProfile, onSignOut }: Props) {
         <Avatar email={email} url={photo} className="size-8 text-caption" />
         <span className="hidden md:inline max-w-[160px] truncate text-small font-medium">{firstName(email)}</span>
       </button>
-      <button aria-label="Sign out" title="Sign out" className="hidden md:block cursor-pointer rounded-control p-1.5 text-muted hover:bg-soft hover:text-fg" onClick={onSignOut}>
+      <button aria-label="Sign out" title="Sign out" className="hidden md:block cursor-pointer rounded-button p-1.5 text-muted hover:bg-soft hover:text-fg" onClick={onSignOut}>
         <Icon name="signOut" />
       </button>
     </div>

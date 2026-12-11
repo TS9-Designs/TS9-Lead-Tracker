@@ -197,7 +197,7 @@ export function LeadRow({ l, entries, open, toggle, showReason, onUpdate, onRemo
         <div className="flex items-center justify-end gap-3 text-small text-muted">
           {l.capturedAt && <span className="tabular-nums" title="When this lead was captured">Came in {capturedLabel(l.capturedAt)}</span>}
           {paid > 0 && <span className="tabular-nums">{money(paid)} paid · bonus {money(bonusOf(l))}</span>}
-          <button className="cursor-pointer rounded-control px-2 py-0.5 hover:text-fg" aria-expanded={open} onClick={toggle}>
+          <button className="cursor-pointer rounded-button px-2 py-0.5 hover:text-fg" aria-expanded={open} onClick={toggle}>
             {open ? 'Close' : 'Details'}
           </button>
         </div>
