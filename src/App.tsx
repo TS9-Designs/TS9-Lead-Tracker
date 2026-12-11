@@ -145,7 +145,7 @@ export default function App() {
       />
 
       <main className="min-w-0 flex-1 px-4 pb-28 pt-4 md:px-8 md:pb-14 md:pt-7">
-        <div className="mx-auto max-w-[1120px]">
+        <div className="mx-auto max-w-[1120px] [view-transition-name:page]">
           {error && (
             <p role="alert" className="mb-4 flex items-center justify-between rounded-card border border-danger px-4 py-2 text-danger">
               {error}
