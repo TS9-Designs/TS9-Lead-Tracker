@@ -1,0 +1,106 @@
+import { expect, test, type Page } from '@playwright/test'
+import { fakeSupabase, thisMonth } from './fake-supabase'
+
+const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1000) < 768
+
+/** The sidebar on a computer, the tab bar on a phone. Both are labelled "Sections"; only one shows. */
+const menu = (page: Page) => page.getByRole('navigation', { name: 'Sections' }).filter({ visible: true })
+
+test.beforeEach(async ({ page }) => {
+  await fakeSupabase(page)
+})
+
+test('the dashboard opens with the greeting and this month at a glance', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('tester')
+  await expect(page.getByText('Start with')).toBeVisible()
+  await expect(menu(page).getByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page')
+})
+
+test('every page has its own address, and Back and refresh keep your place', async ({ page }) => {
+  await page.goto('/')
+  await menu(page).getByRole('link', { name: 'Leads' }).click()
+  await expect(page).toHaveURL('/leads')
+  await expect(page.getByRole('heading', { name: 'Leads', level: 1 })).toBeVisible()
+
+  await menu(page).getByRole('link', { name: 'Months' }).click()
+  await expect(page).toHaveURL('/months')
+  await expect(page.getByRole('heading', { name: 'Months', level: 1 })).toBeVisible()
+
+  await page.goBack()
+  await expect(page).toHaveURL('/leads')
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Leads', level: 1 })).toBeVisible()
+})
+
+test('a month in the address opens that month', async ({ page }) => {
+  await page.goto('/leads/2026-03')
+  await expect(page.getByText('March 2026')).toBeVisible()
+  await page.getByRole('button', { name: 'Next month' }).click()
+  await expect(page).toHaveURL('/leads/2026-04')
+  await expect(page.getByText('April 2026')).toBeVisible()
+})
+
+test('picking a month on Months opens its leads', async ({ page }) => {
+  await page.goto('/months')
+  const now = new Date()
+  const name = now.toLocaleString('en-US', { month: 'long' })
+  await page.getByRole('button', { name: new RegExp(`^${name}`) }).click()
+  await expect(page).toHaveURL(`/leads/${thisMonth()}`)
+})
+
+test('a lead opens over the page and closes back to it', async ({ page }) => {
+  await page.goto(`/leads/${thisMonth()}`)
+  const name = page.getByRole('button', { name: 'Avery Stone' }).first()
+  await name.click()
+
+  const dialog = page.getByRole('dialog', { name: /Avery Stone/ })
+  await expect(dialog).toBeVisible()
+  await expect(page).toHaveURL(new RegExp(`/leads/${thisMonth()}\\?lead=lead-1$`))
+  // It opens without ringing the Close button; Tab moves into it.
+  await expect(dialog.getByRole('button', { name: 'Close' })).not.toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(dialog.locator(':focus')).toHaveCount(1)
+
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await expect(page).toHaveURL(`/leads/${thisMonth()}`)
+  // The keyboard goes back to the name that opened it.
+  await expect(name).toBeFocused()
+})
+
+test('a lead can be linked to, and closing it stays on the page', async ({ page }) => {
+  await page.goto('/?lead=lead-2')
+  const dialog = page.getByRole('dialog', { name: /Blake Rivers/ })
+  await expect(dialog).toBeVisible()
+  await dialog.getByRole('button', { name: 'Close' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(page).toHaveURL('/')
+})
+
+test('opening a lead from the dashboard stays on the dashboard, and Back closes it', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: /Next call/ }).click()
+  await expect(page.getByRole('dialog', { name: /Blake Rivers/ })).toBeVisible()
+  await expect(page).toHaveURL('/?lead=lead-2')
+  await page.goBack()
+  await expect(page.getByRole('dialog')).toBeHidden()
+  await expect(page).toHaveURL('/')
+})
+
+test('Add lead on the dashboard opens Leads with the form showing', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Add lead' }).click()
+  await expect(page).toHaveURL(`/leads/${thisMonth()}`)
+  await expect(page.getByRole('button', { name: 'Close', exact: true })).toHaveAttribute('aria-expanded', 'true')
+})
+
+test('changing page starts at the top', async ({ page }) => {
+  test.skip(isPhone(page), 'The dashboard is short on a phone')
+  await page.goto('/')
+  await page.mouse.wheel(0, 2000)
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
+  await menu(page).getByRole('link', { name: 'Settings' }).click()
+  await expect(page).toHaveURL('/settings')
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
+})
