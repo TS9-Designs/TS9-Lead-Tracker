@@ -28,6 +28,9 @@ export function LeadDialog({ lead, entries, onClose, onRemove, ...handlers }: Pr
     // Put the keyboard back where it was, such as the name that was clicked, once the window closes.
     const returnTo = document.activeElement instanceof HTMLElement ? document.activeElement : null
     dialog.showModal()
+    // The browser would put the keyboard on the first button (Close) and ring it. Start on the window itself
+    // instead: nothing is highlighted, and Tab still moves into the details.
+    dialog.focus()
     return () => {
       dialog.close()
       returnTo?.focus({ preventScroll: true })
@@ -37,12 +40,13 @@ export function LeadDialog({ lead, entries, onClose, onRemove, ...handlers }: Pr
   return (
     <dialog
       ref={ref}
+      tabIndex={-1}
       aria-labelledby={title}
       // Escape: close through the address, like the Close button, so Back stays in step.
       onCancel={(e) => { e.preventDefault(); onClose() }}
       // A click on the dimmed space around the window (the dialog itself, not its contents) closes it.
       onClick={(e) => e.target === e.currentTarget && onClose()}
-      className="fixed inset-0 m-0 size-full max-h-none max-w-none overflow-y-auto border-0 bg-transparent p-4 text-fg backdrop:bg-black/40"
+      className="fixed inset-0 m-0 size-full max-h-none max-w-none overflow-y-auto border-0 bg-transparent p-4 text-fg outline-none backdrop:bg-black/40"
     >
       <div className="mx-auto my-8 w-full max-w-3xl overflow-hidden rounded-card border border-line bg-surface shadow-xl [view-transition-name:lead]">
         <div className="flex items-center justify-between gap-3 px-4 py-3">
