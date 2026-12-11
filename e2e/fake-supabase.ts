@@ -120,6 +120,7 @@ export async function fakeSupabase(page: Page, { holdLeads }: Options = {}) {
   await page.addInitScript((value) => localStorage.setItem('sb-test-auth-token', value), JSON.stringify(session))
 
   let next = 1
+  let refusing = false
   await page.route(`${SUPABASE}/**`, async (route) => {
     const request = route.request()
     const url = new URL(request.url())
@@ -146,6 +147,7 @@ export async function fakeSupabase(page: Page, { holdLeads }: Options = {}) {
       if (table === 'leads' && holdLeads) await holdLeads
       return json(picked)
     }
+    if (refusing) return json({ code: '42501', message: 'permission denied', details: null, hint: null }, 403)
     if (method === 'POST') {
       const body = request.postDataJSON() as Record<string, unknown> | Record<string, unknown>[]
       const added = (Array.isArray(body) ? body : [body]).map((r) => ({
@@ -177,6 +179,14 @@ export async function fakeSupabase(page: Page, { holdLeads }: Options = {}) {
 
   return {
     db,
+    /** Turn down every save from now on, as Supabase does when it is down or a rule says no. */
+    refuseSaves() {
+      refusing = true
+    },
+    /** Stop the live updates, as on a dropped connection. Saves still work. */
+    pauseLive() {
+      live.paused = true
+    },
     /** Make a change as if a teammate saved it from their own computer. */
     teammate(table: keyof Db, type: Change, row: Row) {
       if (type === 'UPDATE') Object.assign(db[table].find((r) => r.id === row.id) ?? {}, row)
@@ -195,6 +205,7 @@ function realtime() {
   let nextId = 1
 
   return {
+    paused: false,
     connect(socket: Socket) {
       // A reload opens a new connection; forget the old one's subscriptions.
       socket.onClose(() => {
@@ -215,6 +226,7 @@ function realtime() {
       })
     },
     announce(table: string, type: Change, row: Record<string, unknown>) {
+      if (this.paused) return
       const record = type === 'DELETE' ? {} : row
       const old_record = type === 'INSERT' ? {} : { id: row.id }
       // One message per channel on each connection, naming every subscription of that channel it is for.

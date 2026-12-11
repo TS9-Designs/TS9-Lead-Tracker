@@ -4,7 +4,8 @@ import { SOURCES, bandOf, todayStr, ym, type Band, type Source } from '../lib/le
 interface Props {
   month: string
   startOpen?: boolean
-  onAdd: (d: { name: string; leadDate: string; source: Source; sizeText: string; location: string; band: Band; email: string; phone: string }) => Promise<void>
+  /** Resolves false when the lead could not be saved; the form then keeps what was typed. */
+  onAdd: (d: { name: string; leadDate: string; source: Source; sizeText: string; location: string; band: Band; email: string; phone: string }) => Promise<boolean>
 }
 
 export function AddLead({ month, startOpen = false, onAdd }: Props) {
@@ -22,7 +23,7 @@ export function AddLead({ month, startOpen = false, onAdd }: Props) {
   async function submit(e: FormEvent) {
     e.preventDefault()
     if (!name.trim() || !date) return
-    await onAdd({
+    const saved = await onAdd({
       name: name.trim(),
       leadDate: date,
       source,
@@ -32,6 +33,7 @@ export function AddLead({ month, startOpen = false, onAdd }: Props) {
       email: email.trim(),
       phone: phone.trim(),
     })
+    if (!saved) return
     setName(''); setSize(''); setWhere(''); setEmail(''); setPhone(''); setBand('auto'); setDate(startDate()); setOpen(false)
   }
 

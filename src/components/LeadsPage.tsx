@@ -56,7 +56,7 @@ export function LeadsPage({ loaded, month, onMonth, leads, updates, me, onOpen, 
         </div>
       </PageHeader>
 
-      {showAdd && <AddLead startOpen month={month} onAdd={async (d) => { await onAdd(d); setShowAdd(false) }} />}
+      {showAdd && <AddLead startOpen month={month} onAdd={async (d) => { const saved = await onAdd(d); if (saved) setShowAdd(false); return saved }} />}
 
       {!loaded ? (
         <div aria-busy="true" aria-label="Loading leads">
