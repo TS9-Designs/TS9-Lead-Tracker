@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 import type { Section } from '../hooks/usePrefs'
-import { money, needsFollowUp, summarize, todayStr, todayYM, type Lead, type ProgressEntry } from '../lib/leads'
-import { capturedLabel, shortDate } from './LeadTable'
+import { money, needsFollowUp, summarize, type Lead, type ProgressEntry } from '../lib/leads'
+import { capturedLabel, longDate, shortDate } from '../lib/dates'
+import { useToday } from '../hooks/useToday'
 import { MailchimpPanel } from './MailchimpPanel'
 import { MetaAdsPanel } from './MetaAdsPanel'
 import { PhoneOverview } from './PhoneOverview'
@@ -58,8 +59,8 @@ function Row({ title, detail, onClick }: { title: string; detail: string; onClic
 /** The first screen: this month at a glance, how the marketing is doing, and what is new or coming up. */
 export function Overview({ loaded, hidden = [], leads, updates, onOpen, onAdd, onSeeLeads }: Props) {
   const phone = useIsPhone()
-  const today = todayStr()
-  const month = summarize(leads, todayYM())
+  const today = useToday()
+  const month = summarize(leads, today.slice(0, 7))
   const fromMeta = month.leads.filter((l) => l.source === 'Meta lead ad').length
   const waiting = needsFollowUp(leads, updates, today)
   const calls = leads
@@ -85,7 +86,7 @@ export function Overview({ loaded, hidden = [], leads, updates, onOpen, onAdd, o
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="m-0 text-heading font-semibold tracking-tight">The details</h2>
-          <p className="mt-1 text-caption text-muted">{new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</p>
+          <p className="mt-1 text-caption text-muted">{longDate(today)}</p>
         </div>
         <button className="btn btn-primary" onClick={onAdd}>Add lead</button>
       </header>

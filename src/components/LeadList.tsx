@@ -13,7 +13,7 @@ import { MARTIN, PEOPLE, attentionFor, openRequests, type AttentionItem } from '
 import { useRequests } from '../lib/requestsContext'
 import { searchLeads } from '../lib/search'
 import { dialable } from '../lib/team'
-import { capturedLabel, shortDate } from './LeadTable'
+import { capturedLabel, shortDate } from '../lib/dates'
 
 interface Props {
   leads: Lead[] // every lead, any month

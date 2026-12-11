@@ -25,7 +25,7 @@ Automatic lead and booking sync is described in `docs/AUTOMATION.md`.
 
 ## Browser tests
 
-`npm run test:e2e` opens the app in a real browser (computer and phone sizes) and checks moving between pages, Back and refresh, opening and closing a lead, the loading placeholders, and changing leads: adding, editing, progress updates, payments, deleting, and a teammate's changes showing live. It runs against a pretend Supabase (`e2e/fake-supabase.ts`) with made-up leads, so it needs no account or authenticator code and never touches real data. The pretend Supabase keeps what the app saves and announces each change over its live connection, as the real one does, so tests can check what reached the database. It can run while `npm run dev` is open.
+`npm run test:e2e` opens the app in a real browser (computer and phone sizes) and checks moving between pages, Back and refresh, opening and closing a lead, the loading placeholders, and changing leads: adding, editing, progress updates, payments, deleting, a teammate's changes showing live, and the date and this month's numbers turning over at midnight. It runs against a pretend Supabase (`e2e/fake-supabase.ts`) with made-up leads, so it needs no account or authenticator code and never touches real data. The pretend Supabase keeps what the app saves and announces each change over its live connection, as the real one does, so tests can check what reached the database. It can run while `npm run dev` is open.
 
 The first time, install the browser: `npx playwright install chromium`.
 

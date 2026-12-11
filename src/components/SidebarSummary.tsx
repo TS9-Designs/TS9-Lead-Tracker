@@ -1,6 +1,6 @@
 import { money, summarize, todayStr, todayYM, type Lead } from '../lib/leads'
 import { NADIF } from '../lib/requests'
-import { shortDate } from './LeadTable'
+import { shortDate } from '../lib/dates'
 
 interface Props {
   leads: Lead[]
