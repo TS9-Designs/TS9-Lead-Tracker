@@ -1,50 +1,80 @@
-import { money, monthLabel, monthsWithData, summarize, type Lead } from '../lib/leads'
+import { useState } from 'react'
+import { money, todayYM, type Lead } from '../lib/leads'
+import { summarizeYear, yearsWithData } from '../lib/years'
 
+const monthName = (m: string) => new Date(`${m}-01T12:00:00`).toLocaleString('en-US', { month: 'long' })
+
+const grid = 'grid grid-cols-[minmax(0,1fr)_56px_48px_84px] items-center gap-x-3 md:grid-cols-[130px_minmax(0,1fr)_70px_70px_100px_90px] md:gap-x-5'
+const num = 'text-right tabular-nums'
+
+/** A year in one sentence, then a line for each month. Pick a month to see its leads. */
 export function AllMonths({ leads, onPick }: { leads: Lead[]; onPick: (m: string) => void }) {
-  const months = monthsWithData(leads).reverse()
-  if (!months.length) return <p className="px-4 py-7 text-center text-muted">No leads yet. Switch to Month and add the first one.</p>
-  const rows = months.map((m) => ({ m, s: summarize(leads, m) }))
-  const sum = (f: (r: (typeof rows)[number]) => number) => rows.reduce((a, r) => a + f(r), 0)
-  const th = 'whitespace-nowrap px-3 py-2.5 text-right font-medium'
-  const td = 'px-3 py-2 text-right tabular-nums'
+  const years = yearsWithData(leads)
+  const [picked, setPicked] = useState<string | null>(null)
+  if (!years.length) return <p className="px-4 py-7 text-center text-muted">No leads yet. Add the first one on the Leads page.</p>
+
+  const now = todayYM()
+  const year = picked ?? (years.includes(now.slice(0, 4)) ? now.slice(0, 4) : years[years.length - 1])
+  const { rows, total, best } = summarizeYear(leads, year)
+  const top = Math.max(1, ...rows.map((r) => r.s.leads.length))
+  const strong = 'font-semibold'
+
   return (
-    <section className="mt-9">
-      <h2 className="text-[15px] font-semibold">Month by month</h2>
-      <div className="mb-2 text-xs text-muted">Leads, calls and clients count by the month the lead came in. Fees and bonus count by the month the payment was made.</div>
-      <div className="overflow-x-auto rounded-card border border-line bg-surface">
-        <table className="w-full min-w-[640px] border-collapse">
-          <thead>
-            <tr className="border-b border-line text-xs text-muted">
-              <th className="whitespace-nowrap px-3 py-2.5 text-left font-medium">Month</th>
-              {['Leads', 'Big', 'Call booked or later', 'Paid clients', 'Fees paid', 'Bonus'].map((h) => <th key={h} className={th}>{h}</th>)}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(({ m, s }) => (
-              <tr key={m} className="border-b border-line">
-                <td className="px-3 py-2 font-medium">
-                  <button className="cursor-pointer hover:text-accent" onClick={() => onPick(m)}>{monthLabel(m)}</button>
-                </td>
-                <td className={td}>{s.leads.length}</td>
-                <td className={td}>{s.big}</td>
-                <td className={td}>{s.calls}</td>
-                <td className={td}>{s.clients}</td>
-                <td className={td}>{money(s.fees)}</td>
-                <td className={td}>{money(s.bonus)}</td>
-              </tr>
+    <section>
+      <header className="flex items-center justify-between gap-4">
+        <h1 className="m-0 text-[13px] font-normal text-muted">All months</h1>
+        {years.length > 1 && (
+          <div className="flex gap-5 text-[13px]" role="group" aria-label="Year">
+            {years.map((y) => (
+              <button key={y} aria-pressed={y === year} onClick={() => setPicked(y)} className="cursor-pointer border-b-2 border-transparent pb-1 text-muted hover:text-fg aria-pressed:border-fg aria-pressed:font-semibold aria-pressed:text-fg">
+                {y}
+              </button>
             ))}
-            <tr>
-              <td className="px-3 py-2 font-medium">Total</td>
-              <td className={td}>{sum((r) => r.s.leads.length)}</td>
-              <td className={td}>{sum((r) => r.s.big)}</td>
-              <td className={td}>{sum((r) => r.s.calls)}</td>
-              <td className={td}>{sum((r) => r.s.clients)}</td>
-              <td className={td}>{money(sum((r) => r.s.fees))}</td>
-              <td className={td}>{money(sum((r) => r.s.bonus))}</td>
-            </tr>
-          </tbody>
-        </table>
+          </div>
+        )}
+      </header>
+
+      <p className="m-0 mt-4 max-w-[760px] text-2xl font-light leading-snug tracking-tight md:text-4xl md:leading-snug">
+        <span className={strong}>{total.leads} {total.leads === 1 ? 'lead' : 'leads'}</span>{' '}
+        {year === now.slice(0, 4) ? 'this year' : `in ${year}`} and <span className={strong}>{money(total.fees)}</span> in fees.
+        {best && <span className="block">{monthName(best.month)} {total.fees ? 'was your best month.' : 'brought the most leads.'}</span>}
+      </p>
+
+      <div className={`mt-9 border-b border-fg pb-2.5 text-[11px] text-muted ${grid}`} aria-hidden="true">
+        <span>Month</span>
+        <span className="text-right md:text-left"><span className="md:hidden">Leads</span><span className="hidden md:inline">New leads</span></span>
+        <span className={`hidden md:block ${num}`}>Calls</span>
+        <span className={num}>Paid</span>
+        <span className={num}>Fees</span>
+        <span className={`hidden md:block ${num}`}>Bonus</span>
       </div>
+      <ul className="m-0 list-none p-0">
+        {rows.map(({ month, s }) => (
+          <li key={month} className="border-b border-line">
+            <button onClick={() => onPick(month)} className={`w-full cursor-pointer py-3 text-left text-sm hover:bg-soft ${grid}`}>
+              <span className="truncate font-semibold">{monthName(month)}</span>
+              <span className="flex items-center justify-end gap-3 md:justify-start">
+                {/* The bar shrinks to leave room for its number. */}
+                <span aria-hidden="true" className="hidden h-2 rounded-full md:block" style={{ width: `${(s.leads.length / top) * 80}%`, background: month === now ? 'var(--step-5)' : 'var(--step-3)' }} />
+                <span className="text-[13px] tabular-nums"><span className="sr-only">New leads </span>{s.leads.length}</span>
+              </span>
+              <span className={`hidden md:block ${num}`}><span className="sr-only">Calls </span>{s.calls}</span>
+              <span className={num}><span className="sr-only">Paid </span>{s.clients}</span>
+              <span className={`font-semibold ${num}`}><span className="sr-only">Fees </span>{money(s.fees)}</span>
+              <span className={`hidden text-muted md:block ${num}`}><span className="sr-only">Bonus </span>{money(s.bonus)}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div className={`border-b-2 border-fg py-4 text-sm font-semibold ${grid}`}>
+        <span>{year}</span>
+        <span className="text-right tabular-nums md:text-left">{total.leads}<span className="hidden md:inline"> {total.leads === 1 ? 'lead' : 'leads'}</span></span>
+        <span className={`hidden md:block ${num}`}>{total.calls}</span>
+        <span className={num}>{total.paid}</span>
+        <span className={num}>{money(total.fees)}</span>
+        <span className={`hidden md:block ${num}`}>{money(total.bonus)}</span>
+      </div>
+      <p className="mt-3 text-xs text-muted">Leads, calls and paid count by the month the lead came in. Fees and bonus count by the month the payment was made.</p>
     </section>
   )
 }

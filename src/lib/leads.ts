@@ -140,7 +140,8 @@ export const money = (n: number) =>
   new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency: 'USD',
-    minimumFractionDigits: 0,
+    // Whole dollars show without cents; anything else shows both digits, as in $147.50.
+    minimumFractionDigits: Number.isInteger(Math.round((n || 0) * 100) / 100) ? 0 : 2,
     maximumFractionDigits: 2,
   }).format(n || 0)
 
