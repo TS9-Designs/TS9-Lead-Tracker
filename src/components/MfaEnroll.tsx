@@ -46,7 +46,7 @@ export function MfaEnroll({ onDone }: { onDone: () => void }) {
 
   return (
     <div className="mx-auto mt-16 max-w-sm px-4">
-      <h1 className="text-[22px] font-semibold tracking-tight">Set up two-step sign-in</h1>
+      <h1 className="text-title font-semibold tracking-tight">Set up two-step sign-in</h1>
       <p className="mt-1 text-muted">
         The tracker holds client names, phones and emails, so everyone signs in with a code as well as a password. This takes a minute and is only needed once.
       </p>
@@ -76,7 +76,7 @@ export function MfaEnroll({ onDone }: { onDone: () => void }) {
               value={code}
               onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
             />
-            <button className="btn btn-primary" disabled={state === 'checking' || code.length !== 6}>
+            <button className="btn btn-primary btn-lg" disabled={state === 'checking' || code.length !== 6}>
               {state === 'checking' ? 'Checking…' : 'Turn on two-step sign-in'}
             </button>
             {error && <p className="text-danger">{error}</p>}

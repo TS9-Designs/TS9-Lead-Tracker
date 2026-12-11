@@ -3,9 +3,9 @@ import { STAGES, money, type MonthSummary } from '../lib/leads'
 function Stat({ k, v, n }: { k: string; v: string | number; n: string }) {
   return (
     <div className="py-3.5 pr-4">
-      <div className="text-xs uppercase tracking-wider text-muted">{k}</div>
-      <div className="mt-0.5 text-2xl font-semibold tabular-nums">{v}</div>
-      <div className="text-xs text-muted">{n}</div>
+      <div className="text-caption uppercase tracking-wider text-muted">{k}</div>
+      <div className="mt-0.5 text-title font-semibold tabular-nums">{v}</div>
+      <div className="text-caption text-muted">{n}</div>
     </div>
   )
 }
@@ -25,7 +25,7 @@ export function Summary({ s, bars = true }: { s: MonthSummary; bars?: boolean })
       </div>
       {bars && <div className="mt-5 grid gap-1.5" aria-label="Where this month's leads are now">
         {STAGES.map((st, i) => (
-          <div key={st} className="grid grid-cols-[96px_1fr_28px] items-center gap-3 text-[13px] sm:grid-cols-[120px_1fr_32px]">
+          <div key={st} className="grid grid-cols-[96px_1fr_28px] items-center gap-3 text-small sm:grid-cols-[120px_1fr_32px]">
             <span>{st}</span>
             <div className="h-1.5 overflow-hidden rounded-full bg-line">
               <i className="block h-full rounded-full bg-accent" style={{ width: `${(counts[i] / max) * 100}%` }} />

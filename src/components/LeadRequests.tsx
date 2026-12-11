@@ -25,7 +25,7 @@ export function LeadRequests({ leadId }: { leadId: string }) {
   }
   return (
     <div className="mt-5">
-      <div className="text-xs text-muted">Ask the other person something about this lead. It shows at the top of their screen until they mark it done.</div>
+      <div className="text-caption text-muted">Ask the other person something about this lead. It shows at the top of their screen until they mark it done.</div>
       <div className="mt-1.5 flex flex-wrap gap-2">
         <select className="field w-auto" aria-label="Ask who" value={to} onChange={(e) => setTo(e.target.value)}>
           {PEOPLE.filter((p) => p !== me).concat(PEOPLE.filter((p) => p === me)).map((p) => <option key={p} value={p}>Ask {firstName(p)}</option>)}
@@ -43,7 +43,7 @@ export function LeadRequests({ leadId }: { leadId: string }) {
       {mine.length > 0 && (
         <ul className="mt-2 grid gap-1.5">
           {mine.map((r) => (
-            <li key={r.id} className={`flex items-start justify-between gap-3 text-[13px] ${r.doneAt ? 'text-muted' : ''}`}>
+            <li key={r.id} className={`flex items-start justify-between gap-3 text-small ${r.doneAt ? 'text-muted' : ''}`}>
               <span className="min-w-0">
                 <b className="font-medium">{firstName(r.from)} to {firstName(r.to)}</b> · {ago(r.createdAt)}<br />
                 <span className={r.doneAt ? 'line-through' : 'text-muted'}>{r.body}</span>

@@ -5,8 +5,8 @@ import { Change } from './Change'
 import { UpdatedAgo } from './UpdatedAgo'
 import { Bone } from './Bone'
 
-const card = 'min-w-0 rounded-card border border-line bg-surface p-4 sm:p-6'
-const heading = 'm-0 flex items-center gap-2 text-sm font-semibold'
+const card = 'card'
+const heading = 'm-0 flex items-center gap-2 text-body font-semibold'
 const badge = <Icon name="mailchimp" />
 const percent = (n: number | null) => (n === null ? '—' : `${(n * 100).toFixed(1)}%`)
 const count = (n: number) => n.toLocaleString('en-US')
@@ -29,7 +29,7 @@ export function MailchimpPanel() {
   const note = (text: string) => (
     <section className={card}>
       <h2 className={heading}>{badge}Mailchimp</h2>
-      <p className="mt-2 text-[13px] text-muted">{text}</p>
+      <p className="mt-2 text-small text-muted">{text}</p>
     </section>
   )
   if (data === 'loading')
@@ -37,13 +37,13 @@ export function MailchimpPanel() {
     return (
       <section className={card} aria-busy="true" aria-label="Mailchimp, loading">
         <h2 className={heading}>{badge}Mailchimp</h2>
-        <div className="mt-1 text-xs"><Bone className="h-[1em] w-2/3" /></div>
-        <div className="mt-4 pb-2 text-xs text-muted">Recent emails</div>
+        <div className="mt-1 text-caption"><Bone className="h-[1em] w-2/3" /></div>
+        <div className="mt-4 pb-2 text-caption text-muted">Recent emails</div>
         {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="flex items-center justify-between gap-4 border-t border-line py-2 text-[13px]">
+          <div key={i} className="flex items-center justify-between gap-4 border-t border-line py-2 text-small">
             <div className="min-w-0 flex-1">
               <Bone className="h-[1em] w-3/5" />
-              <div className="text-xs"><Bone className="h-[1em] w-12" /></div>
+              <div className="text-caption"><Bone className="h-[1em] w-12" /></div>
             </div>
             <Bone className="h-[1em] w-24" />
           </div>
@@ -60,14 +60,14 @@ export function MailchimpPanel() {
         <h2 className={heading}>{badge}Mailchimp</h2>
         <UpdatedAgo at={updatedAt} />
       </div>
-      <p className="mb-0 mt-1 text-xs tabular-nums text-muted">
+      <p className="mb-0 mt-1 text-caption tabular-nums text-muted">
         {count(data.emailSubscribers)} email subscribers of {count(data.contacts)} contacts. Arrows compare each email with the one before.
       </p>
       {data.campaigns.length === 0 ? (
-        <p className="mb-0 mt-4 text-[13px] text-muted">No emails sent yet.</p>
+        <p className="mb-0 mt-4 text-small text-muted">No emails sent yet.</p>
       ) : (
-        <table className="mt-4 w-full table-fixed border-collapse text-[13px]">
-          <thead className="text-xs text-muted">
+        <table className="mt-4 w-full table-fixed border-collapse text-small">
+          <thead className="text-caption text-muted">
             <tr>
               <th className="pb-2 text-left font-normal">Recent emails</th>
               <th className="hidden w-24 pb-2 pl-4 text-right font-normal sm:table-cell">Sent</th>
@@ -80,7 +80,7 @@ export function MailchimpPanel() {
               <tr key={c.sentAt + c.subject} className="border-t border-line">
                 <td className="py-2">
                   <div className="truncate" title={c.subject}>{c.subject}</div>
-                  <div className="text-xs text-muted">{day(c.sentAt)}</div>
+                  <div className="text-caption text-muted">{day(c.sentAt)}</div>
                 </td>
                 <td className={`${num} hidden sm:table-cell`}>{count(c.recipients)}</td>
                 <td className={num}><Rate now={c.openRate} before={data.campaigns[i + 1]?.openRate} /></td>

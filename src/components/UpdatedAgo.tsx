@@ -9,5 +9,5 @@ export function UpdatedAgo({ at }: { at: number | null }) {
   }, [])
   if (!at) return null
   const minutes = Math.max(0, Math.floor((now - at) / 60_000))
-  return <span className="text-xs text-muted">{minutes === 0 ? 'Updated just now' : `Updated ${minutes} min ago`}</span>
+  return <span className="text-caption text-muted">{minutes === 0 ? 'Updated just now' : `Updated ${minutes} min ago`}</span>
 }

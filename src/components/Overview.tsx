@@ -19,15 +19,15 @@ interface Props {
   onSeeLeads: () => void
 }
 
-const card = 'min-w-0 rounded-card border border-line bg-surface p-4 sm:p-6'
+const card = 'card'
 const arrived = (l: Lead) => l.capturedAt ?? `${l.leadDate}T00:00`
 
 function Stat({ label, value, note }: { label: string; value: ReactNode; note: ReactNode }) {
   return (
     <div className="bg-surface p-4">
-      <div className="text-xs text-muted">{label}</div>
-      <div className="mt-2 text-2xl font-semibold tabular-nums">{value}</div>
-      <div className="mt-1 text-xs text-muted">{note}</div>
+      <div className="text-caption text-muted">{label}</div>
+      <div className="mt-2 text-title font-semibold tabular-nums">{value}</div>
+      <div className="mt-1 text-caption text-muted">{note}</div>
     </div>
   )
 }
@@ -47,9 +47,9 @@ const RowBones = ({ className }: { className: string }) => (
 function Row({ title, detail, onClick }: { title: string; detail: string; onClick: () => void }) {
   return (
     <li className="border-t border-line">
-      <button onClick={onClick} className="flex w-full cursor-pointer items-baseline justify-between gap-4 py-3 text-left text-[13px] hover:underline">
+      <button onClick={onClick} className="flex w-full cursor-pointer items-baseline justify-between gap-4 py-3 text-left text-small hover:underline">
         <span className="truncate">{title || '(no name)'}</span>
-        <span className="shrink-0 text-xs text-muted">{detail}</span>
+        <span className="shrink-0 text-caption text-muted">{detail}</span>
       </button>
     </li>
   )
@@ -73,7 +73,7 @@ export function Overview({ loaded, hidden = [], leads, updates, onOpen, onAdd, o
   if (phone && !loaded)
     return (
       <div aria-busy="true" aria-label="Loading" className="grid gap-8 px-2">
-        <div className="text-[22px] leading-[1.4]"><Bone className="h-[0.9em] w-4/5" /></div>
+        <div className="text-title leading-[1.4]"><Bone className="h-[0.9em] w-4/5" /></div>
         <Bone className="h-[100px] w-full" />
         <RowBones className="border-b py-[19px]" />
       </div>
@@ -84,10 +84,10 @@ export function Overview({ loaded, hidden = [], leads, updates, onOpen, onAdd, o
     <div className="grid gap-6" aria-busy={!loaded || undefined}>
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="m-0 text-lg font-semibold tracking-tight">The details</h2>
-          <p className="mt-1 text-xs text-muted">{new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</p>
+          <h2 className="m-0 text-heading font-semibold tracking-tight">The details</h2>
+          <p className="mt-1 text-caption text-muted">{new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</p>
         </div>
-        <button className="btn btn-primary !px-4 !py-2" onClick={onAdd}>Add lead</button>
+        <button className="btn btn-primary" onClick={onAdd}>Add lead</button>
       </header>
 
       {/* The 1px gap over a line-colored background draws the dividers, however the cells wrap. */}
@@ -106,13 +106,13 @@ export function Overview({ loaded, hidden = [], leads, updates, onOpen, onAdd, o
         {!hidden.includes('latest') && (
           <div className={card}>
             <div className="mb-3 flex items-center justify-between gap-2">
-              <h2 className="m-0 text-sm font-semibold">Latest leads</h2>
-              <button className="cursor-pointer text-xs text-muted hover:text-fg" onClick={onSeeLeads}>View all</button>
+              <h2 className="m-0 text-body font-semibold">Latest leads</h2>
+              <button className="cursor-pointer text-caption text-muted hover:text-fg" onClick={onSeeLeads}>View all</button>
             </div>
             {!loaded ? (
               <RowBones className="border-t py-[15px]" />
             ) : latest.length === 0 ? (
-              <p className="m-0 text-[13px] text-muted">No leads yet.</p>
+              <p className="m-0 text-small text-muted">No leads yet.</p>
             ) : (
               <ul className="m-0 list-none p-0">
                 {latest.map((l) => (
@@ -124,11 +124,11 @@ export function Overview({ loaded, hidden = [], leads, updates, onOpen, onAdd, o
         )}
         {!hidden.includes('calls') && (
           <div className={card}>
-            <h2 className="m-0 mb-3 text-sm font-semibold">Calls coming up</h2>
+            <h2 className="m-0 mb-3 text-body font-semibold">Calls coming up</h2>
             {!loaded ? (
               <RowBones className="border-t py-[15px]" />
             ) : calls.length === 0 ? (
-              <p className="m-0 text-[13px] text-muted">No calls booked.</p>
+              <p className="m-0 text-small text-muted">No calls booked.</p>
             ) : (
               <ul className="m-0 list-none p-0">
                 {calls.slice(0, 5).map((l) => (

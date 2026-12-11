@@ -15,7 +15,7 @@ const PAGES: { page: Page; label: string; icon: IconName; tab: boolean }[] = [
   { page: 'settings', label: 'Settings', icon: 'settings', tab: true },
 ]
 
-const item = 'flex cursor-pointer items-center gap-2.5 rounded-[9px] px-2.5 py-2 text-[13px] font-medium text-fg no-underline hover:bg-line'
+const item = 'flex cursor-pointer items-center gap-2.5 rounded-control px-2.5 py-2 text-small font-medium text-fg no-underline hover:bg-line'
 
 interface Props {
   page: Page
@@ -32,7 +32,7 @@ export function Sidebar({ page, account, summary }: Props) {
   return (
     <>
       <header className="flex items-center justify-between gap-2 px-6 pt-4 md:hidden">
-        <div className="text-xs text-muted">{new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</div>
+        <div className="text-caption text-muted">{new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</div>
         {account}
       </header>
 
@@ -42,7 +42,7 @@ export function Sidebar({ page, account, summary }: Props) {
             key={p.page}
             href={pathFor(p.page)}
             aria-current={current(p.page)}
-            className="flex min-h-11 items-center rounded-full px-3.5 text-xs text-bg/75 no-underline aria-[current=page]:bg-bg aria-[current=page]:font-semibold aria-[current=page]:text-fg"
+            className="flex min-h-11 items-center rounded-full px-3.5 text-caption text-bg/75 no-underline aria-[current=page]:bg-bg aria-[current=page]:font-semibold aria-[current=page]:text-fg"
           >
             {p.label}
           </Link>
@@ -50,7 +50,7 @@ export function Sidebar({ page, account, summary }: Props) {
       </nav>
 
       <aside className="sticky top-0 hidden h-screen w-[230px] shrink-0 flex-col gap-4 overflow-y-auto border-r border-line bg-soft p-3 md:flex">
-        <Link href="/" className="flex items-center gap-2.5 px-2.5 pt-2 text-[17px] font-semibold text-fg no-underline">
+        <Link href="/" className="flex items-center gap-2.5 px-2.5 pt-2 text-heading font-semibold text-fg no-underline">
           <Logo className="h-8 w-9 text-fg" />
           ts9designs
         </Link>
@@ -61,7 +61,7 @@ export function Sidebar({ page, account, summary }: Props) {
               {p.label}
             </Link>
           ))}
-          <div className="w-full px-2.5 pb-1 pt-3 text-[11px] text-muted">Marketing</div>
+          <div className="w-full px-2.5 pb-1 pt-3 text-caption text-muted">Marketing</div>
           {MARKETING.map((m) => (
             <a key={m.label} href={m.href} target="_blank" rel="noreferrer" className={item}>
               <Icon name={m.icon} />

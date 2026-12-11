@@ -46,10 +46,10 @@ export function LeadDialog({ lead, entries, onClose, onRemove, ...handlers }: Pr
     >
       <div className="mx-auto my-8 w-full max-w-3xl overflow-hidden rounded-card border border-line bg-surface shadow-xl [view-transition-name:lead]">
         <div className="flex items-center justify-between gap-3 px-4 py-3">
-          <h2 id={title} className="m-0 min-w-0 text-sm font-semibold">
+          <h2 id={title} className="m-0 min-w-0 text-body font-semibold">
             <span className="truncate">{lead.name}</span> <span className="font-normal text-muted">· {lead.stage}</span>
           </h2>
-          <button className="cursor-pointer rounded-lg px-2 py-0.5 text-muted hover:text-fg" onClick={onClose}>Close</button>
+          <button className="cursor-pointer rounded-control px-2 py-0.5 text-muted hover:text-fg" onClick={onClose}>Close</button>
         </div>
         <Details l={lead} entries={entries} onRemove={(id) => { onRemove(id); onClose() }} {...handlers} />
       </div>

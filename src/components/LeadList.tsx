@@ -91,16 +91,16 @@ export function LeadList({ leads, monthLeads, updates, query, me, onUpdate, onOp
     const a = activity(l, entries.get(l.id) ?? [], shownAbove.has(l.id) ? waiting.get(l.id) : undefined)
     const detail = [sizeLabel(l.sizeText), l.location].filter(Boolean).join(' · ')
     return (
-      <li key={l.id} className={`border-b border-line py-2.5 text-[13px] ${grid}`}>
+      <li key={l.id} className={`border-b border-line py-2.5 text-small ${grid}`}>
         <div className="flex min-w-0 items-center gap-2">
           <button className="min-w-0 cursor-pointer truncate text-left font-semibold hover:underline" onClick={() => onOpen(l.id)}>
             {l.name || '(no name)'}
           </button>
-          {asked.has(l.id) && <span className="shrink-0 rounded-[10px] bg-accent-soft px-1.5 text-[11px] text-accent" title="A request is waiting on this lead">asked</span>}
+          {asked.has(l.id) && <span className="shrink-0 rounded-control bg-accent-soft px-1.5 text-caption text-accent" title="A request is waiting on this lead">asked</span>}
         </div>
         <div className="min-w-0">
           <div className="truncate">{l.type || '—'}</div>
-          {detail && <div className="truncate text-xs text-muted" title={detail}>{detail}</div>}
+          {detail && <div className="truncate text-caption text-muted" title={detail}>{detail}</div>}
         </div>
         <div className="mt-1 flex items-center gap-2 md:mt-0">
           <span className="size-2.5 shrink-0 rounded-full" style={{ background: DOT[l.stage] }} aria-hidden="true" />
@@ -129,11 +129,11 @@ export function LeadList({ leads, monthLeads, updates, query, me, onUpdate, onOp
 
   const section = (title: string, note: ReactNode, items: Lead[], empty: string) => (
     <section className="mt-7" aria-label={title}>
-      <div className="flex items-baseline justify-between gap-3 border-b border-fg pb-2 text-[13px]">
+      <div className="flex items-baseline justify-between gap-3 border-b border-fg pb-2 text-small">
         <h2 className="m-0 font-semibold">{title}</h2>
-        <span className="text-xs text-muted">{note}</span>
+        <span className="text-caption text-muted">{note}</span>
       </div>
-      {items.length === 0 ? <p className="py-4 text-[13px] text-muted">{empty}</p> : <ul>{items.map(row)}</ul>}
+      {items.length === 0 ? <p className="py-4 text-small text-muted">{empty}</p> : <ul>{items.map(row)}</ul>}
     </section>
   )
 
@@ -145,7 +145,7 @@ export function LeadList({ leads, monthLeads, updates, query, me, onUpdate, onOp
 
   return (
     <>
-      <div className="mt-5 flex gap-6 overflow-x-auto border-b border-line text-[13px]" role="group" aria-label="Stage">
+      <div className="mt-5 flex gap-6 overflow-x-auto border-b border-line text-small" role="group" aria-label="Stage">
         {tabs.map((t) => (
           <button
             key={t}
@@ -157,7 +157,7 @@ export function LeadList({ leads, monthLeads, updates, query, me, onUpdate, onOp
           </button>
         ))}
       </div>
-      <div className={`mt-4 hidden text-[11px] text-muted ${grid}`} aria-hidden="true">
+      <div className={`mt-4 hidden text-caption text-muted ${grid}`} aria-hidden="true">
         <span>Name</span><span>Project</span><span>Stage</span><span>Last activity</span><span>Phone</span>
       </div>
       {urgent.length > 0 &&

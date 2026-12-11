@@ -66,8 +66,8 @@ export function Login() {
           : 'Email me a link'
 
   const input =
-    'w-full rounded-none border-0 border-b border-line-strong bg-transparent px-0 pb-3 pt-2 text-base outline-none focus:border-fg'
-  const label = 'grid gap-0 text-xs text-muted'
+    'w-full rounded-none border-0 border-b border-line-strong bg-transparent px-0 pb-3 pt-2 text-lead outline-none focus:border-fg'
+  const label = 'grid gap-0 text-caption text-muted'
 
   return (
     <div className="min-h-svh md:grid md:grid-cols-[1.15fr_1fr]">
@@ -84,7 +84,7 @@ export function Login() {
           </h1>
           {state !== 'sent' &&
             (mode === 'password' ? (
-              <p className="mt-4 text-lg font-light leading-relaxed">
+              <p className="mt-4 text-heading font-light leading-relaxed">
                 <span className="font-semibold">Your leads,</span> calls and ads in one place.
               </p>
             ) : (
@@ -124,11 +124,11 @@ export function Login() {
                   />
                 </label>
               )}
-              <button className="btn btn-primary mt-2 rounded-full" disabled={state === 'sending'}>{button}</button>
+              <button className="btn btn-primary btn-lg mt-2" disabled={state === 'sending'}>{button}</button>
               {error && <p className="text-danger" role="alert">{error}</p>}
             </form>
           )}
-          <div className="mt-5 flex flex-wrap justify-between gap-x-4 gap-y-2 text-[13px]">
+          <div className="mt-5 flex flex-wrap justify-between gap-x-4 gap-y-2 text-small">
             {mode !== 'password' && (
               <button type="button" className="hero-link" onClick={() => go('password')}>
                 Sign in with my password

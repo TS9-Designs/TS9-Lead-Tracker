@@ -19,9 +19,9 @@ const longDate = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('en
 function Fact({ label, value, note, onClick }: { label: string; value: ReactNode; note: ReactNode; onClick: () => void }) {
   return (
     <button onClick={onClick} className="group min-w-0 cursor-pointer border-b border-line py-4 text-left last:border-b-0 md:border-b-0 md:border-l md:px-8 md:py-0 md:first:border-l-0 md:first:pl-0">
-      <span className="block text-xs text-muted">{label}</span>
-      <span className="mt-2 block truncate text-xl font-semibold group-hover:underline md:text-2xl">{value}</span>
-      <span className="mt-1 block truncate text-[13px] text-muted">{note}</span>
+      <span className="block text-caption text-muted">{label}</span>
+      <span className="mt-2 block truncate text-heading font-semibold group-hover:underline md:text-title">{value}</span>
+      <span className="mt-1 block truncate text-small text-muted">{note}</span>
     </button>
   )
 }
@@ -55,10 +55,10 @@ export function Welcome({ email, leads, updates, loaded, onOpen }: Props) {
         <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(8,12,24,0.25)_0%,rgba(8,12,24,0.12)_30%,rgba(8,12,24,0.3)_55%,rgba(8,12,24,0.85)_100%)]" />
 
         <div className="absolute inset-x-5 bottom-6 text-white md:inset-x-10 md:bottom-9">
-          <h1 className="m-0 text-[34px] font-semibold leading-[1.15] tracking-tight md:text-5xl">
+          <h1 className="m-0 text-hero font-semibold tracking-tight">
             {greeting()}, {name}.
           </h1>
-          <p className="m-0 mt-2 text-base font-light md:mt-3 md:text-xl">{message}</p>
+          <p className="m-0 mt-2 text-lead font-light md:mt-3 md:text-heading">{message}</p>
         </div>
       </div>
 
@@ -67,9 +67,9 @@ export function Welcome({ email, leads, updates, loaded, onOpen }: Props) {
         <div aria-busy="true" aria-label="Loading" className="mx-2 grid md:mx-0 md:grid-cols-3 md:border-b md:border-line md:py-8">
           {['Start with', 'Next call', 'This month'].map((label) => (
             <div key={label} className="min-w-0 border-b border-line py-4 last:border-b-0 md:border-b-0 md:border-l md:px-8 md:py-0 md:first:border-l-0 md:first:pl-0">
-              <span className="block text-xs text-muted">{label}</span>
-              <span className="mt-2 block text-xl md:text-2xl"><Bone className="h-[0.9em] w-40" /></span>
-              <span className="mt-1 block text-[13px]"><Bone className="h-[0.9em] w-52" /></span>
+              <span className="block text-caption text-muted">{label}</span>
+              <span className="mt-2 block text-heading md:text-title"><Bone className="h-[0.9em] w-40" /></span>
+              <span className="mt-1 block text-small"><Bone className="h-[0.9em] w-52" /></span>
             </div>
           ))}
         </div>

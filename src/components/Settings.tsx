@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { SECTIONS, type Prefs, type Section } from '../hooks/usePrefs'
 import type { Theme } from '../hooks/useTheme'
 import { SetPassword } from './SetPassword'
+import { PageHeader } from './PageHeader'
 
 interface Props {
   prefs: Prefs
@@ -15,8 +16,8 @@ interface Props {
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="grid gap-3 border-t border-line py-6 sm:grid-cols-[180px_1fr]">
-      <h2 className="m-0 text-sm font-semibold">{title}</h2>
-      <div className="grid min-w-0 justify-items-start gap-3 text-[13px]">{children}</div>
+      <h2 className="m-0 text-body font-semibold">{title}</h2>
+      <div className="grid min-w-0 justify-items-start gap-3 text-small">{children}</div>
     </section>
   )
 }
@@ -31,7 +32,7 @@ function Choice<T extends string>({ label, value, options, onPick }: { label: st
             key={v}
             aria-pressed={v === value}
             onClick={() => v !== value && onPick(v)}
-            className="cursor-pointer rounded-lg px-3 py-1 text-muted hover:text-fg aria-pressed:bg-line aria-pressed:font-semibold aria-pressed:text-fg"
+            className="cursor-pointer rounded-control px-3 py-1 text-muted hover:text-fg aria-pressed:bg-line aria-pressed:font-semibold aria-pressed:text-fg"
           >
             {text}
           </button>
@@ -57,7 +58,7 @@ export function Settings({ prefs, onChange, theme, onToggleTheme, email, onSignO
 
   return (
     <div className="max-w-[640px]">
-      <h1 className="m-0 mb-6 text-2xl font-semibold tracking-tight">Settings</h1>
+      <PageHeader title="Settings" />
 
       <Group title="Appearance">
         <Choice label="Theme" value={theme} options={[['light', 'Light'], ['dark', 'Dark']]} onPick={onToggleTheme} />
@@ -76,7 +77,7 @@ export function Settings({ prefs, onChange, theme, onToggleTheme, email, onSignO
         <button className="btn" onClick={onSignOut}>Sign out</button>
       </Group>
 
-      <p className="mt-2 text-xs text-muted">Appearance and dashboard choices are saved on this device only.</p>
+      <p className="mt-2 text-caption text-muted">Appearance and dashboard choices are saved on this device only.</p>
     </div>
   )
 }
