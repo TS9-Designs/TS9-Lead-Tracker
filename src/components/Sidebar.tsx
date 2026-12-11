@@ -55,7 +55,7 @@ export function Sidebar({ view, onView, account }: Props) {
     <aside className="sticky top-0 hidden h-screen w-[230px] shrink-0 flex-col gap-4 overflow-y-auto border-r border-line bg-soft p-3 md:flex">
       <div className="flex items-center gap-2.5 px-2.5 pt-2 text-[17px] font-semibold">
         <Logo className="h-8 w-9 text-fg" />
-        ts9
+        ts9 designs
       </div>
       <nav aria-label="Sections" className="flex flex-col gap-0.5">
         {PAGES.map((p) => (
