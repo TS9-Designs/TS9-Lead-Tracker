@@ -4,9 +4,12 @@ import { AddLead } from './AddLead'
 import { HowItWorks } from './HowItWorks'
 import { LeadList } from './LeadList'
 import { OpenRequests } from './OpenRequests'
+import { Bone } from './Bone'
 
 
 interface Props {
+  /** False while leads are loading: the header works, and grey rows stand in for the list. */
+  loaded: boolean
   month: string
   onMonth: (month: string) => void
   leads: Lead[] // every lead, any month
@@ -21,7 +24,7 @@ interface Props {
 const arrow = 'size-8 cursor-pointer rounded-[10px] text-muted hover:bg-soft hover:text-fg'
 
 /** Search, the month's leads as a list, and open requests. */
-export function LeadsPage({ month, onMonth, leads, updates, me, onOpen, adding, onAdd, onUpdate }: Props) {
+export function LeadsPage({ loaded, month, onMonth, leads, updates, me, onOpen, adding, onAdd, onUpdate }: Props) {
   const [query, setQuery] = useState('')
   const [showAdd, setShowAdd] = useState(adding)
 
@@ -51,9 +54,27 @@ export function LeadsPage({ month, onMonth, leads, updates, me, onOpen, adding, 
 
       {showAdd && <AddLead startOpen month={month} onAdd={async (d) => { await onAdd(d); setShowAdd(false) }} />}
 
-      <LeadList leads={leads} monthLeads={summarize(leads, month).leads} updates={updates} query={query} me={me} onUpdate={onUpdate} onOpen={onOpen} />
-      <OpenRequests leads={leads} onOpen={onOpen} />
-      <HowItWorks />
+      {!loaded ? (
+        <div aria-busy="true" aria-label="Loading leads">
+          <div className="mt-5 flex gap-6 border-b border-line pb-2.5 text-[13px]">
+            {[40, 64, 56, 72, 48].map((w) => <Bone key={w} className="h-[1em]" style={{ width: w }} />)}
+          </div>
+          <div className="mt-7 border-b border-fg pb-2 text-[13px]"><Bone className="h-[1em] w-24" /></div>
+          {Array.from({ length: 8 }, (_, i) => (
+            <div key={i} className="flex items-center gap-4 border-b border-line py-[18px] md:py-[19px]">
+              <Bone className="h-3.5 w-1/5" />
+              <Bone className="hidden h-3.5 w-1/4 md:inline-block" />
+              <Bone className="ml-auto h-3.5 w-24" />
+            </div>
+          ))}
+        </div>
+      ) : (
+        <>
+          <LeadList leads={leads} monthLeads={summarize(leads, month).leads} updates={updates} query={query} me={me} onUpdate={onUpdate} onOpen={onOpen} />
+          <OpenRequests leads={leads} onOpen={onOpen} />
+          <HowItWorks />
+        </>
+      )}
     </>
   )
 }

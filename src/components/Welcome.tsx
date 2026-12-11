@@ -4,6 +4,7 @@ import { summarize, todayStr, todayYM, type Lead, type ProgressEntry } from '../
 import { MARTIN, PEOPLE, attentionFor, firstName } from '../lib/requests'
 import { useRequests } from '../lib/requestsContext'
 import { navigate } from '../lib/router'
+import { Bone } from './Bone'
 
 interface Props {
   email: string
@@ -61,7 +62,18 @@ export function Welcome({ email, leads, updates, loaded, onOpen }: Props) {
         </div>
       </div>
 
-      {loaded && (
+      {!loaded ? (
+        // The same three spaces, waiting for their numbers.
+        <div aria-busy="true" aria-label="Loading" className="mx-2 grid md:mx-0 md:grid-cols-3 md:border-b md:border-line md:py-8">
+          {['Start with', 'Next call', 'This month'].map((label) => (
+            <div key={label} className="min-w-0 border-b border-line py-4 last:border-b-0 md:border-b-0 md:border-l md:px-8 md:py-0 md:first:border-l-0 md:first:pl-0">
+              <span className="block text-xs text-muted">{label}</span>
+              <span className="mt-2 block text-xl md:text-2xl"><Bone className="h-[0.9em] w-40" /></span>
+              <span className="mt-1 block text-[13px]"><Bone className="h-[0.9em] w-52" /></span>
+            </div>
+          ))}
+        </div>
+      ) : (
         <div className="mx-2 grid md:mx-0 md:grid-cols-3 md:border-b md:border-line md:py-8">
           <Fact
             label="Start with"

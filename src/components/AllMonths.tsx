@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { money, todayYM, type Lead } from '../lib/leads'
 import { summarizeYear, yearsWithData } from '../lib/years'
+import { Bone } from './Bone'
 
 const monthName = (m: string) => new Date(`${m}-01T12:00:00`).toLocaleString('en-US', { month: 'long' })
 
@@ -8,9 +9,26 @@ const grid = 'grid grid-cols-[minmax(0,1fr)_56px_48px_84px] items-center gap-x-3
 const num = 'text-right tabular-nums'
 
 /** A year in one sentence, then a line for each month. Pick a month to see its leads. */
-export function AllMonths({ leads, onPick }: { leads: Lead[]; onPick: (m: string) => void }) {
+export function AllMonths({ loaded, leads, onPick }: { loaded: boolean; leads: Lead[]; onPick: (m: string) => void }) {
   const years = yearsWithData(leads)
   const [picked, setPicked] = useState<string | null>(null)
+  if (!loaded)
+    return (
+      <section aria-busy="true" aria-label="Loading">
+        <h1 className="m-0 text-[13px] font-normal text-muted">All months</h1>
+        <div className="mt-4 max-w-[760px] text-2xl leading-snug md:text-4xl md:leading-snug">
+          <Bone className="h-[0.8em] w-full" />
+          <Bone className="h-[0.8em] w-1/2" />
+        </div>
+        <div className="mt-9 border-b border-fg pb-2.5 text-[11px]">&nbsp;</div>
+        {Array.from({ length: 12 }, (_, i) => (
+          <div key={i} className="flex items-center justify-between gap-6 border-b border-line py-3 text-sm">
+            <Bone className="h-[1em] w-24" />
+            <Bone className="h-[1em] w-16" />
+          </div>
+        ))}
+      </section>
+    )
   if (!years.length) return <p className="px-4 py-7 text-center text-muted">No leads yet. Add the first one on the Leads page.</p>
 
   const now = todayYM()

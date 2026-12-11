@@ -144,6 +144,11 @@ html[data-transition='page']::view-transition-new(page) {
   animation: 150ms ease-in both reverse vt-pop;
 }
 
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
 @keyframes vt-fade-out {
   to {
     opacity: 0;

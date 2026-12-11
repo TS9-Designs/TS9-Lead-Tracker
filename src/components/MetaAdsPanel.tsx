@@ -5,6 +5,7 @@ import type { AdPeriod, MetaAdsSummary } from '../lib/metaAds'
 import { Icon } from './Icon'
 import { Change } from './Change'
 import { UpdatedAgo } from './UpdatedAgo'
+import { Bone } from './Bone'
 
 const card = 'min-w-0 rounded-card border border-line bg-surface p-4 sm:p-6'
 const heading = 'm-0 flex items-center gap-2 text-sm font-semibold'
@@ -38,7 +39,22 @@ export function MetaAdsPanel() {
       <p className="mt-2 text-[13px] text-muted">{text}</p>
     </section>
   )
-  if (data === 'loading') return note('Loading from Meta…')
+  if (data === 'loading')
+    // The finished card's shape, so the page below does not jump when Meta answers.
+    return (
+      <section className={card} aria-busy="true" aria-label="Meta ads, loading">
+        <h2 className={heading}>{badge}Meta ads this month</h2>
+        <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
+          {['spent', 'leads', 'cost per lead', 'people reached'].map((label) => (
+            <div key={label}>
+              <div className="text-2xl leading-none"><Bone className="h-[0.9em] w-20" /></div>
+              <div className="mt-1.5 text-xs text-muted">{label}</div>
+            </div>
+          ))}
+        </div>
+        <div className="mt-4 border-t border-line pt-4 text-xs"><Bone className="h-[1em] w-3/4" /></div>
+      </section>
+    )
   if (data === 'failed') return note('Could not reach Meta just now. Reload to try again.')
   if (!data.configured) return note('Not connected yet. Add the Meta access token in Netlify to see ad spend and cost per lead here.')
 
