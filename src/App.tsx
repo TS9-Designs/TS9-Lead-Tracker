@@ -19,12 +19,13 @@ import { Splash } from './components/Splash'
 import { SidebarSummary } from './components/SidebarSummary'
 import { useLeads } from './hooks/useLeads'
 import { useAal } from './hooks/useAal'
+import { useToday } from './hooks/useToday'
 import { usePresence } from './hooks/usePresence'
 import { TeamContext } from './lib/team'
 import { RequestsContext } from './lib/requestsContext'
 import { useTheme } from './hooks/useTheme'
 import { usePrefs } from './hooks/usePrefs'
-import { monthsWithData, todayYM } from './lib/leads'
+import { monthsWithData } from './lib/leads'
 import { navigate, pathFor, useLocation } from './lib/router'
 import { configured, supabase } from './lib/supabase'
 
@@ -50,14 +51,12 @@ export default function App() {
     return () => data.subscription.unsubscribe()
   }, [])
 
-  // null while checking. Someone with an account who is not on the approved list sees a waiting screen.
-  const [approved, setApproved] = useState<boolean | null>(null)
+  // Someone with an account who is not on the approved list sees a waiting screen.
+  // The answer is kept with whose it is, so signing in as someone else never reuses it.
+  const [membership, setMembership] = useState<{ email: string; approved: boolean } | null>(null)
   const userEmail = session?.user.email ?? null
   useEffect(() => {
-    if (!userEmail) {
-      setApproved(null)
-      return
-    }
+    if (!userEmail) return
     let active = true
     supabase
       .from('team_members')
@@ -65,12 +64,14 @@ export default function App() {
       .then(({ data, error }) => {
         if (!active) return
         // If the list does not exist yet, do not lock anyone out.
-        setApproved(error ? true : (data?.length ?? 0) > 0)
+        setMembership({ email: userEmail, approved: error ? true : (data?.length ?? 0) > 0 })
       })
     return () => {
       active = false
     }
   }, [userEmail])
+  /** null while checking. */
+  const approved = userEmail && membership?.email === userEmail ? membership.approved : null
 
   const { aal, refresh: refreshAal } = useAal(session)
   // Leads only load once the person is approved and has entered their authenticator code.
@@ -81,7 +82,10 @@ export default function App() {
   const team = useMemo(() => [...new Set([session?.user.email, ...others.map((o) => o.email)].filter((e): e is string => !!e))], [session, others])
   const avatars = useAvatars(ready ? userEmail : null, ready ? team : [])
   const months = useMemo(() => monthsWithData(leads), [leads])
-  const month = (route.page === 'leads' && route.month) || (months.length ? months[months.length - 1] : todayYM())
+  // Read here, at the top, so the whole tracker redraws at midnight: "today" and "this month" move on
+  // even when the tab was left open overnight.
+  const thisMonth = useToday().slice(0, 7)
+  const month = (route.page === 'leads' && route.month) || (months.length ? months[months.length - 1] : thisMonth)
 
   // Opening the tracker at its front door takes you to the page chosen in Settings, once.
   const started = useRef(false)
@@ -175,7 +179,7 @@ export default function App() {
                     leads={leads}
                     updates={updates}
                     onOpen={(l) => openLead(l.id)}
-                    onAdd={() => navigate(pathFor('leads', todayYM()), { state: { adding: true } })}
+                    onAdd={() => navigate(pathFor('leads', thisMonth), { state: { adding: true } })}
                     onSeeLeads={() => navigate('/leads')}
                 />
               </div>

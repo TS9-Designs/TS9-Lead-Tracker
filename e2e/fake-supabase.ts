@@ -18,6 +18,9 @@ const daysFromNow = (n: number) => {
 }
 export const thisMonth = () => day(new Date()).slice(0, 7)
 
+/** How long the pretend sign-in lasts, in seconds: long enough for tests that move the browser's clock weeks ahead. */
+const VALID_FOR = 60 * 24 * 3600
+
 const base64url = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url')
 
 /** A token the app reads but nothing checks: signed in, and past the two-step code (aal2). */
@@ -28,7 +31,7 @@ function accessToken() {
     role: 'authenticated',
     sub: USER_ID,
     email: ME,
-    exp: now + 3600,
+    exp: now + VALID_FOR,
     iat: now,
     aal: 'aal2',
     amr: [{ method: 'totp', timestamp: now }],
@@ -109,8 +112,8 @@ export async function fakeSupabase(page: Page, { holdLeads }: Options = {}) {
   const session = {
     access_token: accessToken(),
     token_type: 'bearer',
-    expires_in: 3600,
-    expires_at: Math.floor(Date.now() / 1000) + 3600,
+    expires_in: VALID_FOR,
+    expires_at: Math.floor(Date.now() / 1000) + VALID_FOR,
     refresh_token: 'fake-refresh-token',
     user,
   }

@@ -16,6 +16,7 @@ import {
   type Source,
   type Stage,
 } from '../lib/leads'
+import { capturedLabel, shortDate } from '../lib/dates'
 
 interface Props {
   title: string
@@ -28,12 +29,6 @@ interface Props {
   onAddUpdate: (leadId: string, body: string) => Promise<void>
   onRemoveUpdate: (id: string) => void
 }
-
-export const shortDate = (d: string) =>
-  new Date(`${d}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-
-export const capturedLabel = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''
 
 const when = (iso: string) =>
   new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })

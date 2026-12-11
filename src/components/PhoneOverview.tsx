@@ -6,7 +6,7 @@ import type { MailchimpSummary } from '../lib/mailchimp'
 import type { MetaAdsSummary } from '../lib/metaAds'
 import { Change } from './Change'
 import { Icon } from './Icon'
-import { shortDate } from './LeadTable'
+import { shortDate } from '../lib/dates'
 import { MARKETING } from './marketing'
 import { UpdatedAgo } from './UpdatedAgo'
 

@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react'
+import { useToday } from '../hooks/useToday'
+import { longDate } from '../lib/dates'
 import { pathFor, type Page } from '../lib/router'
 import { Link } from './Link'
 import { Icon, type IconName } from './Icon'
@@ -28,11 +30,12 @@ interface Props {
 /** A sidebar that stays in place on a computer, on every page; on a phone, the date and your photo on top and a floating tab bar. */
 export function Sidebar({ page, account, summary }: Props) {
   const current = (p: Page) => (p === page ? 'page' : undefined)
+  const today = useToday()
 
   return (
     <>
       <header className="flex items-center justify-between gap-2 px-6 pt-4 md:hidden">
-        <div className="text-caption text-muted">{new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</div>
+        <div className="text-caption text-muted">{longDate(today)}</div>
         {account}
       </header>
 
