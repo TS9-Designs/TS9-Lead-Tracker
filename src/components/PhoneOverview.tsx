@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import type { Section } from '../hooks/usePrefs'
 import { useSummary } from '../hooks/useSummary'
-import { money, needsFollowUp, summarize, todayStr, todayYM, type Lead, type ProgressEntry } from '../lib/leads'
+import { money, summarize, todayStr, todayYM, type Lead, type ProgressEntry } from '../lib/leads'
 import type { MailchimpSummary } from '../lib/mailchimp'
 import type { MetaAdsSummary } from '../lib/metaAds'
 import { Change } from './Change'
@@ -74,11 +74,10 @@ function Row({ title, detail, onClick }: { title: string; detail: string; onClic
   )
 }
 
-/** The dashboard on a phone: one plain sentence, a trend line, four figures, then who to talk to. */
-export function PhoneOverview({ hidden, leads, updates, onOpen, onAdd, onSeeLeads }: Props) {
+/** Under the greeting on a phone: one plain sentence, a trend line, four figures, then calls and new leads. */
+export function PhoneOverview({ hidden, leads, onOpen, onAdd, onSeeLeads }: Props) {
   const today = todayStr()
   const month = summarize(leads, todayYM())
-  const waiting = needsFollowUp(leads, updates, today).length
   const ads = useSummary<MetaAdsSummary>('/api/meta-ads-summary')
   const email = useSummary<MailchimpSummary>('/api/mailchimp-summary')
   const showAds = !hidden.includes('ads')
@@ -103,15 +102,12 @@ export function PhoneOverview({ hidden, leads, updates, onOpen, onAdd, onSeeLead
 
   return (
     <div className="grid gap-8 px-2">
-      <h1 className="m-0 mt-3 text-[27px] font-light leading-[1.4] tracking-tight">
-        <span className={strong}>{month.leads.length} new {month.leads.length === 1 ? 'lead' : 'leads'}</span> this month.{' '}
+      <p className="m-0 text-[22px] font-light leading-[1.4] tracking-tight">
+        <span className={strong}>{month.leads.length} new {month.leads.length === 1 ? 'lead' : 'leads'}</span> this month.
         {showAds && meta && meta.leads > 0 && (
-          <>Ad leads cost <span className={strong}>{money(meta.spend / meta.leads)}</span> each. </>
+          <> Ad leads cost <span className={strong}>{money(meta.spend / meta.leads)}</span> each.</>
         )}
-        <span className="text-muted">
-          {waiting === 0 ? 'Nobody is waiting on you.' : waiting === 1 ? '1 lead is waiting to hear from you.' : `${waiting} leads are waiting to hear from you.`}
-        </span>
-      </h1>
+      </p>
 
       <Trend leads={leads} today={today} />
 

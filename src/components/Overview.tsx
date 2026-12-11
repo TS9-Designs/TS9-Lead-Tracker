@@ -58,7 +58,7 @@ export function Overview({ hidden = [], leads, updates, onOpen, onAdd, onSeeLead
     <div className="grid gap-6">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="m-0 text-2xl font-semibold tracking-tight">Dashboard</h1>
+          <h2 className="m-0 text-lg font-semibold tracking-tight">The details</h2>
           <p className="mt-1 text-xs text-muted">{new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</p>
         </div>
         <button className="btn btn-primary !px-4 !py-2" onClick={onAdd}>Add lead</button>

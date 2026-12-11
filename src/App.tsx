@@ -11,6 +11,7 @@ import { Profile } from './components/Profile'
 import { AccountMenu } from './components/AccountMenu'
 import { useAvatars } from './hooks/useAvatars'
 import { Overview } from './components/Overview'
+import { Welcome } from './components/Welcome'
 import { LeadsPage } from './components/LeadsPage'
 import { Sidebar, type View } from './components/Sidebar'
 import { SidebarSummary } from './components/SidebarSummary'
@@ -103,6 +104,9 @@ export default function App() {
     setView(v)
   }
 
+  const home = view === 'home'
+  const openLead = (l: { id: string; leadDate: string }) => { setPicked(ym(l.leadDate)); setOpenId(l.id); go('month') }
+
   const account = (
     <AccountMenu
       email={session.user.email ?? ''}
@@ -120,13 +124,24 @@ export default function App() {
         view={view}
         onView={go}
         account={account}
-        summary={loaded && (
-          <SidebarSummary leads={leads} me={session.user.email ?? null} onOpen={(l) => { setPicked(ym(l.leadDate)); setOpenId(l.id); go('month') }} />
-        )}
+        noAside={home}
+        summary={loaded && <SidebarSummary leads={leads} me={session.user.email ?? null} onOpen={openLead} />}
       />
 
-      <main className="min-w-0 flex-1 px-4 pb-28 pt-4 md:px-8 md:pb-14 md:pt-7">
-        <div className="mx-auto max-w-[1120px]">
+      <main className={`min-w-0 flex-1 pb-28 md:pb-14 ${home ? 'pt-3 md:pt-0' : 'px-4 pt-4 md:px-8 md:pt-7'}`}>
+        {home && (
+          <Welcome
+            email={session.user.email ?? ''}
+            photo={avatars.urls[(session.user.email ?? '').toLowerCase()]}
+            leads={leads}
+            updates={updates}
+            loaded={loaded}
+            onView={go}
+            onOpen={openLead}
+            onSignOut={() => void supabase.auth.signOut()}
+          />
+        )}
+        <div className={`mx-auto max-w-[1120px] ${home ? 'px-4 pt-6 md:px-12 md:pt-10' : ''}`}>
           {error && (
             <p role="alert" className="mb-4 flex items-center justify-between rounded-card border border-danger px-4 py-2 text-danger">
               {error}
@@ -146,13 +161,13 @@ export default function App() {
               onSignOut={() => void supabase.auth.signOut()}
             />
           ) : !loaded ? (
-            <p className="px-4 py-7 text-center text-muted">Loading leads…</p>
+            !home && <p className="px-4 py-7 text-center text-muted">Loading leads…</p>
           ) : view === 'home' ? (
             <Overview
               hidden={prefs.hidden}
               leads={leads}
               updates={updates}
-              onOpen={(l) => { setPicked(ym(l.leadDate)); setOpenId(l.id); go('month') }}
+              onOpen={openLead}
               onAdd={() => { setPicked(todayYM()); setAdding(true); setView('month') }}
               onSeeLeads={() => go('month')}
             />

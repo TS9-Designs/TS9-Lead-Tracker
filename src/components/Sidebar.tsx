@@ -30,10 +30,12 @@ interface Props {
   account: ReactNode
   /** A short summary under the menu, on a computer only. */
   summary?: ReactNode
+  /** The dashboard has its menu across the top, so no sidebar there. The phone's bars stay. */
+  noAside?: boolean
 }
 
 /** A sidebar that stays in place on a computer; on a phone, the date and your photo on top and a floating tab bar. */
-export function Sidebar({ view, onView, account, summary }: Props) {
+export function Sidebar({ view, onView, account, summary, noAside = false }: Props) {
   return (
     <>
     <header className="flex items-center justify-between gap-2 px-6 pt-4 md:hidden">
@@ -54,6 +56,7 @@ export function Sidebar({ view, onView, account, summary }: Props) {
       ))}
     </nav>
 
+    {!noAside && (
     <aside className="sticky top-0 hidden h-screen w-[230px] shrink-0 flex-col gap-4 overflow-y-auto border-r border-line bg-soft p-3 md:flex">
       <div className="flex items-center gap-2.5 px-2.5 pt-2 text-[17px] font-semibold">
         <Logo className="h-8 w-9 text-fg" />
@@ -82,6 +85,7 @@ export function Sidebar({ view, onView, account, summary }: Props) {
       {summary}
       <div className="mt-auto border-t border-line pt-3 [&>div]:justify-between">{account}</div>
     </aside>
+    )}
     </>
   )
 }
