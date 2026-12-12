@@ -181,9 +181,10 @@ test("changes made while the connection was down show once it is back", async ({
 
 test('the stage can be changed in the lead window', async ({ page }) => {
   const dialog = await openLead(page, 'Avery Stone')
-  await dialog.getByLabel('Stage').selectOption('Call booked')
+  await dialog.getByRole('group', { name: 'Stage' }).getByRole('button', { name: 'Call booked' }).click()
 
   await expect.poll(() => lead('lead-1')?.stage).toBe('Call booked')
+  await expect(dialog.getByRole('button', { name: 'Call booked' })).toHaveAttribute('aria-pressed', 'true')
   // Booking a call dates it today, as on the Leads page.
   await expect(dialog.getByLabel('Call date')).toHaveValue(new Date().toLocaleDateString('en-CA'))
 })

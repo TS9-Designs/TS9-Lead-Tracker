@@ -53,18 +53,53 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-function Tile({ label, children, color }: { label: string; children: ReactNode; color?: string }) {
+function Tile({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <label
-      className="grid min-w-0 gap-0.5 rounded-card bg-soft px-3 pb-2 pt-2 text-caption text-muted ring-1 ring-line focus-within:ring-2 focus-within:ring-accent"
-      style={color ? { background: `color-mix(in srgb, ${color} 30%, var(--surface))`, borderColor: color } : undefined}
-    >
-      <span className={`flex items-center gap-1.5 ${color ? 'text-fg' : ''}`}>
-        {color && <span aria-hidden="true" className="size-2 rounded-full" style={{ background: color }} />}
-        {label}
-      </span>
+    <label className="grid min-w-0 gap-0.5 rounded-card bg-soft px-3 pb-2 pt-2 text-caption text-muted ring-1 ring-line focus-within:ring-2 focus-within:ring-accent">
+      {label}
       {children}
     </label>
+  )
+}
+
+const SHORT: Partial<Record<Stage, string>> = { 'New lead': 'New', 'Proposal sent': 'Proposal', 'Paid / started': 'Paid', 'City approval': 'City' }
+// Readable on each green, in both themes. Lost uses the theme's own text colour.
+const ON_STAGE: Partial<Record<Stage, string>> = { 'City approval': '#ffffff' }
+
+/** Every stage in order: click one to move the lead there. Done stages are tinted, the current one filled. */
+function StageBar({ l, onUpdate }: { l: Lead; onUpdate: Props['onUpdate'] }) {
+  const steps = STAGES.filter((s) => s !== 'Lost')
+  const at = steps.indexOf(l.stage as (typeof steps)[number])
+  const segment = (s: Stage, i: number) => {
+    const current = s === l.stage
+    const done = !current && i >= 0 && i < at
+    return (
+      <button
+        key={s}
+        aria-pressed={current}
+        title={STAGE_HINTS[s]}
+        onClick={() => !current && onUpdate(l.id, stagePatch(l, s))}
+        className={`min-h-9 min-w-0 cursor-pointer truncate rounded-control px-2 text-caption font-medium hover:ring-2 hover:ring-line-strong ${current ? 'font-semibold' : done ? 'text-fg' : 'bg-soft text-muted'} ${s === 'Lost' || current ? 'flex-none px-3' : 'flex-1'}`}
+        style={
+          current ? { background: STAGE_COLOR[s], color: ON_STAGE[s] ?? (s === 'Lost' ? 'var(--fg)' : '#020617') }
+          : done ? { background: `color-mix(in srgb, ${STAGE_COLOR[s]} 35%, var(--surface))` }
+          : undefined
+        }
+      >
+        <span className={current || s === 'Lost' ? '' : 'max-md:sr-only'}>{SHORT[s] ?? s}</span>
+        {current && SHORT[s] && <span className="sr-only"> ({s})</span>}
+      </button>
+    )
+  }
+  return (
+    <div>
+      <div role="group" aria-label="Stage" className="flex gap-1">
+        {steps.map(segment)}
+        <span className="w-2 shrink-0" aria-hidden="true" />
+        {segment('Lost', -1)}
+      </div>
+      <p className="mb-0 mt-1.5 text-caption text-muted">{STAGE_HINTS[l.stage]}</p>
+    </div>
   )
 }
 
@@ -260,18 +295,9 @@ export function Details({ l, entries, onUpdate, onRemove, onAddUpdate, onRemoveU
       <div className="flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="contents lg:flex lg:flex-col">
           <div className="order-1 grid gap-4 px-5 pb-5 pt-5">
+            <StageBar l={l} onUpdate={onUpdate} />
             <QuickActions l={l} />
             <div className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-2">
-              <Tile label="Stage" color={STAGE_COLOR[l.stage]}>
-                <select
-                  className={tileInput}
-                  value={l.stage}
-                  title={STAGE_HINTS[l.stage]}
-                  onChange={(e) => onUpdate(l.id, stagePatch(l, e.target.value as Stage))}
-                >
-                  {STAGES.map((s) => <option key={s} title={STAGE_HINTS[s]}>{s}</option>)}
-                </select>
-              </Tile>
               <Tile label="Call date">
                 <Text lead={l} field="callDate" type="date" label="Call date" onUpdate={onUpdate} className={tileInput} />
               </Tile>
