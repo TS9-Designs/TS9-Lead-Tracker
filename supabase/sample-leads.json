@@ -1,0 +1,140 @@
+[
+  {
+    "name": "Avery Stone",
+    "lead_date": "2026-12-12",
+    "source": "Meta lead ad",
+    "size_text": "6,000 sq ft",
+    "band": "big",
+    "type": "New home",
+    "location": "Springfield",
+    "stage": "New lead",
+    "call_date": null,
+    "phone": "555 0101",
+    "email": "",
+    "rate": 5,
+    "payments": [],
+    "note": "Sample lead"
+  },
+  {
+    "name": "Blake Rivers",
+    "lead_date": "2026-12-09",
+    "source": "Website",
+    "size_text": "1,800 sq ft",
+    "band": "small",
+    "type": "Kitchen remodel",
+    "location": "Shelbyville",
+    "stage": "Contacted",
+    "call_date": null,
+    "phone": "555 0102",
+    "email": "",
+    "rate": 5,
+    "payments": [],
+    "note": "Sample lead"
+  },
+  {
+    "name": "Casey Moore",
+    "lead_date": "2026-12-07",
+    "source": "Meta lead ad",
+    "size_text": "4,200 sq ft",
+    "band": "big",
+    "type": "Addition",
+    "location": "Ogdenville",
+    "stage": "Call booked",
+    "call_date": "2026-12-14",
+    "phone": "555 0103",
+    "email": "",
+    "rate": 5,
+    "payments": [],
+    "note": "Sample lead"
+  },
+  {
+    "name": "Drew Park",
+    "lead_date": "2026-11-30",
+    "source": "Referral",
+    "size_text": "2,400 sq ft",
+    "band": "small",
+    "type": "Bathroom",
+    "location": "Springfield",
+    "stage": "Proposal sent",
+    "call_date": null,
+    "phone": "555 0104",
+    "email": "",
+    "rate": 5,
+    "payments": [],
+    "note": "Sample lead"
+  },
+  {
+    "name": "Emery Quinn",
+    "lead_date": "2026-11-12",
+    "source": "Website",
+    "size_text": "3,500 sq ft",
+    "band": "big",
+    "type": "Garage conversion",
+    "location": "Capital City",
+    "stage": "Paid / started",
+    "call_date": null,
+    "phone": "555 0105",
+    "email": "",
+    "rate": 5,
+    "payments": [
+      {
+        "date": "2026-11-19",
+        "amount": 2500
+      }
+    ],
+    "note": "Sample lead"
+  },
+  {
+    "name": "Finley Cho",
+    "lead_date": "2026-10-28",
+    "source": "SMS reply",
+    "size_text": "5,100 sq ft",
+    "band": "big",
+    "type": "New home",
+    "location": "North Haverbrook",
+    "stage": "City approval",
+    "call_date": null,
+    "phone": "555 0106",
+    "email": "",
+    "rate": 5,
+    "payments": [
+      {
+        "date": "2026-11-04",
+        "amount": 2500
+      }
+    ],
+    "note": "Sample lead"
+  },
+  {
+    "name": "Gray Patel",
+    "lead_date": "2026-11-22",
+    "source": "Meta lead ad",
+    "size_text": "900 sq ft",
+    "band": "small",
+    "type": "Deck",
+    "location": "Shelbyville",
+    "stage": "Lost",
+    "call_date": null,
+    "phone": "555 0107",
+    "email": "",
+    "rate": 5,
+    "payments": [],
+    "note": "Sample lead"
+  },
+  {
+    "name": "Harper Diaz",
+    "lead_date": "2026-12-08",
+    "source": "Meta lead ad",
+    "size_text": "2,000 sq ft",
+    "band": "small",
+    "type": "Basement",
+    "location": "Springfield",
+    "stage": "New lead",
+    "call_date": null,
+    "phone": "555 0108",
+    "email": "",
+    "rate": 5,
+    "payments": [],
+    "note": "Sample lead"
+  }
+]

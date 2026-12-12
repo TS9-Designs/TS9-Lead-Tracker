@@ -181,9 +181,10 @@ test("changes made while the connection was down show once it is back", async ({
 
 test('the stage can be changed in the lead window', async ({ page }) => {
   const dialog = await openLead(page, 'Avery Stone')
-  await dialog.getByLabel('Stage').selectOption('Call booked')
+  await dialog.getByRole('group', { name: 'Stage' }).getByRole('button', { name: 'Call booked' }).click()
 
   await expect.poll(() => lead('lead-1')?.stage).toBe('Call booked')
+  await expect(dialog.getByRole('button', { name: 'Call booked' })).toHaveAttribute('aria-pressed', 'true')
   // Booking a call dates it today, as on the Leads page.
   await expect(dialog.getByLabel('Call date')).toHaveValue(new Date().toLocaleDateString('en-CA'))
 })
@@ -195,4 +196,18 @@ test('Close stays in reach at the bottom of a long lead window', async ({ page }
   await expect(dialog.getByRole('button', { name: 'Close' })).toBeInViewport()
   await dialog.getByRole('button', { name: 'Close' }).click()
   await expect(dialog).toBeHidden()
+})
+
+test('a quick update adds the line and moves a new lead on to Contacted', async ({ page }) => {
+  const dialog = await openLead(page, 'Avery Stone')
+  await dialog.getByRole('group', { name: 'Quick updates' }).getByRole('button', { name: /^Called, no answer/ }).click()
+
+  await expect(dialog.getByRole('listitem').filter({ hasText: 'Called, no answer.' })).toBeVisible()
+  await expect.poll(() => lead('lead-1')?.stage).toBe('Contacted')
+  expect(db.lead_updates).toEqual([expect.objectContaining({ lead_id: 'lead-1', body: 'Called, no answer.', author: ME })])
+
+  // Already contacted: another call is logged, and the stage stays put.
+  await dialog.getByRole('button', { name: /^Left a voicemail/ }).click()
+  await expect(dialog.getByRole('listitem').filter({ hasText: 'Left a voicemail.' })).toBeVisible()
+  expect(lead('lead-1')?.stage).toBe('Contacted')
 })

@@ -142,6 +142,20 @@ export const shiftMonth = (m: string, k: number) => {
 export const stagePatch = (l: Lead, stage: Stage): Partial<Lead> =>
   stage === 'Call booked' && !l.callDate ? { stage, callDate: todayStr() } : { stage }
 
+/** One-tap progress lines in the lead window. Each moves the lead forward to its stage, if it isn't there yet. */
+export const QUICK_UPDATES: { label: string; body: string; stage: Stage }[] = [
+  { label: 'Called, no answer', body: 'Called, no answer.', stage: 'Contacted' },
+  { label: 'Left a voicemail', body: 'Left a voicemail.', stage: 'Contacted' },
+  { label: 'Texted', body: 'Sent a text.', stage: 'Contacted' },
+  { label: 'Emailed', body: 'Sent an email.', stage: 'Contacted' },
+  { label: 'Booked a call', body: 'Booked a call.', stage: 'Call booked' },
+  { label: 'Sent the price', body: 'Sent the price.', stage: 'Proposal sent' },
+]
+
+/** The change that moves a lead forward to `stage`, or null if it is already there or past it, or lost. */
+export const forwardTo = (l: Lead, stage: Stage): Partial<Lead> | null =>
+  l.stage !== 'Lost' && STAGES.indexOf(stage) > STAGES.indexOf(l.stage) ? stagePatch(l, stage) : null
+
 export const monthLabel = (m: string) => {
   const [y, mo] = m.split('-').map(Number)
   return new Date(y, mo - 1, 1).toLocaleString('en-US', { month: 'long', year: 'numeric' })

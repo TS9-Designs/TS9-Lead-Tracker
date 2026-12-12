@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from 'react'
+import { faPlus } from '@fortawesome/free-solid-svg-icons'
 import { SOURCES, bandOf, todayStr, ym, type Band, type Source } from '../lib/leads'
+import { Svg } from './Svg'
 
 interface Props {
   month: string
@@ -39,9 +41,12 @@ export function AddLead({ month, startOpen = false, onAdd }: Props) {
 
   const label = 'grid gap-1 text-caption text-muted'
   return (
-    <details open={open} onToggle={(e) => setOpen(e.currentTarget.open)} className="mt-6 rounded-card border border-line bg-surface px-4">
-      <summary className="cursor-pointer py-3 text-small font-semibold">Add a lead</summary>
-      <form onSubmit={submit} className="pb-4">
+    <details open={open} onToggle={(e) => setOpen(e.currentTarget.open)} className="mt-6 rounded-2xl bg-surface px-5 shadow-sm ring-1 ring-line">
+      <summary className="flex cursor-pointer list-none items-center gap-2.5 py-4 text-body font-semibold">
+        <span aria-hidden="true" className="grid size-7 place-items-center rounded-full bg-accent-soft text-fg ring-1 ring-gold/40"><Svg icon={faPlus} className="w-[1em] text-caption" /></span>
+        Add a lead
+      </summary>
+      <form onSubmit={submit} className="pb-5">
         <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-x-5 gap-y-3.5">
           <label className={label}>Name<input className="field text-fg" required placeholder="Name as it appears in Meta" value={name} onChange={(e) => setName(e.target.value)} /></label>
           <label className={label}>Date<input className="field text-fg" type="date" required value={date} onChange={(e) => setDate(e.target.value)} /></label>
@@ -62,7 +67,7 @@ export function AddLead({ month, startOpen = false, onAdd }: Props) {
             </select>
           </label>
         </div>
-        <button className="btn btn-primary mt-3" type="submit">Add lead</button>
+        <button className="btn btn-primary mt-4" type="submit">Add lead</button>
       </form>
     </details>
   )

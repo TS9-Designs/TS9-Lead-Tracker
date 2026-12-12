@@ -15,6 +15,9 @@ import { useRequests } from '../lib/requestsContext'
 import { searchLeads } from '../lib/search'
 import { dialable } from '../lib/team'
 import { capturedLabel, shortDate } from '../lib/dates'
+import { faPhone } from '@fortawesome/free-solid-svg-icons'
+import { LeadAvatar } from './LeadAvatar'
+import { Svg } from './Svg'
 
 interface Props {
   leads: Lead[] // every lead, any month
@@ -51,7 +54,9 @@ function activity(l: Lead, entries: ProgressEntry[], waiting?: AttentionItem['ki
   return { text: l.capturedAt ? capturedLabel(l.capturedAt) : shortDate(l.leadDate), late: false }
 }
 
-const grid = 'md:grid md:grid-cols-[minmax(0,1.2fr)_minmax(0,1.5fr)_150px_150px_130px] md:items-center md:gap-4'
+// A phone shows each lead as a small card (initials, name and project, stage and activity, a call button);
+// a wider screen lines them up in columns.
+const cols = 'md:grid-cols-[2rem_minmax(0,1.2fr)_minmax(0,1.5fr)_160px_150px_120px] md:gap-x-4'
 
 /** Every lead on one line, with the people waiting on you at the top. */
 export function LeadList({ leads, monthLeads, updates, query, me, onUpdate, onOpen }: Props) {
@@ -82,35 +87,54 @@ export function LeadList({ leads, monthLeads, updates, query, me, onUpdate, onOp
     const a = activity(l, entries.get(l.id) ?? [], shownAbove.has(l.id) ? waiting.get(l.id) : undefined)
     const detail = [sizeLabel(l.sizeText), l.location].filter(Boolean).join(' · ')
     return (
-      <li key={l.id} className={`border-b border-line py-2.5 text-small ${grid}`}>
-        <div className="flex min-w-0 items-center gap-2">
-          <button className="min-w-0 cursor-pointer truncate text-left font-semibold hover:underline" onClick={() => onOpen(l.id)}>
+      <li
+        key={l.id}
+        className={`relative -mx-2 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-control px-2 py-3 text-small before:absolute before:inset-x-2 before:bottom-0 before:h-px before:bg-line hover:bg-soft ${cols}`}
+      >
+        <LeadAvatar name={l.name} stage={l.stage} className="row-span-3 size-9 self-start text-caption md:row-span-1 md:size-8 md:self-center" />
+        <div className="col-start-2 flex min-w-0 items-center gap-2 md:row-start-1">
+          {/* Stretched over the whole row, so anywhere on it opens the lead. */}
+          <button className="min-w-0 cursor-pointer truncate text-left font-semibold after:absolute after:inset-0 after:rounded-control" onClick={() => onOpen(l.id)}>
             {l.name || '(no name)'}
           </button>
-          {asked.has(l.id) && <span className="shrink-0 rounded-control bg-accent-soft px-1.5 text-caption text-accent" title="A request is waiting on this lead">asked</span>}
+          {asked.has(l.id) && <span className="shrink-0 rounded-button bg-accent-soft px-2 text-caption font-medium text-fg ring-1 ring-gold/40" title="A request is waiting on this lead">asked</span>}
         </div>
-        <div className="min-w-0">
+        <div className="col-start-2 min-w-0 md:col-start-3 md:row-start-1">
           <div className="truncate">{l.type || '—'}</div>
           {detail && <div className="truncate text-caption text-muted" title={detail}>{detail}</div>}
         </div>
-        <div className="mt-1 flex items-center gap-2 md:mt-0">
-          <span className="size-2.5 shrink-0 rounded-full" style={{ background: STAGE_COLOR[l.stage] }} aria-hidden="true" />
-          <select
-            className="cell appearance-none"
-            aria-label={`Stage for ${l.name}`}
-            value={l.stage}
-            onChange={(e) => onUpdate(l.id, stagePatch(l, e.target.value as Stage))}
+        <div className="col-start-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 md:contents">
+          <label
+            className="relative z-10 inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-button py-0.5 pl-2 pr-1 md:col-start-4 md:row-start-1"
+            style={{ background: `color-mix(in srgb, ${STAGE_COLOR[l.stage]} 30%, var(--surface))` }}
           >
-            {STAGES.map((s) => <option key={s}>{s}</option>)}
-          </select>
+            <span className="size-2 shrink-0 rounded-full" style={{ background: STAGE_COLOR[l.stage] }} aria-hidden="true" />
+            <select
+              className="cursor-pointer appearance-none bg-transparent pr-1 text-caption [field-sizing:content] font-medium text-fg outline-none"
+              aria-label={`Stage for ${l.name}`}
+              value={l.stage}
+              onChange={(e) => onUpdate(l.id, stagePatch(l, e.target.value as Stage))}
+            >
+              {STAGES.map((s) => <option key={s}>{s}</option>)}
+            </select>
+          </label>
+          <div className={`flex items-center gap-1.5 text-caption md:col-start-5 md:row-start-1 md:text-small ${a.late ? 'font-medium text-danger' : 'text-muted'}`}>
+            {a.late && <span className="size-1.5 shrink-0 rounded-full bg-danger" aria-hidden="true" />}
+            {a.text}
+          </div>
         </div>
-        <div className={`mt-1 md:mt-0 ${a.late ? 'text-danger' : 'text-muted'}`}>{a.text}</div>
-        <div className="mt-1 tabular-nums md:mt-0">
-          {/* Tapping the number dials it on a phone; on a computer it is just there to read or copy. */}
+        <div className="col-start-3 row-span-3 row-start-1 tabular-nums md:col-start-6 md:row-span-1">
           {l.phone && (
             <>
-              <a className="text-fg underline underline-offset-2 md:hidden" href={`tel:${dialable(l.phone)}`}>{l.phone}</a>
-              <span className="hidden md:inline">{l.phone}</span>
+              {/* Tapping it dials on a phone; on a computer the number is there to read or copy. */}
+              <a
+                className="btn btn-primary relative z-10 size-10 px-0 md:hidden"
+                href={`tel:${dialable(l.phone)}`}
+                aria-label={`Call ${l.name || l.phone}`}
+              >
+                <Svg icon={faPhone} className="w-[1em]" />
+              </a>
+              <span className="relative z-10 hidden md:inline">{l.phone}</span>
             </>
           )}
         </div>
@@ -118,10 +142,14 @@ export function LeadList({ leads, monthLeads, updates, query, me, onUpdate, onOp
     )
   }
 
-  const section = (title: string, note: ReactNode, items: Lead[], empty: string) => (
+  const section = (title: string, note: ReactNode, items: Lead[], empty: string, dot?: string) => (
     <section className="mt-7" aria-label={title}>
-      <div className="flex items-baseline justify-between gap-3 border-b border-fg pb-2 text-small">
-        <h2 className="m-0 font-semibold">{title}</h2>
+      <div className="flex items-baseline justify-between gap-3 border-b border-line-strong pb-2 text-small">
+        <h2 className="m-0 flex items-center gap-2 font-semibold">
+          {dot && <span className={`size-2 rounded-full ${dot}`} aria-hidden="true" />}
+          {title}
+          <span className="rounded-button bg-soft px-2 text-caption font-medium text-muted">{items.length}</span>
+        </h2>
         <span className="text-caption text-muted">{note}</span>
       </div>
       {items.length === 0 ? <p className="py-4 text-small text-muted">{empty}</p> : <ul>{items.map(row)}</ul>}
@@ -142,13 +170,16 @@ export function LeadList({ leads, monthLeads, updates, query, me, onUpdate, onOp
             key={t}
             aria-pressed={t === tab}
             onClick={() => { setTab(t); setAllUrgent(false) }}
-            className="shrink-0 cursor-pointer border-b-2 border-transparent pb-2.5 text-muted hover:text-fg aria-pressed:border-fg aria-pressed:font-semibold aria-pressed:text-fg"
+            className="group flex shrink-0 cursor-pointer items-center gap-1.5 border-b-2 border-transparent pb-2.5 text-muted hover:text-fg aria-pressed:border-fg aria-pressed:font-semibold aria-pressed:text-fg"
           >
-            {t === 'New lead' ? 'New' : t === 'Paid / started' ? 'Paid' : t} <span className="font-normal text-muted">{count(t)}</span>
+            {t !== 'All' && <span className="size-2 rounded-full" style={{ background: STAGE_COLOR[t] }} aria-hidden="true" />}
+            {t === 'New lead' ? 'New' : t === 'Paid / started' ? 'Paid' : t}
+            <span className="rounded-button bg-soft px-1.5 text-caption font-medium text-muted group-aria-pressed:bg-fg group-aria-pressed:text-bg">{count(t)}</span>
           </button>
         ))}
       </div>
-      <div className={`mt-4 hidden text-caption text-muted ${grid}`} aria-hidden="true">
+      <div className={`mt-4 hidden text-caption text-muted md:grid ${cols}`} aria-hidden="true">
+        <span />
         <span>Name</span><span>Project</span><span>Stage</span><span>Last activity</span><span>Phone</span>
       </div>
       {urgent.length > 0 &&
@@ -161,6 +192,7 @@ export function LeadList({ leads, monthLeads, updates, query, me, onUpdate, onOp
           ) : `${urgent.length} waiting`,
           top,
           '',
+          'bg-gold',
         )}
       {section(urgent.length > 0 ? 'Everyone else' : 'Leads', 'Newest first', rest, 'No leads here this month.')}
     </>

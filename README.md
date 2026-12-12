@@ -27,11 +27,27 @@ Automatic lead and booking sync is described in `docs/AUTOMATION.md`.
 
 `npm run test:e2e` opens the app in a real browser (computer and phone sizes) and checks moving between pages, Back and refresh, opening and closing a lead, the loading placeholders, and changing leads: adding, editing, progress updates, payments, deleting, a teammate's changes showing live, and the date and this month's numbers turning over at midnight. It runs against a pretend Supabase (`e2e/fake-supabase.ts`) with made-up leads, so it needs no account or authenticator code and never touches real data. The pretend Supabase keeps what the app saves and announces each change over its live connection, as the real one does, so tests can check what reached the database. It can run while `npm run dev` is open.
 
+`e2e/accessibility.e2e.ts` also runs axe on every page and the lead window, in light and dark: missing labels, low colour contrast, broken ARIA and the like fail the tests, with each problem and the element it was found on.
+
 The first time, install the browser: `npx playwright install chromium`.
 
 GitHub runs all the checks on every pull request and after each merge to `main` (`.github/workflows/checks.yml`): lint, types, build, unit tests and browser tests. The pull request shows a mark for each. When the browser tests fail, the run keeps a recording of each failed test under its Artifacts, which `npx playwright show-trace` opens.
 
-Every pull request also gets a Netlify deploy preview, linked in a comment on the pull request. Previews use the real Supabase project, so changes made there change real leads.
+Every pull request also gets a Netlify deploy preview, linked in a comment on the pull request. A strip along the top of each preview says which database it uses.
+
+### A test database for previews
+
+Until previews have their own Supabase project, they use the real one and the strip warns in red that changes there change real leads. To give them their own:
+
+1. Create a second Supabase project (the free plan is enough), for example `ts9-lead-tracker-previews`.
+2. In its SQL editor, run `supabase/schema.sql`, then every file in `supabase/migrations/` in order.
+3. Load the made-up leads: `SUPABASE_URL=<test project url> SUPABASE_SERVICE_ROLE_KEY=<test project service key> node scripts/seed.mjs supabase/sample-leads.json`.
+4. Turn on email sign-up as in Setup step 2, create an account in a preview, set up its authenticator, and approve it in the test project with `insert into public.team_members (email) values ('you@example.com');`.
+5. In Netlify, Site configuration > Environment variables, give each of these a different value for **Deploy Previews** and **Branch deploys** only, keeping production as it is:
+   - `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`: the test project's address and anon key.
+   - `SUPABASE_URL` and `SUPABASE_SECRET_KEY`: the same address and the test project's secret key, so the functions in previews use it too.
+   - `VITE_PREVIEW_DATA`: `test`. The strip then says the preview has test data.
+6. Re-run the latest deploy preview (Deploys > Trigger deploy) to pick the values up.
 
 ## Deploy (Netlify or Vercel)
 
