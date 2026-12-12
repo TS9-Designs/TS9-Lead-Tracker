@@ -9,6 +9,7 @@ export interface Env {
   RESEND_API_KEY?: string
   NOTIFY_FROM?: string
   APP_URL?: string
+  WEEKLY_TO?: string
   MAILCHIMP_API_KEY?: string
   META_ACCESS_TOKEN?: string
   META_AD_ACCOUNT_ID?: string
