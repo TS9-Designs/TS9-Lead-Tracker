@@ -3,6 +3,7 @@ import { money, todayYM, type Lead } from '../lib/leads'
 import { summarizeYear, yearsWithData } from '../lib/years'
 import { Bone } from './Bone'
 import { PageHeader } from './PageHeader'
+import { Sources } from './Sources'
 
 const monthName = (m: string) => new Date(`${m}-01T12:00:00`).toLocaleString('en-US', { month: 'long' })
 
@@ -102,6 +103,8 @@ export function AllMonths({ loaded, leads, onPick }: { loaded: boolean; leads: L
         <span className={`hidden md:block ${num}`}>{money(total.bonus)}</span>
       </div>
       <p className="mt-3 text-caption text-muted">Leads, calls and paid count by the month the lead came in. Fees and bonus count by the month the payment was made.</p>
+
+      <Sources leads={leads} year={year} />
     </section>
   )
 }
