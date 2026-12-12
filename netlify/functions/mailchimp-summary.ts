@@ -14,15 +14,11 @@ interface CampaignsReply {
   }[]
 }
 
-/** Reads audience size and recent email results from Mailchimp. Only totals leave this function, never contacts. */
-export async function handleMailchimp(req: Request, env: Env): Promise<Response> {
-  if (req.method !== 'GET') return json(405, { error: 'GET only' })
-  if (!env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) return json(500, { error: 'Not configured' })
-  if (!(await teamMember(req, env))) return json(401, { error: 'Sign in first' })
-
+/** Audience size and recent email results from Mailchimp. Only totals leave here, never contacts. */
+export async function readMailchimp(env: Env): Promise<MailchimpSummary> {
   const key = env.MAILCHIMP_API_KEY ?? ''
   const server = key.split('-')[1] ?? ''
-  if (!/^[a-z]+\d+$/.test(server)) return json(200, { configured: false })
+  if (!/^[a-z]+\d+$/.test(server)) return { configured: false }
 
   const get = async <T>(path: string): Promise<T> => {
     const res = await fetch(`https://${server}.api.mailchimp.com/3.0/${path}`, {
@@ -42,7 +38,7 @@ export async function handleMailchimp(req: Request, env: Env): Promise<Response>
   ])
 
   const stats = lists.lists[0]?.stats
-  const summary: MailchimpSummary = {
+  return {
     configured: true,
     contacts: stats?.total_contacts ?? 0,
     emailSubscribers: stats?.member_count ?? 0,
@@ -54,7 +50,14 @@ export async function handleMailchimp(req: Request, env: Env): Promise<Response>
       clickRate: c.report_summary?.click_rate ?? null,
     })),
   }
-  return json(200, summary)
+}
+
+/** The dashboard's Mailchimp figures, for signed-in team members. */
+export async function handleMailchimp(req: Request, env: Env): Promise<Response> {
+  if (req.method !== 'GET') return json(405, { error: 'GET only' })
+  if (!env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) return json(500, { error: 'Not configured' })
+  if (!(await teamMember(req, env))) return json(401, { error: 'Sign in first' })
+  return json(200, await readMailchimp(env))
 }
 
 export default async (req: Request) => {

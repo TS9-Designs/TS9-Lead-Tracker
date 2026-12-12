@@ -38,14 +38,10 @@ export function lastTwoWeeks(today: string) {
   return { week: { since: day(7), until: day(1) }, before: { since: day(14), until: day(8) } }
 }
 
-/** Reads ad spend and lead counts from Meta. Read only. */
-export async function handleMetaAds(req: Request, env: Env): Promise<Response> {
-  if (req.method !== 'GET') return json(405, { error: 'GET only' })
-  if (!env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) return json(500, { error: 'Not configured' })
-  if (!(await teamMember(req, env))) return json(401, { error: 'Sign in first' })
-
+/** Ad spend and lead counts from Meta: this month, the last two weeks and all time. Read only. */
+export async function readMetaAds(env: Env): Promise<MetaAdsSummary> {
   const token = env.META_ACCESS_TOKEN?.trim()
-  if (!token) return json(200, { configured: false })
+  if (!token) return { configured: false }
   const account = (env.META_AD_ACCOUNT_ID || ACCOUNT).replace(/\D/g, '')
 
   const get = async (when: string) => {
@@ -66,8 +62,15 @@ export async function handleMetaAds(req: Request, env: Env): Promise<Response> {
     get(range(weeks.week)),
     get(range(weeks.before)),
   ])
-  const summary: MetaAdsSummary = { configured: true, month, previous, allTime, week, lastWeek }
-  return json(200, summary)
+  return { configured: true, month, previous, allTime, week, lastWeek }
+}
+
+/** The dashboard's Meta ads figures, for signed-in team members. */
+export async function handleMetaAds(req: Request, env: Env): Promise<Response> {
+  if (req.method !== 'GET') return json(405, { error: 'GET only' })
+  if (!env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) return json(500, { error: 'Not configured' })
+  if (!(await teamMember(req, env))) return json(401, { error: 'Sign in first' })
+  return json(200, await readMetaAds(env))
 }
 
 export default async (req: Request) => {
