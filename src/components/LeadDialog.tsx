@@ -66,7 +66,7 @@ export function LeadDialog({ lead, entries, onClose, error, onDismissError, onRe
           <LeadAvatar name={lead.name} stage={lead.stage} className="size-11 text-body" />
           <div className="min-w-0 flex-1">
             <h2 id={title} className="m-0 truncate text-title font-semibold tracking-tight">{lead.name || '(no name)'}</h2>
-            {summary && <p className="m-0 truncate text-small text-muted">{summary}</p>}
+            {summary && <p className="m-0 truncate text-small text-fg/75">{summary}</p>}
           </div>
           <button
             className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-muted hover:bg-surface hover:text-fg"

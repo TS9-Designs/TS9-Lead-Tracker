@@ -27,6 +27,8 @@ Automatic lead and booking sync is described in `docs/AUTOMATION.md`.
 
 `npm run test:e2e` opens the app in a real browser (computer and phone sizes) and checks moving between pages, Back and refresh, opening and closing a lead, the loading placeholders, and changing leads: adding, editing, progress updates, payments, deleting, a teammate's changes showing live, and the date and this month's numbers turning over at midnight. It runs against a pretend Supabase (`e2e/fake-supabase.ts`) with made-up leads, so it needs no account or authenticator code and never touches real data. The pretend Supabase keeps what the app saves and announces each change over its live connection, as the real one does, so tests can check what reached the database. It can run while `npm run dev` is open.
 
+`e2e/accessibility.e2e.ts` also runs axe on every page and the lead window, in light and dark: missing labels, low colour contrast, broken ARIA and the like fail the tests, with each problem and the element it was found on.
+
 The first time, install the browser: `npx playwright install chromium`.
 
 GitHub runs all the checks on every pull request and after each merge to `main` (`.github/workflows/checks.yml`): lint, types, build, unit tests and browser tests. The pull request shows a mark for each. When the browser tests fail, the run keeps a recording of each failed test under its Artifacts, which `npx playwright show-trace` opens.

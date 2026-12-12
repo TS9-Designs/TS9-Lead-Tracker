@@ -59,7 +59,7 @@ function Tile({ label, children, color }: { label: string; children: ReactNode; 
       className="grid min-w-0 gap-0.5 rounded-card bg-soft px-3 pb-2 pt-2 text-caption text-muted ring-1 ring-line focus-within:ring-2 focus-within:ring-accent"
       style={color ? { background: `color-mix(in srgb, ${color} 30%, var(--surface))`, borderColor: color } : undefined}
     >
-      <span className="flex items-center gap-1.5">
+      <span className={`flex items-center gap-1.5 ${color ? 'text-fg' : ''}`}>
         {color && <span aria-hidden="true" className="size-2 rounded-full" style={{ background: color }} />}
         {label}
       </span>

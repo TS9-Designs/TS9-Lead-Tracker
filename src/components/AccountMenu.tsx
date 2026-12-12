@@ -13,9 +13,10 @@ interface Props {
 export function AccountMenu({ email, photo, onProfile, onSignOut }: Props) {
   return (
     <div className="flex items-center justify-end gap-1">
-      <button aria-label="Your profile" className="flex min-w-0 cursor-pointer items-center gap-2 rounded-full p-1 text-left hover:bg-soft md:pr-3" title={email} onClick={onProfile}>
+      <button className="flex min-w-0 cursor-pointer items-center gap-2 rounded-full p-1 text-left hover:bg-soft md:pr-3" title={email} onClick={onProfile}>
         <Avatar email={email} url={photo} className="size-8 text-caption" />
-        <span className="hidden md:inline max-w-[160px] truncate text-small font-medium">{firstName(email)}</span>
+        <span className="sr-only">Your profile</span>
+        <span className="hidden md:inline max-w-[160px] truncate text-small font-medium"><span className="sr-only">: </span>{firstName(email)}</span>
       </button>
       <button aria-label="Sign out" title="Sign out" className="hidden md:block cursor-pointer rounded-button p-1.5 text-muted hover:bg-soft hover:text-fg" onClick={onSignOut}>
         <Icon name="signOut" />
