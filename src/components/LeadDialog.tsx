@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, type ComponentProps } from 'react'
 import type { Lead, ProgressEntry } from '../lib/leads'
 import { Details } from './LeadTable'
+import { ErrorBanner } from './ErrorBanner'
 
 type DetailsProps = ComponentProps<typeof Details>
 
@@ -8,6 +9,8 @@ interface Props {
   lead: Lead
   entries: ProgressEntry[]
   onClose: () => void
+  error: string | null
+  onDismissError: () => void
   onUpdate: DetailsProps['onUpdate']
   onRemove: DetailsProps['onRemove']
   onAddUpdate: DetailsProps['onAddUpdate']
@@ -19,7 +22,7 @@ interface Props {
  * and closes it on Escape; the page behind stops scrolling (index.css). It animates in and out with the page's
  * view transition, under the name "lead".
  */
-export function LeadDialog({ lead, entries, onClose, onRemove, ...handlers }: Props) {
+export function LeadDialog({ lead, entries, onClose, error, onDismissError, onRemove, ...handlers }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const title = useId()
 
@@ -57,6 +60,14 @@ export function LeadDialog({ lead, entries, onClose, onRemove, ...handlers }: Pr
         </div>
         <Details l={lead} entries={entries} onRemove={(id) => { onRemove(id); onClose() }} {...handlers} />
       </div>
+      {/* Pinned to the screen, so it shows however far down the form you are. */}
+      {error && (
+        <ErrorBanner
+          message={error}
+          onDismiss={onDismissError}
+          className="fixed inset-x-4 bottom-4 mx-auto max-w-3xl bg-surface shadow-lg"
+        />
+      )}
     </dialog>
   )
 }
