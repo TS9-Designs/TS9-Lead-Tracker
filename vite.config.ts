@@ -2,6 +2,10 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vite'
 
+// Netlify says which kind of build this is (production, deploy-preview, branch-deploy). Pass it to the app,
+// which labels previews so nobody mistakes one for the live site.
+process.env.VITE_DEPLOY_CONTEXT ??= process.env.CONTEXT ?? ''
+
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   build: {
