@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, type ComponentProps } from 'react'
 import type { Lead, ProgressEntry } from '../lib/leads'
-import { Details } from './LeadTable'
+import { Details } from './LeadDetails'
 import { ErrorBanner } from './ErrorBanner'
 
 type DetailsProps = ComponentProps<typeof Details>
@@ -49,13 +49,13 @@ export function LeadDialog({ lead, entries, onClose, error, onDismissError, onRe
       onCancel={(e) => { e.preventDefault(); onClose() }}
       // A click on the dimmed space around the window (the dialog itself, not its contents) closes it.
       onClick={(e) => e.target === e.currentTarget && onClose()}
-      className="fixed inset-0 m-0 size-full max-h-none max-w-none overflow-y-auto border-0 bg-transparent p-4 text-fg outline-none backdrop:bg-black/40"
+      className="fixed inset-0 m-0 size-full max-h-none max-w-none overflow-y-auto border-0 bg-transparent p-0 text-fg outline-none backdrop:bg-black/40"
     >
-      <div className="mx-auto my-8 w-full max-w-3xl overflow-hidden rounded-card border border-line bg-surface shadow-xl [view-transition-name:lead]">
-        <div className="flex items-center justify-between gap-3 px-4 py-3">
-          <h2 id={title} className="m-0 min-w-0 text-body font-semibold">
-            <span className="truncate">{lead.name}</span> <span className="font-normal text-muted">· {lead.stage}</span>
-          </h2>
+      {/* Fills a phone's screen; a card over the page on a computer. */}
+      <div className="min-h-full w-full bg-surface [view-transition-name:lead] md:mx-auto md:my-8 md:min-h-0 md:max-w-3xl md:rounded-card md:border md:border-line md:shadow-xl">
+        {/* Stays at the top while the details scroll, so Close is always in reach. */}
+        <div className="sticky top-0 z-10 mb-4 flex items-center justify-between gap-3 border-b border-line bg-surface px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] md:rounded-t-card">
+          <h2 id={title} className="m-0 min-w-0 truncate text-heading font-semibold">{lead.name || '(no name)'}</h2>
           <button className="cursor-pointer rounded-button px-2 py-0.5 text-muted hover:text-fg" onClick={onClose}>Close</button>
         </div>
         <Details l={lead} entries={entries} onRemove={(id) => { onRemove(id); onClose() }} {...handlers} />

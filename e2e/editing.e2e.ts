@@ -178,3 +178,21 @@ test("changes made while the connection was down show once it is back", async ({
 
   await expect(page.getByRole('button', { name: 'Avery Stone-Lee', exact: true })).toBeVisible({ timeout: 15_000 })
 })
+
+test('the stage can be changed in the lead window', async ({ page }) => {
+  const dialog = await openLead(page, 'Avery Stone')
+  await dialog.getByLabel('Stage').selectOption('Call booked')
+
+  await expect.poll(() => lead('lead-1')?.stage).toBe('Call booked')
+  // Booking a call dates it today, as on the Leads page.
+  await expect(dialog.getByLabel('Call date')).toHaveValue(new Date().toLocaleDateString('en-CA'))
+})
+
+test('Close stays in reach at the bottom of a long lead window', async ({ page }) => {
+  const dialog = await openLead(page, 'Avery Stone')
+  await dialog.getByRole('button', { name: 'Delete lead' }).scrollIntoViewIfNeeded()
+
+  await expect(dialog.getByRole('button', { name: 'Close' })).toBeInViewport()
+  await dialog.getByRole('button', { name: 'Close' }).click()
+  await expect(dialog).toBeHidden()
+})
