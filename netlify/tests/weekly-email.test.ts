@@ -24,14 +24,49 @@ describe('the Monday email', () => {
       ],
     })
     expect(subject).toBe('Your week: 1 new lead, 1 call coming up, 2 to follow up')
-    expect(text).toMatch(/^Good morning, Nadif,\n\nHere is the week of Dec 7 to Dec 13\./)
+    expect(text).toMatch(/^Good morning, Nadif,\n\nWeek of Dec 7 to Dec 13\./)
     expect(text).toContain('NEW LEADS: 1\n  • Avery Stone — Kitchen remodel · Springfield · Meta lead ad\n')
     expect(text).not.toContain('Too Old')
     expect(text).toContain('CALLS THIS WEEK: 1\n  • Blake Rivers — Wed, Dec 16 · 555 0102')
     expect(text).toContain('  • Quiet Casey — No update for 13 days.')
-    expect(text).toContain('PAID LAST WEEK: $2,000 from 1 payment (bonus $100)')
+    expect(text).toContain('PAID LAST WEEK\n  • $2,000 from 1 payment (bonus $100)')
     expect(text).not.toContain('MARKETING')
     expect(text).toContain('Open the tracker: https://t.example')
+  })
+
+  const week = [
+    lead({ name: 'Avery Stone', leadDate: '2026-12-10', source: 'Referral', stage: 'New lead', updatedAt: '2026-12-10T12:00:00Z', phone: '555 0101' }),
+    lead({ name: 'Blake Rivers', stage: 'Call booked', callDate: '2026-12-16', phone: '(555) 010-2', type: 'ADU', location: 'Oak Park', sizeText: '800 sq ft' }),
+    lead({ name: 'Paid Drew', stage: 'Paid / started', rate: 10, payments: [{ date: '2026-12-09', amount: 2000 }, { date: '2026-12-02', amount: 1000 }, { date: '2026-11-20', amount: 500 }] }),
+  ]
+
+  it('gives the owner his calls in full, then the money he owes', () => {
+    const { subject, text, html } = weeklyEmail({ ...base, role: 'owner', leads: week })
+    expect(subject).toBe('Your week: 1 call coming up, 1 to get back to, $2,000 paid last week')
+    expect(text.indexOf('YOUR CALLS THIS WEEK')).toBeLessThan(text.indexOf('NEW LEADS'))
+    expect(text).toContain('  • Blake Rivers — Wed, Dec 16 · ADU · Oak Park · 800 sq ft · (555) 010-2')
+    expect(text).toContain('GET BACK TO: 1\n  • Avery Stone — New lead, nobody in touch for 4 days. · 555 0101')
+    expect(text).toContain('  • This month so far: $3,000. All of last month: $500.')
+    expect(text).toContain('  • Bonus owed: $200 for last week, $300 this month so far.')
+    expect(text).toContain('NEW LEADS: 1\n  • Avery Stone\n')
+    expect(html).toContain('<a href="tel:5550102"')
+  })
+
+  it('gives marketing the leads, the sources and the bonus, with calls only as counts', () => {
+    const period = (spend: number, leads: number) => ({ spend, leads, reach: 0 })
+    const { subject, text } = weeklyEmail({
+      ...base,
+      name: 'Martin',
+      role: 'marketing',
+      leads: [...week, lead({ name: 'Meta One', source: 'Meta lead ad', leadDate: '2026-06-01' })],
+      ads: { configured: true, month: period(0, 0), previous: period(0, 0), allTime: period(900, 30), week: period(120, 6), lastWeek: period(100, 4) },
+    })
+    expect(subject).toBe('Your week: 1 new lead, $200 bonus last week')
+    expect(text).toContain('NEW LEADS: 1\n  • Avery Stone — Referral\n')
+    expect(text).toContain('  • Meta lead ad turns the most leads into paying clients this year (33%).\n  • Meta ads have cost $900 so far, and those leads have paid $3,500.')
+    expect(text).toContain('YOUR BONUS\n  • $200 for last week (clients paid $2,000 from 1 payment).\n  • $300 this month so far.')
+    expect(text).toContain('CALLS AND FOLLOW-UPS\n  • 1 call booked this week, 1 lead waiting on a follow-up.')
+    expect(text).not.toContain('(555) 010-2')
   })
 
   it('has a designed version that greets the reader and escapes what leads typed', () => {
@@ -67,10 +102,11 @@ describe('sending it', () => {
   const env = { SUPABASE_URL: 'https://x.supabase.co', SUPABASE_SECRET_KEY: 'k', RESEND_API_KEY: 're_test', NOTIFY_FROM: 'Tracker <t@example.com>' }
 
   it('reads the list of who gets it', () => {
-    expect(recipients('Nadif <nadif@x.com>, team <info@x.com>,  bare@x.com ')).toEqual([
-      { name: 'Nadif', email: 'nadif@x.com' },
-      { name: 'team', email: 'info@x.com' },
-      { name: 'team', email: 'bare@x.com' },
+    expect(recipients('Nadif <nadif@x.com> owner, Martin <m@x.com> Marketing, team <info@x.com>,  bare@x.com ')).toEqual([
+      { name: 'Nadif', email: 'nadif@x.com', role: 'owner' },
+      { name: 'Martin', email: 'm@x.com', role: 'marketing' },
+      { name: 'team', email: 'info@x.com', role: 'team' },
+      { name: 'team', email: 'bare@x.com', role: 'team' },
     ])
   })
 
