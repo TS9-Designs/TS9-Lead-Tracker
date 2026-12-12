@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import {
   STAGES,
+  STAGE_COLOR,
   followUpOf,
   sizeLabel,
   stagePatch,
@@ -29,16 +30,6 @@ type Tab = 'All' | Stage
 
 /** How many people "Needs you today" shows before you ask for the rest. */
 const TOP = 5
-
-const DOT: Record<Stage, string> = {
-  'New lead': 'var(--step-1)',
-  Contacted: 'var(--step-2)',
-  'Call booked': 'var(--step-3)',
-  'Proposal sent': 'var(--step-4)',
-  'Paid / started': 'var(--step-5)',
-  'City approval': 'var(--step-6)',
-  Lost: 'var(--line-strong)',
-}
 
 const newest = (a: Lead, b: Lead) => (b.capturedAt ?? `${b.leadDate}T00:00`).localeCompare(a.capturedAt ?? `${a.leadDate}T00:00`)
 
@@ -103,7 +94,7 @@ export function LeadList({ leads, monthLeads, updates, query, me, onUpdate, onOp
           {detail && <div className="truncate text-caption text-muted" title={detail}>{detail}</div>}
         </div>
         <div className="mt-1 flex items-center gap-2 md:mt-0">
-          <span className="size-2.5 shrink-0 rounded-full" style={{ background: DOT[l.stage] }} aria-hidden="true" />
+          <span className="size-2.5 shrink-0 rounded-full" style={{ background: STAGE_COLOR[l.stage] }} aria-hidden="true" />
           <select
             className="cell appearance-none"
             aria-label={`Stage for ${l.name}`}

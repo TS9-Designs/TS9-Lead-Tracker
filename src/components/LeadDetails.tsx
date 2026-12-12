@@ -1,0 +1,371 @@
+import { faCheck, faCopy, faEnvelope, faPhone, faTrashCan } from '@fortawesome/free-solid-svg-icons'
+import { useState, type ReactNode } from 'react'
+import {
+  SOURCES,
+  STAGES,
+  STAGE_COLOR,
+  STAGE_HINTS,
+  bonusOf,
+  defaultRate,
+  money,
+  paidTotal,
+  stagePatch,
+  todayStr,
+  type Lead,
+  type ProgressEntry,
+  type Source,
+  type Stage,
+} from '../lib/leads'
+import { dialable, nameOf, useTeam } from '../lib/team'
+import { LeadRequests } from './LeadRequests'
+import { Svg } from './Svg'
+
+interface Props {
+  l: Lead
+  entries: ProgressEntry[]
+  onUpdate: (id: string, patch: Partial<Lead>) => void
+  onRemove: (id: string) => void
+  onAddUpdate: (leadId: string, body: string) => Promise<void>
+  onRemoveUpdate: (id: string) => void
+}
+
+const when = (iso: string) =>
+  new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+
+const tileInput = 'w-full min-w-0 cursor-pointer bg-transparent text-body font-medium text-fg outline-none'
+
+function Section({ title, children, className = '' }: { title: string; children: ReactNode; className?: string }) {
+  return (
+    <section className={`px-5 py-5 ${className}`}>
+      <h3 className="mb-3 text-caption font-semibold uppercase tracking-wider text-muted">{title}</h3>
+      {children}
+    </section>
+  )
+}
+
+/** One detail: its name on the left, its value on the right. */
+function Row({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <label className="grid grid-cols-[7rem_minmax(0,1fr)] items-center gap-2 text-small text-muted">
+      {label}
+      {children}
+    </label>
+  )
+}
+
+function Tile({ label, children, color }: { label: string; children: ReactNode; color?: string }) {
+  return (
+    <label
+      className="grid min-w-0 gap-0.5 rounded-card bg-soft px-3 pb-2 pt-2 text-caption text-muted ring-1 ring-line focus-within:ring-2 focus-within:ring-accent"
+      style={color ? { background: `color-mix(in srgb, ${color} 30%, var(--surface))`, borderColor: color } : undefined}
+    >
+      <span className="flex items-center gap-1.5">
+        {color && <span aria-hidden="true" className="size-2 rounded-full" style={{ background: color }} />}
+        {label}
+      </span>
+      {children}
+    </label>
+  )
+}
+
+function CopyButton({ text, label }: { text: string; label: string }) {
+  const [done, setDone] = useState(false)
+  return (
+    <button
+      className="btn size-[34px] px-0"
+      aria-label={done ? 'Copied' : `Copy ${label}`}
+      title={`Copy ${label}`}
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(text)
+          setDone(true)
+          setTimeout(() => setDone(false), 1500)
+        } catch { /* clipboard blocked: the number is still on screen to select */ }
+      }}
+    >
+      <Svg icon={done ? faCheck : faCopy} className="w-[1em]" />
+    </button>
+  )
+}
+
+/** Call, write or copy in one tap. */
+function QuickActions({ l }: { l: Lead }) {
+  if (!l.phone && !l.email) return <p className="m-0 text-small text-muted">No phone or email yet. Add them under Contact.</p>
+  return (
+    <div className="flex flex-wrap gap-2">
+      {l.phone && (
+        <span className="flex gap-1.5">
+          <a className="btn btn-primary" href={`tel:${dialable(l.phone)}`}><Svg icon={faPhone} className="w-[1em]" />{l.phone}</a>
+          <CopyButton text={l.phone} label="phone number" />
+        </span>
+      )}
+      {l.email && (
+        <span className="flex min-w-0 gap-1.5">
+          <a className="btn min-w-0" href={`mailto:${l.email}`}><Svg icon={faEnvelope} className="w-[1em] shrink-0" /><span className="truncate">{l.email}</span></a>
+          <CopyButton text={l.email} label="email" />
+        </span>
+      )}
+    </div>
+  )
+}
+
+/** A text field that saves when you move on from it. */
+function Text({ lead, field, onUpdate, label, type = 'text', className = 'quiet' }: {
+  lead: Lead
+  field: 'name' | 'type' | 'note' | 'leadDate' | 'sizeText' | 'location' | 'callDate' | 'email' | 'phone'
+  onUpdate: Props['onUpdate']
+  label: string
+  type?: string
+  className?: string
+}) {
+  return (
+    <input
+      key={lead[field] ?? ''}
+      className={className}
+      type={type}
+      aria-label={`${label} for ${lead.name}`}
+      placeholder="Add…"
+      defaultValue={lead[field] ?? ''}
+      onBlur={(e) => {
+        if (e.target.value !== (lead[field] ?? '')) onUpdate(lead.id, { [field]: e.target.value || (type === 'date' ? null : '') })
+      }}
+    />
+  )
+}
+
+function Progress({ leadId, entries, onAdd, onRemove }: {
+  leadId: string
+  entries: ProgressEntry[]
+  onAdd: Props['onAddUpdate']
+  onRemove: Props['onRemoveUpdate']
+}) {
+  const [text, setText] = useState('')
+  const [busy, setBusy] = useState(false)
+  const sorted = [...entries].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  async function submit() {
+    if (!text.trim() || busy) return
+    setBusy(true)
+    await onAdd(leadId, text)
+    setText('')
+    setBusy(false)
+  }
+  return (
+    <>
+      <div className="rounded-card border border-line-strong bg-surface focus-within:border-accent">
+        <textarea
+          className="block min-h-12 w-full resize-none bg-transparent px-3 pt-2.5 text-body text-fg outline-none placeholder:text-muted"
+          rows={2}
+          aria-label="New progress update"
+          placeholder="A call, a message, a price sent, a reply…"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) void submit() }}
+        />
+        <div className="flex items-center justify-end gap-3 px-2 pb-2">
+          <span className="text-caption text-muted max-sm:hidden">Ctrl or ⌘ + Enter</span>
+          <button className="btn btn-primary" disabled={busy || !text.trim()} onClick={submit}>Add update</button>
+        </div>
+      </div>
+      {sorted.length === 0 ? (
+        <p className="mb-0 mt-3 text-small text-muted">No updates yet.</p>
+      ) : (
+        <ol className="relative mt-4 grid gap-4 before:absolute before:bottom-2 before:left-[5px] before:top-2 before:w-px before:bg-line">
+          {sorted.map((u, i) => (
+            <li key={u.id} className="relative pl-6">
+              <span
+                aria-hidden="true"
+                className={`absolute left-0 top-1.5 size-[11px] rounded-full ring-4 ring-surface ${i === 0 ? 'bg-gold' : 'bg-line-strong'}`}
+              />
+              <div className="whitespace-pre-wrap">{u.body}</div>
+              <div className="mt-0.5 flex items-center gap-2 text-caption text-muted">
+                <span>{when(u.createdAt)}{u.author ? ` · ${u.author}` : ''}</span>
+                <button className="cursor-pointer hover:text-danger" onClick={() => onRemove(u.id)}>Remove</button>
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
+    </>
+  )
+}
+
+function Money({ l, onUpdate }: { l: Lead; onUpdate: Props['onUpdate'] }) {
+  return (
+    <>
+      <dl className="mb-3 grid grid-cols-2 gap-2">
+        <div className="rounded-card bg-good/10 px-3 py-2 ring-1 ring-good/25">
+          <dt className="text-caption text-muted">Total paid</dt>
+          <dd className="m-0 text-heading font-semibold tabular-nums text-good">{money(paidTotal(l))}</dd>
+        </div>
+        <div className="rounded-card bg-accent-soft px-3 py-2 ring-1 ring-gold/40">
+          <dt className="text-caption text-muted">Bonus</dt>
+          <dd className="m-0 text-heading font-semibold tabular-nums">{money(bonusOf(l))}</dd>
+        </div>
+      </dl>
+      <Row label="Bonus rate %">
+        <input
+          key={l.rate}
+          className="quiet"
+          type="number"
+          min={0}
+          max={100}
+          step={0.5}
+          aria-label={`Bonus rate for ${l.name}`}
+          defaultValue={l.rate}
+          onBlur={(e) => {
+            const r = Number(e.target.value)
+            if (r !== l.rate) onUpdate(l.id, { rate: r })
+          }}
+        />
+      </Row>
+      <div className="mt-3 text-small text-muted">Payments</div>
+      {l.payments.map((p, i) => (
+        <div key={`${i}-${p.date}-${p.amount}`} className="mt-1.5 grid grid-cols-[minmax(0,1fr)_minmax(0,6.5rem)_auto] items-center gap-1.5">
+          <input
+            className="field" type="date" aria-label="Payment date" defaultValue={p.date}
+            onBlur={(e) => e.target.value !== p.date && onUpdate(l.id, { payments: l.payments.map((x, j) => (j === i ? { ...x, date: e.target.value } : x)) })}
+          />
+          <input
+            className="field" type="number" min={0} step={0.01} aria-label="Amount paid" defaultValue={p.amount || ''}
+            onBlur={(e) => Number(e.target.value) !== p.amount && onUpdate(l.id, { payments: l.payments.map((x, j) => (j === i ? { ...x, amount: Number(e.target.value) || 0 } : x)) })}
+          />
+          <button
+            className="cursor-pointer rounded-control p-1.5 text-muted hover:text-danger"
+            aria-label="Remove payment"
+            onClick={() => onUpdate(l.id, { payments: l.payments.filter((_, j) => j !== i) })}
+          >
+            <Svg icon={faTrashCan} className="w-[1em]" />
+          </button>
+        </div>
+      ))}
+      <button
+        className="mt-2 cursor-pointer text-small font-medium text-accent hover:underline"
+        onClick={() => onUpdate(l.id, { payments: [...l.payments, { date: todayStr(), amount: 0 }] })}
+      >
+        + Add a payment
+      </button>
+    </>
+  )
+}
+
+/**
+ * Everything about one lead. On a phone it is one column: where it stands, what happened, the details, then notes.
+ * On a wide screen the details move to a column on the right; `order` keeps the phone's sequence.
+ */
+export function Details({ l, entries, onUpdate, onRemove, onAddUpdate, onRemoveUpdate }: Props) {
+  const [armed, setArmed] = useState(false)
+  const team = useTeam()
+  return (
+    <div>
+      <div className="flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="contents lg:flex lg:flex-col">
+          <div className="order-1 grid gap-4 px-5 pb-5 pt-5">
+            <QuickActions l={l} />
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-2">
+              <Tile label="Stage" color={STAGE_COLOR[l.stage]}>
+                <select
+                  className={tileInput}
+                  value={l.stage}
+                  title={STAGE_HINTS[l.stage]}
+                  onChange={(e) => onUpdate(l.id, stagePatch(l, e.target.value as Stage))}
+                >
+                  {STAGES.map((s) => <option key={s} title={STAGE_HINTS[s]}>{s}</option>)}
+                </select>
+              </Tile>
+              <Tile label="Call date">
+                <Text lead={l} field="callDate" type="date" label="Call date" onUpdate={onUpdate} className={tileInput} />
+              </Tile>
+              <Tile label="Looked after by">
+                <select className={tileInput} value={l.owner ?? ''} onChange={(e) => onUpdate(l.id, { owner: e.target.value || null })}>
+                  <option value="">Nobody yet</option>
+                  {[...new Set([...team, ...(l.owner ? [l.owner] : [])])].map((e) => <option key={e} value={e}>{nameOf(e)}</option>)}
+                </select>
+              </Tile>
+            </div>
+          </div>
+
+          <Section title="Progress" className="order-2">
+            <Progress leadId={l.id} entries={entries} onAdd={onAddUpdate} onRemove={onRemoveUpdate} />
+          </Section>
+
+          <Section title="Notes" className="order-4">
+            <textarea
+              key={l.note}
+              className="field min-h-20 w-full resize-y"
+              aria-label="Notes"
+              placeholder="Anything worth remembering about this lead"
+              defaultValue={l.note}
+              onBlur={(e) => e.target.value !== l.note && onUpdate(l.id, { note: e.target.value })}
+            />
+          </Section>
+
+          <Section title="Ask" className="order-5">
+            <LeadRequests leadId={l.id} />
+          </Section>
+        </div>
+
+        <aside className="order-3 border-y border-line bg-soft lg:order-none lg:border-y-0 lg:border-l">
+          <Section title="Contact">
+            <div className="grid gap-1">
+              <Row label="Name"><Text lead={l} field="name" label="Name" onUpdate={onUpdate} /></Row>
+              <Row label="Phone"><Text lead={l} field="phone" type="tel" label="Phone" onUpdate={onUpdate} /></Row>
+              <Row label="Email"><Text lead={l} field="email" type="email" label="Email" onUpdate={onUpdate} /></Row>
+            </div>
+          </Section>
+
+          <Section title="Project" className="border-t border-line">
+            <div className="grid gap-1">
+              <Row label="Project type"><Text lead={l} field="type" label="Project type" onUpdate={onUpdate} /></Row>
+              <Row label="Where"><Text lead={l} field="location" label="Location" onUpdate={onUpdate} /></Row>
+              <Row label="Size"><Text lead={l} field="sizeText" label="Size" onUpdate={onUpdate} /></Row>
+              <Row label="Size band">
+                <select className="quiet cursor-pointer" value={l.band} onChange={(e) => onUpdate(l.id, { band: e.target.value as Lead['band'] })}>
+                  <option value="big">Big (over 3,000 sq ft)</option>
+                  <option value="small">Smaller</option>
+                </select>
+              </Row>
+              <Row label="Source">
+                <select
+                  className="quiet cursor-pointer"
+                  value={l.source}
+                  onChange={(e) => {
+                    const source = e.target.value as Source
+                    // Keep the rate in step with the rule unless it was set by hand.
+                    const wasDefault = l.rate === defaultRate(l.source)
+                    onUpdate(l.id, wasDefault ? { source, rate: defaultRate(source) } : { source })
+                  }}
+                >
+                  {SOURCES.map((s) => <option key={s}>{s}</option>)}
+                </select>
+              </Row>
+              <Row label="Came in"><Text lead={l} field="leadDate" type="date" label="Date" onUpdate={onUpdate} /></Row>
+            </div>
+          </Section>
+
+          <Section title="Money" className="border-t border-line">
+            <Money l={l} onUpdate={onUpdate} />
+          </Section>
+        </aside>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-4 border-t border-line px-5 py-3">
+        <span className="text-caption text-muted">
+          {l.updatedAt && `Last updated ${when(l.updatedAt)}`}
+          {l.updatedBy && ` by ${l.updatedBy}`}
+        </span>
+        <button
+          className={`inline-flex cursor-pointer items-center gap-2 rounded-button px-3 py-1.5 text-small font-medium text-danger hover:bg-danger/10 ${armed ? 'bg-danger/10' : ''}`}
+          onClick={() => {
+            if (!armed) {
+              setArmed(true)
+              setTimeout(() => setArmed(false), 4000)
+            } else onRemove(l.id)
+          }}
+        >
+          <Svg icon={faTrashCan} className="w-[1em]" />
+          {armed ? 'Click again to delete' : 'Delete lead'}
+        </button>
+      </div>
+    </div>
+  )
+}

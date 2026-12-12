@@ -24,14 +24,14 @@ export function LeadRequests({ leadId }: { leadId: string }) {
     setBusy(false)
   }
   return (
-    <div className="mt-5">
+    <div>
       <div className="text-caption text-muted">Ask the other person something about this lead. It shows at the top of their screen until they mark it done.</div>
       <div className="mt-1.5 flex flex-wrap gap-2">
         <select className="field w-auto" aria-label="Ask who" value={to} onChange={(e) => setTo(e.target.value)}>
           {PEOPLE.filter((p) => p !== me).concat(PEOPLE.filter((p) => p === me)).map((p) => <option key={p} value={p}>Ask {firstName(p)}</option>)}
         </select>
         <input
-          className="field min-w-0 flex-1"
+          className="field min-w-0 flex-1 basis-60"
           aria-label="Your request"
           placeholder="e.g. How much did they pay?"
           value={text}

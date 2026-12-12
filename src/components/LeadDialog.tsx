@@ -1,9 +1,14 @@
-import { useEffect, useId, useRef, type ComponentProps } from 'react'
-import type { Lead, ProgressEntry } from '../lib/leads'
-import { Details } from './LeadTable'
+import { faXmark } from '@fortawesome/free-solid-svg-icons'
+import { useEffect, useId, useRef, type ComponentProps, type CSSProperties } from 'react'
+import { STAGE_COLOR, type Lead, type ProgressEntry } from '../lib/leads'
+import { Details } from './LeadDetails'
 import { ErrorBanner } from './ErrorBanner'
+import { Svg } from './Svg'
 
 type DetailsProps = ComponentProps<typeof Details>
+
+const initials = (name: string) =>
+  name.trim().split(/\s+/).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || '?'
 
 interface Props {
   lead: Lead
@@ -25,6 +30,7 @@ interface Props {
 export function LeadDialog({ lead, entries, onClose, error, onDismissError, onRemove, ...handlers }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const title = useId()
+  const summary = [lead.type, lead.location, lead.sizeText].filter(Boolean).join(' · ')
 
   useEffect(() => {
     const dialog = ref.current!
@@ -49,14 +55,35 @@ export function LeadDialog({ lead, entries, onClose, error, onDismissError, onRe
       onCancel={(e) => { e.preventDefault(); onClose() }}
       // A click on the dimmed space around the window (the dialog itself, not its contents) closes it.
       onClick={(e) => e.target === e.currentTarget && onClose()}
-      className="fixed inset-0 m-0 size-full max-h-none max-w-none overflow-y-auto border-0 bg-transparent p-4 text-fg outline-none backdrop:bg-black/40"
+      className="fixed inset-0 m-0 size-full max-h-none max-w-none overflow-y-auto border-0 bg-transparent p-0 text-fg outline-none backdrop:bg-black/50 backdrop:backdrop-blur-sm"
     >
-      <div className="mx-auto my-8 w-full max-w-3xl overflow-hidden rounded-card border border-line bg-surface shadow-xl [view-transition-name:lead]">
-        <div className="flex items-center justify-between gap-3 px-4 py-3">
-          <h2 id={title} className="m-0 min-w-0 text-body font-semibold">
-            <span className="truncate">{lead.name}</span> <span className="font-normal text-muted">· {lead.stage}</span>
-          </h2>
-          <button className="cursor-pointer rounded-button px-2 py-0.5 text-muted hover:text-fg" onClick={onClose}>Close</button>
+      {/* Fills a phone's screen; a card over the page on a computer. */}
+      <div className="min-h-full w-full bg-surface [view-transition-name:lead] md:mx-auto md:my-10 md:min-h-0 md:max-w-3xl md:overflow-clip md:rounded-2xl md:shadow-2xl md:ring-1 md:ring-line lg:max-w-5xl">
+        {/* Stays at the top while the details scroll, so Close is always in reach. */}
+        {/* Tinted with the lead's stage colour, as on the Leads page. */}
+        <div
+          className="sticky top-0 z-10 flex items-center gap-3 border-b border-line px-5 pb-4 pt-[max(1rem,env(safe-area-inset-top))]"
+          style={{ background: `color-mix(in srgb, ${STAGE_COLOR[lead.stage]} 22%, var(--surface))` }}
+        >
+          <span
+            aria-hidden="true"
+            className="grid size-11 shrink-0 place-items-center rounded-full bg-surface text-body font-semibold text-fg ring-2"
+            style={{ '--tw-ring-color': STAGE_COLOR[lead.stage] } as CSSProperties}
+          >
+            {initials(lead.name)}
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2 id={title} className="m-0 truncate text-title font-semibold tracking-tight">{lead.name || '(no name)'}</h2>
+            {summary && <p className="m-0 truncate text-small text-muted">{summary}</p>}
+          </div>
+          <button
+            className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-muted hover:bg-surface hover:text-fg"
+            aria-label="Close"
+            title="Close (Esc)"
+            onClick={onClose}
+          >
+            <Svg icon={faXmark} className="w-[1em] text-lead" />
+          </button>
         </div>
         <Details l={lead} entries={entries} onRemove={(id) => { onRemove(id); onClose() }} {...handlers} />
       </div>
