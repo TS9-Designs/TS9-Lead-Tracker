@@ -1,14 +1,12 @@
 import { faXmark } from '@fortawesome/free-solid-svg-icons'
-import { useEffect, useId, useRef, type ComponentProps, type CSSProperties } from 'react'
+import { useEffect, useId, useRef, type ComponentProps } from 'react'
 import { STAGE_COLOR, type Lead, type ProgressEntry } from '../lib/leads'
 import { Details } from './LeadDetails'
 import { ErrorBanner } from './ErrorBanner'
+import { LeadAvatar } from './LeadAvatar'
 import { Svg } from './Svg'
 
 type DetailsProps = ComponentProps<typeof Details>
-
-const initials = (name: string) =>
-  name.trim().split(/\s+/).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || '?'
 
 interface Props {
   lead: Lead
@@ -65,13 +63,7 @@ export function LeadDialog({ lead, entries, onClose, error, onDismissError, onRe
           className="sticky top-0 z-10 flex items-center gap-3 border-b border-line px-5 pb-4 pt-[max(1rem,env(safe-area-inset-top))]"
           style={{ background: `color-mix(in srgb, ${STAGE_COLOR[lead.stage]} 22%, var(--surface))` }}
         >
-          <span
-            aria-hidden="true"
-            className="grid size-11 shrink-0 place-items-center rounded-full bg-surface text-body font-semibold text-fg ring-2"
-            style={{ '--tw-ring-color': STAGE_COLOR[lead.stage] } as CSSProperties}
-          >
-            {initials(lead.name)}
-          </span>
+          <LeadAvatar name={lead.name} stage={lead.stage} className="size-11 text-body" />
           <div className="min-w-0 flex-1">
             <h2 id={title} className="m-0 truncate text-title font-semibold tracking-tight">{lead.name || '(no name)'}</h2>
             {summary && <p className="m-0 truncate text-small text-muted">{summary}</p>}
