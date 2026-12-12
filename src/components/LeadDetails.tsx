@@ -5,7 +5,9 @@ import {
   STAGES,
   STAGE_COLOR,
   STAGE_HINTS,
+  QUICK_UPDATES,
   bonusOf,
+  forwardTo,
   defaultRate,
   money,
   paidTotal,
@@ -168,11 +170,12 @@ function Text({ lead, field, onUpdate, label, type = 'text', className = 'quiet'
   )
 }
 
-function Progress({ leadId, entries, onAdd, onRemove }: {
-  leadId: string
+function Progress({ lead, entries, onAdd, onRemove, onUpdate }: {
+  lead: Lead
   entries: ProgressEntry[]
   onAdd: Props['onAddUpdate']
   onRemove: Props['onRemoveUpdate']
+  onUpdate: Props['onUpdate']
 }) {
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
@@ -180,12 +183,37 @@ function Progress({ leadId, entries, onAdd, onRemove }: {
   async function submit() {
     if (!text.trim() || busy) return
     setBusy(true)
-    await onAdd(leadId, text)
+    await onAdd(lead.id, text)
     setText('')
+    setBusy(false)
+  }
+  async function quick(q: (typeof QUICK_UPDATES)[number]) {
+    if (busy) return
+    setBusy(true)
+    await onAdd(lead.id, q.body)
+    const patch = forwardTo(lead, q.stage)
+    if (patch) onUpdate(lead.id, patch)
     setBusy(false)
   }
   return (
     <>
+      <div className="mb-2.5 flex flex-wrap gap-1.5" role="group" aria-label="Quick updates">
+        {QUICK_UPDATES.map((q) => {
+          const moves = forwardTo(lead, q.stage)
+          return (
+            <button
+              key={q.label}
+              className="cursor-pointer rounded-button border border-line-strong px-3 py-1 text-caption font-medium text-fg hover:border-accent disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={busy}
+              title={moves ? `Adds “${q.body}” and moves the lead to ${q.stage}` : `Adds “${q.body}”`}
+              onClick={() => quick(q)}
+            >
+              {q.label}
+              {moves && <span className="ml-1 text-muted" aria-hidden="true">→ {SHORT[q.stage] ?? q.stage}</span>}
+            </button>
+          )
+        })}
+      </div>
       <div className="rounded-card border border-line-strong bg-surface focus-within:border-accent">
         <textarea
           className="block min-h-12 w-full resize-none bg-transparent px-3 pt-2.5 text-body text-fg outline-none placeholder:text-muted"
@@ -311,7 +339,7 @@ export function Details({ l, entries, onUpdate, onRemove, onAddUpdate, onRemoveU
           </div>
 
           <Section title="Progress" className="order-2">
-            <Progress leadId={l.id} entries={entries} onAdd={onAddUpdate} onRemove={onRemoveUpdate} />
+            <Progress lead={l} entries={entries} onAdd={onAddUpdate} onRemove={onRemoveUpdate} onUpdate={onUpdate} />
           </Section>
 
           <Section title="Notes" className="order-4">
