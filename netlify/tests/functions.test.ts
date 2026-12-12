@@ -4,7 +4,7 @@ import { handleCal } from '../functions/cal-webhook'
 import { handleIntake } from '../functions/lead-intake'
 import { handleNotify } from '../functions/notify-request'
 import { handleMailchimp } from '../functions/mailchimp-summary'
-import { handleMetaAds, sameDaysLastMonth } from '../functions/meta-ads-summary'
+import { handleMetaAds, lastTwoWeeks, sameDaysLastMonth } from '../functions/meta-ads-summary'
 import { matchLead } from '../lib/server'
 
 const env = {
@@ -257,6 +257,8 @@ describe('meta ads summary', () => {
       if (url.includes('/auth/v1/user')) return ok({ email: 'a@example.com' })
       if (url.includes('/rest/v1/team_members')) return ok([{ email: 'a@example.com' }])
       if (url.includes('date_preset=this_month')) return ok({ data: [] })
+      if (url.includes('time_range=') && decodeURIComponent(url).includes('"until":"2026-12-11"'))
+        return ok({ data: [{ spend: '70', reach: '400', actions: [{ action_type: 'lead', value: '4' }] }] })
       if (url.includes('time_range=')) return ok({ data: [{ spend: '20', reach: '100' }] })
       return ok({ data: [{ spend: '100.50', reach: '900', actions: [{ action_type: 'link_click', value: '40' }, { action_type: 'lead', value: '5' }] }] })
     }),
@@ -277,14 +279,26 @@ describe('meta ads summary', () => {
     expect(sameDaysLastMonth('2027-01-05')).toEqual({ since: '2026-12-01', until: '2026-12-05' })
   })
 
-  it('returns this month and all time, with zeros when nothing ran', async () => {
+  it('compares the last 7 full days with the 7 before, across a month end', () => {
+    expect(lastTwoWeeks('2026-12-12')).toEqual({
+      week: { since: '2026-12-05', until: '2026-12-11' },
+      before: { since: '2026-11-28', until: '2026-12-04' },
+    })
+    expect(lastTwoWeeks('2027-01-03').week).toEqual({ since: '2026-12-27', until: '2027-01-02' })
+  })
+
+  it('returns this month, the last two weeks and all time, with zeros when nothing ran', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-12T17:00:00Z'), toFake: ['Date'] })
     const res = await handleMetaAds(ask(token('aal2')), { ...env, META_ACCESS_TOKEN: 'test-token' })
     expect(await res.json()).toEqual({
       configured: true,
       month: { spend: 0, reach: 0, leads: 0 },
       previous: { spend: 20, reach: 100, leads: 0 },
       allTime: { spend: 100.5, reach: 900, leads: 5 },
+      week: { spend: 70, reach: 400, leads: 4 },
+      lastWeek: { spend: 20, reach: 100, leads: 0 },
     })
+    vi.useRealTimers()
   })
 })
 

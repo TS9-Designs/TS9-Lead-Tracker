@@ -4,6 +4,23 @@ import { supabase } from '../lib/supabase'
 export const REFRESH_MINUTES = 5
 const REFRESH_MS = REFRESH_MINUTES * 60 * 1000
 
+// Parts of the dashboard that show the same numbers share one request when they ask at about the same time.
+const recent = new Map<string, { at: number; body: Promise<unknown> }>()
+
+async function fetchShared(path: string): Promise<unknown> {
+  const had = recent.get(path)
+  if (had && Date.now() - had.at < 10_000) return had.body
+  const body = (async () => {
+    const { data: s } = await supabase.auth.getSession()
+    const res = await fetch(path, { headers: { Authorization: `Bearer ${s.session?.access_token ?? ''}` } })
+    if (!res.ok) throw new Error(String(res.status))
+    return res.json() as Promise<unknown>
+  })()
+  recent.set(path, { at: Date.now(), body })
+  body.catch(() => recent.delete(path))
+  return body
+}
+
 /**
  * Fetches one of the dashboard's summary endpoints as the signed-in person, then again every few
  * minutes while the tab is in view. If a later refresh fails, the last good numbers stay up.
@@ -18,10 +35,7 @@ export function useSummary<T>(path: string) {
     async function load() {
       last = Date.now()
       try {
-        const { data: s } = await supabase.auth.getSession()
-        const res = await fetch(path, { headers: { Authorization: `Bearer ${s.session?.access_token ?? ''}` } })
-        if (!res.ok) throw new Error(String(res.status))
-        const body = (await res.json()) as T
+        const body = (await fetchShared(path)) as T
         if (!active) return
         setData(body)
         setUpdatedAt(Date.now())

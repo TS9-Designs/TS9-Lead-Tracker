@@ -5,6 +5,7 @@ import { capturedLabel, longDate, shortDate } from '../lib/dates'
 import { useToday } from '../hooks/useToday'
 import { MailchimpPanel } from './MailchimpPanel'
 import { MetaAdsPanel } from './MetaAdsPanel'
+import { WeeklyMarketing } from './WeeklyMarketing'
 import { PhoneOverview } from './PhoneOverview'
 import { useIsPhone } from '../hooks/useIsPhone'
 import { Bone } from './Bone'
@@ -90,6 +91,8 @@ export function Overview({ loaded, hidden = [], leads, updates, onOpen, onAdd, o
         </div>
         <button className="btn btn-primary" onClick={onAdd}>Add lead</button>
       </header>
+
+      <WeeklyMarketing ads={!hidden.includes('ads')} email={!hidden.includes('email')} />
 
       {/* The 1px gap over a line-colored background draws the dividers, however the cells wrap. */}
       <section className="grid grid-cols-2 gap-px overflow-hidden rounded-card border border-line bg-line lg:grid-cols-4">
