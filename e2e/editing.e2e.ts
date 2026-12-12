@@ -151,7 +151,8 @@ test('a note that does not save goes back to what was saved', async ({ page }) =
   await dialog.getByLabel('Notes').fill('Wants to start in spring')
   await dialog.getByLabel('Location').focus()
 
-  await expect(page.getByRole('alert')).toContainText('Could not save')
+  // Shown in the window, not behind it.
+  await expect(dialog.getByRole('alert')).toContainText('Could not save')
   await expect(dialog.getByLabel('Notes')).toHaveValue('')
 })
 
@@ -165,4 +166,15 @@ test('a lead that does not save keeps what was typed in the form', async ({ page
   await expect(page.getByRole('alert')).toContainText('Could not add')
   await expect(page.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue('Drew Park')
   expect(db.leads.some((l) => l.name === 'Drew Park')).toBe(false)
+})
+
+test("changes made while the connection was down show once it is back", async ({ page }) => {
+  await page.goto('/leads')
+  await expect(page.getByRole('button', { name: 'Avery Stone', exact: true })).toBeVisible()
+
+  fake.dropLive()
+  // A teammate saves while this tab is cut off, so the live update never reaches it.
+  Object.assign(lead('lead-1')!, { name: 'Avery Stone-Lee' })
+
+  await expect(page.getByRole('button', { name: 'Avery Stone-Lee', exact: true })).toBeVisible({ timeout: 15_000 })
 })

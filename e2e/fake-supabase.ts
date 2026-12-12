@@ -187,6 +187,10 @@ export async function fakeSupabase(page: Page, { holdLeads }: Options = {}) {
     pauseLive() {
       live.paused = true
     },
+    /** Cut the live connection, as when a laptop sleeps. The app reconnects by itself. */
+    dropLive() {
+      live.drop()
+    },
     /** Make a change as if a teammate saved it from their own computer. */
     teammate(table: keyof Db, type: Change, row: Row) {
       if (type === 'UPDATE') Object.assign(db[table].find((r) => r.id === row.id) ?? {}, row)
@@ -206,6 +210,11 @@ function realtime() {
 
   return {
     paused: false,
+    drop() {
+      const sockets = new Set(subscriptions.map((s) => s.socket))
+      subscriptions.length = 0
+      sockets.forEach((s) => s.close())
+    },
     connect(socket: Socket) {
       // A reload opens a new connection; forget the old one's subscriptions.
       socket.onClose(() => {

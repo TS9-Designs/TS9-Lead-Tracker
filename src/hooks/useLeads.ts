@@ -15,7 +15,7 @@ export function useLeads(session: Session | null) {
   useEffect(() => {
     if (!session) return
     let active = true
-    Promise.all([supabase.from('leads').select('*'), supabase.from('lead_updates').select('*'), supabase.from('lead_requests').select('*')]).then(
+    const load = () => Promise.all([supabase.from('leads').select('*'), supabase.from('lead_updates').select('*'), supabase.from('lead_requests').select('*')]).then(
       ([l, u, r]) => {
         if (!active) return
         if (l.error) setError(l.error.message)
@@ -27,6 +27,8 @@ export function useLeads(session: Session | null) {
         setLoaded(true)
       },
     )
+    void load()
+    let joined = false
     const channel = supabase
       .channel('tracker')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'leads' }, (p) => {
@@ -60,7 +62,12 @@ export function useLeads(session: Session | null) {
           setRequests((cur) => (cur.some((r) => r.id === next.id) ? cur.map((r) => (r.id === next.id ? next : r)) : [...cur, next]))
         }
       })
-      .subscribe()
+      .subscribe((status) => {
+        if (status !== 'SUBSCRIBED') return
+        // Rejoining after a dropped connection (sleep, bad signal): changes sent meanwhile were missed, so reload.
+        if (joined) void load()
+        joined = true
+      })
     return () => {
       active = false
       void supabase.removeChannel(channel)

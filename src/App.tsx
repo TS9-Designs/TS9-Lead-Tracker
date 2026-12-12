@@ -14,6 +14,7 @@ import { Overview } from './components/Overview'
 import { Welcome } from './components/Welcome'
 import { LeadsPage } from './components/LeadsPage'
 import { LeadDialog } from './components/LeadDialog'
+import { ErrorBanner } from './components/ErrorBanner'
 import { Sidebar } from './components/Sidebar'
 import { Splash } from './components/Splash'
 import { SidebarSummary } from './components/SidebarSummary'
@@ -151,12 +152,8 @@ export default function App() {
 
       <main className="min-w-0 flex-1 px-4 pb-28 pt-4 md:px-8 md:pb-14 md:pt-7">
         <div className="mx-auto max-w-[1120px] [view-transition-name:page]">
-          {error && (
-            <p role="alert" className="mb-4 flex items-center justify-between rounded-card border border-danger px-4 py-2 text-danger">
-              {error}
-              <button className="cursor-pointer" onClick={clearError}>Dismiss</button>
-            </p>
-          )}
+          {/* With a lead open, the message shows in its window instead, where it can be seen. */}
+          {error && !open && <ErrorBanner message={error} onDismiss={clearError} className="mb-4" />}
 
           {page === 'profile' ? (
             <Profile email={session.user.email ?? ''} others={others} urls={avatars.urls} onUpload={avatars.upload} onRemove={avatars.remove} />
@@ -208,6 +205,8 @@ export default function App() {
           lead={open}
           entries={updates.filter((u) => u.leadId === open.id)}
           onClose={closeLead}
+          error={error}
+          onDismissError={clearError}
           onUpdate={update}
           onRemove={remove}
           onAddUpdate={addUpdate}
