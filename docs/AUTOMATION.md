@@ -33,6 +33,7 @@ Site configuration > Environment variables:
 | `INTAKE_SECRET` | Second secret from step 2 |
 | `RESEND_API_KEY` | Optional. Resend API key, used to email a person when a request is sent to them, and for the Monday summary. Without it, requests only show in the tracker and no summary is sent. |
 | `NOTIFY_FROM` | Optional. The sender for those emails, on a domain verified in Resend, for example `TS9 Tracker <tracker@ts9designs.com>` |
+| `WEEKLY_TO` | Optional. Who gets the Monday summary and the name it greets them by, for example `Nadif <nadif@ts9designs.com>, team <info@ts9designs.com>`. Defaults to exactly that. |
 | `MAILCHIMP_API_KEY` | Optional. A Mailchimp API key (ends in `-us22` or similar). Shows audience size and recent email results on the dashboard. Server only. |
 | `META_ACCESS_TOKEN` | Optional. A Meta system user token with the `ads_read` permission. Shows ad spend, form leads and cost per lead on the dashboard. Server only. |
 | `META_AD_ACCOUNT_ID` | Optional. The ad account number, without `act_`. Defaults to the TS9 account. |
@@ -41,7 +42,7 @@ Site configuration > Environment variables:
 
 Then Deploys > Trigger deploy so the functions pick them up.
 
-With `RESEND_API_KEY` and `NOTIFY_FROM` set, everyone in `team_members` gets a summary email every Monday at 8am New York time (9am in summer): last week's new leads and payments, the coming week's calls, who needs a follow-up, and how the ads and emails did. It is the `weekly-summary` function; to send one now, open it under Logs > Functions in Netlify and choose Run now.
+With `RESEND_API_KEY` and `NOTIFY_FROM` set, a summary email goes out every Monday at 8am New York time (9am in summer): last week's new leads and payments, the coming week's calls, who needs a follow-up, and how the ads and emails did. Each person gets their own copy that greets them by name. It goes to Nadif and info@ unless `WEEKLY_TO` lists who should get it, as `Nadif <nadif@ts9designs.com>, team <info@ts9designs.com>, Martin <martin@example.com>`. It is the `weekly-summary` function; to send one now, open it under Logs > Functions in Netlify and choose Run now.
 
 ## 4. Cal.com webhook
 
