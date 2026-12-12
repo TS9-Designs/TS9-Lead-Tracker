@@ -28,6 +28,16 @@ export function sameDaysLastMonth(today: string) {
   return { since: `${month}01`, until: `${month}${until}` }
 }
 
+/** The last 7 full days before `today` (YYYY-MM-DD), and the 7 days before those. */
+export function lastTwoWeeks(today: string) {
+  const day = (n: number) => {
+    const d = new Date(`${today}T12:00:00Z`)
+    d.setUTCDate(d.getUTCDate() - n)
+    return d.toISOString().slice(0, 10)
+  }
+  return { week: { since: day(7), until: day(1) }, before: { since: day(14), until: day(8) } }
+}
+
 /** Reads ad spend and lead counts from Meta. Read only. */
 export async function handleMetaAds(req: Request, env: Env): Promise<Response> {
   if (req.method !== 'GET') return json(405, { error: 'GET only' })
@@ -46,13 +56,17 @@ export async function handleMetaAds(req: Request, env: Env): Promise<Response> {
     return period((await res.json()) as InsightsReply)
   }
 
-  const before = encodeURIComponent(JSON.stringify(sameDaysLastMonth(etDate(new Date()))))
-  const [month, previous, allTime] = await Promise.all([
+  const today = etDate(new Date())
+  const range = (r: { since: string; until: string }) => `time_range=${encodeURIComponent(JSON.stringify(r))}`
+  const weeks = lastTwoWeeks(today)
+  const [month, previous, allTime, week, lastWeek] = await Promise.all([
     get('date_preset=this_month'),
-    get(`time_range=${before}`),
+    get(range(sameDaysLastMonth(today))),
     get('date_preset=maximum'),
+    get(range(weeks.week)),
+    get(range(weeks.before)),
   ])
-  const summary: MetaAdsSummary = { configured: true, month, previous, allTime }
+  const summary: MetaAdsSummary = { configured: true, month, previous, allTime, week, lastWeek }
   return json(200, summary)
 }
 

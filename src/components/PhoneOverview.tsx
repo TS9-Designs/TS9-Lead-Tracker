@@ -6,6 +6,7 @@ import type { MailchimpSummary } from '../lib/mailchimp'
 import type { MetaAdsSummary } from '../lib/metaAds'
 import { Change } from './Change'
 import { Icon } from './Icon'
+import { WeeklyMarketing } from './WeeklyMarketing'
 import { shortDate } from '../lib/dates'
 import { MARKETING } from './marketing'
 import { UpdatedAgo } from './UpdatedAgo'
@@ -108,6 +109,8 @@ export function PhoneOverview({ hidden, leads, onOpen, onAdd, onSeeLeads }: Prop
           <> Ad leads cost <span className={strong}>{money(meta.spend / meta.leads)}</span> each.</>
         )}
       </p>
+
+      <WeeklyMarketing ads={showAds} email={showEmail} />
 
       <Trend leads={leads} today={today} />
 

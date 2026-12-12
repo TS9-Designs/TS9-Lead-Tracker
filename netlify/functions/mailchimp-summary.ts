@@ -36,7 +36,7 @@ export async function handleMailchimp(req: Request, env: Env): Promise<Response>
     // Mailchimp reports total_contacts as 0 unless it is asked for.
     get<ListsReply>('lists?count=1&include_total_contacts=true&fields=lists.stats.member_count,lists.stats.total_contacts'),
     get<CampaignsReply>(
-      'campaigns?status=sent&sort_field=send_time&sort_dir=DESC&count=5' +
+      'campaigns?status=sent&sort_field=send_time&sort_dir=DESC&count=10' +
         '&fields=campaigns.settings.subject_line,campaigns.settings.title,campaigns.send_time,campaigns.emails_sent,campaigns.report_summary',
     ),
   ])
