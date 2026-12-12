@@ -88,7 +88,7 @@ test('a payment adds up the total paid and is saved', async ({ page }) => {
   await dialog.getByLabel('Amount paid').fill('1500')
   await dialog.getByLabel('Amount paid').blur()
 
-  await expect(dialog.getByText('Total paid: $1,500')).toBeVisible()
+  await expect(dialog.getByText('Total paid').locator('..')).toContainText('$1,500')
   await expect.poll(() => lead('lead-1')?.payments).toEqual([{ date: new Date().toLocaleDateString('en-CA'), amount: 1500 }])
 })
 

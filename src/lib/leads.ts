@@ -12,6 +12,17 @@ export type Stage = (typeof STAGES)[number]
 /** Clients who have paid: the work is under way, so nobody needs to chase them for a sale. */
 export const PAID_STAGES: Stage[] = ['Paid / started', 'City approval']
 
+/** Each stage's colour: greener as a lead gets closer to paying. */
+export const STAGE_COLOR: Record<Stage, string> = {
+  'New lead': 'var(--step-1)',
+  Contacted: 'var(--step-2)',
+  'Call booked': 'var(--step-3)',
+  'Proposal sent': 'var(--step-4)',
+  'Paid / started': 'var(--step-5)',
+  'City approval': 'var(--step-6)',
+  Lost: 'var(--line-strong)',
+}
+
 export const STAGE_HINTS: Record<Stage, string> = {
   'New lead': 'Came in, nobody has been in touch yet.',
   Contacted: 'We have called, texted or emailed them.',
