@@ -18,16 +18,19 @@ interface Props {
 export function Profile({ email, onName, others, urls, onUpload, onRemove }: Props) {
   const nameOf = useNameOf()
   const name = nameOf(email)
+  // What is being typed. Kept apart from the saved name, so names arriving from the server mid-typing don't wipe it.
+  const [draft, setDraft] = useState<string | null>(null)
   const [nameState, setNameState] = useState<{ saving: boolean; saved: boolean; error: string | null }>({ saving: false, saved: false, error: null })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const url = urls[email.toLowerCase()]
 
   async function saveName(value: string) {
-    if (value.trim() === name) return
+    if (value.trim() === name) return setDraft(null)
     setNameState({ saving: true, saved: false, error: null })
     const error = await onName(value)
     setNameState({ saving: false, saved: !error, error })
+    if (!error) setDraft(null)
   }
 
   async function run(action: () => Promise<string | null>) {
@@ -73,9 +76,9 @@ export function Profile({ email, onName, others, urls, onUpload, onRemove }: Pro
         <div className="flex flex-wrap items-center gap-3">
           <input
             id="your-name"
-            key={name}
             className="field w-64 max-w-full"
-            defaultValue={name}
+            value={draft ?? name}
+            onChange={(e) => setDraft(e.target.value)}
             maxLength={40}
             autoComplete="given-name"
             aria-describedby="your-name-hint"

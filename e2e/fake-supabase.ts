@@ -200,8 +200,13 @@ export async function fakeSupabase(page: Page, { holdLeads, teammates = [], myRo
     if (method === 'DELETE') {
       if (table === 'leads')
         picked.forEach((r) => {
-          record(r.id, 'deleted', { lead: structuredClone(r), updates: db.lead_updates.filter((u) => u.lead_id === r.id) })
+          record(r.id, 'deleted', {
+            lead: structuredClone(r),
+            updates: db.lead_updates.filter((u) => u.lead_id === r.id),
+            requests: db.lead_requests.filter((q) => q.lead_id === r.id),
+          })
           db.lead_updates = db.lead_updates.filter((u) => u.lead_id !== r.id)
+          db.lead_requests = db.lead_requests.filter((q) => q.lead_id !== r.id)
         })
       db[table as keyof Db] = rows.filter((r) => !picked.includes(r))
       picked.forEach((r) => live.announce(table, 'DELETE', { id: r.id }))

@@ -124,8 +124,9 @@ body {
     @apply -mx-1.5 -my-1 w-full rounded-control border border-transparent bg-transparent px-1.5 py-1 hover:border-line focus:border-transparent focus:bg-bg focus:outline-2 focus:outline-accent disabled:opacity-60;
   }
   /* A value that reads as text and shows it can be edited on hover and focus (the lead window's details). */
+  /* Long values end in … until clicked into. */
   .quiet {
-    @apply w-full min-w-0 appearance-none rounded-control border border-transparent bg-transparent px-2 py-1 text-body text-fg hover:bg-soft focus:border-line-strong focus:bg-surface focus:outline-none;
+    @apply w-full min-w-0 text-ellipsis appearance-none rounded-control border border-transparent bg-transparent px-2 py-1 text-body text-fg hover:bg-soft focus:border-line-strong focus:bg-surface focus:outline-none;
   }
   /* A panel on a page. */
   .card {
