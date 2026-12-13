@@ -1,21 +1,29 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import type { Names } from '../lib/team'
+import type { Member, Names, Role } from '../lib/team'
 
-/** Everyone's chosen name, and a way to change your own. Empty until the names migration has run. */
+/** Everyone on the team with their chosen name and role, and a way to change your own name. */
 export function useNames(me: string | null) {
   const [names, setNames] = useState<Names>({})
+  const [members, setMembers] = useState<Member[]>([])
 
   useEffect(() => {
     if (!me) return
     let active = true
-    supabase
-      .from('team_members')
-      .select('email, name')
-      .then(({ data, error }) => {
-        if (!active || error) return
-        setNames(Object.fromEntries((data as { email: string; name: string | null }[]).filter((r) => r.name).map((r) => [r.email.toLowerCase(), r.name!])))
-      })
+    type Row = { email: string; name?: string | null; role?: Role | null }
+    const read = async () => {
+      // Roles and names arrive with later migrations; read what exists so far.
+      for (const columns of ['email, name, role', 'email, name', 'email']) {
+        const { data, error } = await supabase.from('team_members').select(columns)
+        if (!error) return data as unknown as Row[]
+      }
+      return null
+    }
+    void read().then((rows) => {
+      if (!active || !rows) return
+      setMembers(rows.map((r) => ({ email: r.email.toLowerCase(), role: r.role ?? null })))
+      setNames(Object.fromEntries(rows.filter((r) => r.name).map((r) => [r.email.toLowerCase(), r.name!])))
+    })
     return () => {
       active = false
     }
@@ -40,5 +48,5 @@ export function useNames(me: string | null) {
     [me],
   )
 
-  return { names, setMyName }
+  return { names, members, setMyName }
 }

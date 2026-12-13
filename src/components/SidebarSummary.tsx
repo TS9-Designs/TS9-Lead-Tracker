@@ -1,5 +1,5 @@
 import { money, summarize, todayStr, todayYM, type Lead } from '../lib/leads'
-import { NADIF } from '../lib/requests'
+import { useRoleOf } from '../lib/team'
 import { shortDate } from '../lib/dates'
 
 interface Props {
@@ -11,6 +11,7 @@ interface Props {
 /** The next booked call and this month at a glance. */
 export function SidebarSummary({ leads, me, onOpen }: Props) {
   const today = todayStr()
+  const owner = useRoleOf()(me) === 'owner'
   const next = leads
     .filter((l) => l.stage === 'Call booked' && l.callDate && l.callDate >= today)
     .sort((a, b) => a.callDate!.localeCompare(b.callDate!))[0]
@@ -19,7 +20,7 @@ export function SidebarSummary({ leads, me, onOpen }: Props) {
     ['New leads', month.leads.length],
     ['Calls booked', month.calls],
     ['Paid', month.clients],
-    me === NADIF ? ['Money in', money(month.fees)] : ['Your bonus', money(month.bonus)],
+    owner ? ['Money in', money(month.fees)] : ['Your bonus', money(month.bonus)],
   ]
 
   return (

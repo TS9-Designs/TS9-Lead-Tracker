@@ -1,6 +1,6 @@
-import { useState } from 'react'
-import { PEOPLE, daysSince, otherPerson } from '../lib/requests'
-import { useNameOf } from '../lib/team'
+import { useContext, useState } from 'react'
+import { PEOPLE, daysSince } from '../lib/requests'
+import { MembersContext, useNameOf } from '../lib/team'
 import { useRequests } from '../lib/requestsContext'
 
 const ago = (iso: string) => {
@@ -12,7 +12,13 @@ const ago = (iso: string) => {
 export function LeadRequests({ leadId }: { leadId: string }) {
   const nameOf = useNameOf()
   const { requests, me, ask, resolve } = useRequests()
-  const [to, setTo] = useState(otherPerson(me))
+  const members = useContext(MembersContext)
+  // Everyone on the team list, others first; the two people the tracker has always known until the list loads.
+  const people = members.length ? members.map((m) => m.email) : PEOPLE
+  const self = me?.toLowerCase()
+  const order = [...people.filter((p) => p !== self), ...people.filter((p) => p === self)]
+  const [picked, setPicked] = useState<string | null>(null)
+  const to = picked && order.includes(picked) ? picked : order[0]
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const mine = requests
@@ -29,8 +35,8 @@ export function LeadRequests({ leadId }: { leadId: string }) {
     <div>
       <div className="text-caption text-muted">Ask the other person something about this lead. It shows at the top of their screen until they mark it done.</div>
       <div className="mt-1.5 flex flex-wrap gap-2">
-        <select className="field w-auto" aria-label="Ask who" value={to} onChange={(e) => setTo(e.target.value)}>
-          {PEOPLE.filter((p) => p !== me).concat(PEOPLE.filter((p) => p === me)).map((p) => <option key={p} value={p}>Ask {nameOf(p)}</option>)}
+        <select className="field w-auto" aria-label="Ask who" value={to} onChange={(e) => setPicked(e.target.value)}>
+          {order.map((p) => <option key={p} value={p}>Ask {nameOf(p)}</option>)}
         </select>
         <input
           className="field min-w-0 flex-1 basis-60"

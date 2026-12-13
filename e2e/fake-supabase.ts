@@ -98,8 +98,10 @@ export interface Db {
 interface Options {
   /** Hold back the leads until the test says so, to see the loading state. */
   holdLeads?: Promise<void>
-  /** Others on the approved list, with the names they chose. */
-  teammates?: { email: string; name: string | null }[]
+  /** Others on the approved list, with the names they chose and their roles. */
+  teammates?: { email: string; name: string | null; role?: 'owner' | 'marketing' | null }[]
+  /** The role of the person signed in, on the approved list. */
+  myRole?: 'owner' | 'marketing' | null
 }
 
 /**
@@ -108,10 +110,10 @@ interface Options {
  * Saves are kept, so a reload shows them, and every change is announced over the live connection the way
  * Supabase does. The app relies on that: a new or deleted lead only shows on screen once the announcement arrives.
  */
-export async function fakeSupabase(page: Page, { holdLeads, teammates = [] }: Options = {}) {
+export async function fakeSupabase(page: Page, { holdLeads, teammates = [], myRole = null }: Options = {}) {
   const db: Db = { leads: structuredClone(LEADS), lead_updates: [], lead_requests: [], lead_history: [] }
   const live = realtime()
-  const team: { email: string; name: string | null }[] = [{ email: ME, name: null }, ...teammates]
+  const team: { email: string; name: string | null; role?: 'owner' | 'marketing' | null }[] = [{ email: ME, name: null, role: myRole }, ...teammates]
 
   const session = {
     access_token: accessToken(),
