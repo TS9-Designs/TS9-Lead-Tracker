@@ -59,7 +59,7 @@ export function useLeads(session: Session | null) {
           setUpdates((cur) => cur.filter((u) => u.id !== id))
         } else {
           const next = fromUpdateRow(p.new as UpdateRow)
-          setUpdates((cur) => (cur.some((u) => u.id === next.id) ? cur : [...cur, next]))
+          setUpdates((cur) => (cur.some((u) => u.id === next.id) ? cur.map((u) => (u.id === next.id ? next : u)) : [...cur, next]))
         }
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'lead_requests' }, (p) => {
@@ -190,6 +190,26 @@ export function useLeads(session: Session | null) {
     [email],
   )
 
+  /** Change the text of an update. The database only lets its author do it. */
+  const editUpdate = useCallback(async (id: string, body: string) => {
+    let before: ProgressEntry | undefined
+    const editedAt = new Date().toISOString()
+    setUpdates((cur) =>
+      cur.map((u) => {
+        if (u.id !== id) return u
+        before = u
+        return { ...u, body: body.trim(), editedAt }
+      }),
+    )
+    const { data, error } = await supabase.from('lead_updates').update({ body: body.trim(), edited_at: editedAt }).eq('id', id).select('id')
+    if (error || !data?.length) {
+      setUpdates((cur) => cur.map((u) => (u.id === id && before ? before : u)))
+      setError(error ? `Could not change the update: ${error.message}` : 'Could not change the update. Only the person who wrote it can.')
+      return false
+    }
+    return true
+  }, [])
+
   const removeUpdate = useCallback(async (id: string) => {
     let removed: ProgressEntry | undefined
     setUpdates((cur) => {
@@ -292,5 +312,5 @@ export function useLeads(session: Session | null) {
     [email],
   )
 
-  return { leads, updates, requests, history, undo, restore, ask, resolve, loaded, error, clearError: () => setError(null), update, add, reorder, remove, addUpdate, removeUpdate }
+  return { leads, updates, requests, history, undo, restore, ask, resolve, loaded, error, clearError: () => setError(null), update, add, reorder, remove, addUpdate, editUpdate, removeUpdate }
 }

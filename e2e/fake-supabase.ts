@@ -189,6 +189,8 @@ export async function fakeSupabase(page: Page, { holdLeads, teammates = [], myRo
     }
     if (method === 'PATCH') {
       const patch = request.postDataJSON() as Record<string, unknown>
+      // Like the database, an update can only be changed by the person who wrote it.
+      if (table === 'lead_updates') picked.splice(0, picked.length, ...picked.filter((r) => r.author === ME))
       picked.forEach((r) => {
         const changes = diff(r, { ...r, ...patch })
         Object.assign(r, patch)

@@ -81,7 +81,7 @@ export default function App() {
   const { aal, refresh: refreshAal } = useAal(session)
   // Leads only load once the person is approved and has entered their authenticator code.
   const ready = approved === true && aal?.current === 'aal2'
-  const { leads, updates, requests, history, undo, restore, ask, resolve, loaded, error, clearError, update, add, remove, addUpdate, removeUpdate } = useLeads(ready ? session : null)
+  const { leads, updates, requests, history, undo, restore, ask, resolve, loaded, error, clearError, update, add, remove, addUpdate, editUpdate, removeUpdate } = useLeads(ready ? session : null)
   const others = usePresence(ready ? session : null)
   const { theme, toggle: toggleTheme } = useTheme()
   const team = useMemo(() => [...new Set([session?.user.email, ...others.map((o) => o.email)].filter((e): e is string => !!e))], [session, others])
@@ -221,6 +221,7 @@ export default function App() {
           onUpdate={update}
           onRemove={remove}
           onAddUpdate={addUpdate}
+          onEditUpdate={editUpdate}
           onRemoveUpdate={removeUpdate}
         />
       )}

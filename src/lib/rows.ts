@@ -72,6 +72,7 @@ export interface UpdateRow {
   body: string
   author: string | null
   created_at: string
+  edited_at?: string | null
 }
 
 export const fromUpdateRow = (r: UpdateRow): ProgressEntry => ({
@@ -80,6 +81,7 @@ export const fromUpdateRow = (r: UpdateRow): ProgressEntry => ({
   body: r.body,
   author: r.author,
   createdAt: r.created_at,
+  editedAt: r.edited_at ?? null,
 })
 
 export const fromRow =(r: LeadRow): Lead => ({
