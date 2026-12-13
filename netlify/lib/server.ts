@@ -53,22 +53,24 @@ export async function rest<T = unknown>(
   return (text ? JSON.parse(text) : []) as T
 }
 
-/** The caller must be on the team and past two-step sign-in, the same rule the database applies to leads. */
-export async function teamMember(req: Request, env: Env): Promise<boolean> {
+/** The caller's email if they are on the team and past two-step sign-in, the same rule the database applies to leads. */
+export async function teamEmail(req: Request, env: Env): Promise<string | null> {
   const token = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '')
-  if (!token) return false
+  if (!token) return null
   const who = await fetch(`${env.SUPABASE_URL!.replace(/\/+$/, '')}/auth/v1/user`, {
     headers: { apikey: env.SUPABASE_SECRET_KEY!, Authorization: `Bearer ${token}` },
   })
-  if (!who.ok) return false
+  if (!who.ok) return null
   // Supabase has just accepted this token, so its claims can be read.
   const claims = JSON.parse(Buffer.from(token.split('.')[1] ?? '', 'base64url').toString() || '{}') as { aal?: string }
-  if (claims.aal !== 'aal2') return false
+  if (claims.aal !== 'aal2') return null
   const email = String(((await who.json()) as { email?: string }).email ?? '').toLowerCase()
-  if (!email) return false
+  if (!email) return null
   const rows = await rest<unknown[]>(env, 'GET', `team_members?select=email&email=eq.${encodeURIComponent(email)}`)
-  return rows.length > 0
+  return rows.length ? email : null
 }
+
+export const teamMember = async (req: Request, env: Env) => (await teamEmail(req, env)) !== null
 
 const TZ = 'America/New_York'
 

@@ -105,6 +105,15 @@ export function useLeads(session: Session | null) {
         // Put back what was there, so the screen never shows a change that was not saved.
         setLeads((cur) => cur.map((l) => (l.id === id ? { ...l, ...before } : l)))
         setError(`Could not save: ${error.message}`)
+      } else if ('payments' in patch) {
+        // Tell the rest of the team when a client pays. The server works out whether anything new came in.
+        const { data: s } = await supabase.auth.getSession()
+        if (s.session)
+          void fetch('/api/notify-payment', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${s.session.access_token}` },
+            body: JSON.stringify({ leadId: id }),
+          }).catch(() => {})
       }
     },
     [email],

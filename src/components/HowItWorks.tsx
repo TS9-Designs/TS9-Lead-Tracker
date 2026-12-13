@@ -12,7 +12,7 @@ export function HowItWorks() {
             <li>Click a lead's name to open it. You can edit its details there, including the call date once a call is booked.</li>
             <li>The Progress box inside a lead is its running log. Add a line each time something happens: a call, a message, a price sent, a reply.</li>
             <li>When a client pays, open their lead, click Add a payment, and enter the date and amount. The bonus works itself out.</li>
-            <li>To ask Martin or Nadif something about a lead, open it and use Send request. It stays at the top of their list until they mark it done. All open requests are listed under the leads.</li>
+            <li>To ask Martin or Nadif something about a lead, open it and use Send request, or type @ and their name in a progress update. Either way it stays at the top of their list until they mark it done, and they get an email. All open requests are listed under the leads.</li>
             <li>Both of you see changes straight away. Open a lead to see who last changed it.</li>
           </ul>
         </div>
