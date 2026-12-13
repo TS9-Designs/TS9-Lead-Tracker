@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { lastSeenLabel } from '../lib/leads'
-import { firstName } from '../lib/requests'
+import { useNameOf } from '../lib/team'
 import { Avatar } from './Avatar'
 import { PageHeader } from './PageHeader'
 
 interface Props {
   email: string
+  /** Save the name you go by. Returns an error to show, or null. */
+  onName: (name: string) => Promise<string | null>
   others: { email: string; lastSeen: string }[]
   urls: Record<string, string>
   onUpload: (file: File) => Promise<string | null>
@@ -13,10 +15,20 @@ interface Props {
 }
 
 /** Your picture, and the people you work with. */
-export function Profile({ email, others, urls, onUpload, onRemove }: Props) {
+export function Profile({ email, onName, others, urls, onUpload, onRemove }: Props) {
+  const nameOf = useNameOf()
+  const name = nameOf(email)
+  const [nameState, setNameState] = useState<{ saving: boolean; saved: boolean; error: string | null }>({ saving: false, saved: false, error: null })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const url = urls[email.toLowerCase()]
+
+  async function saveName(value: string) {
+    if (value.trim() === name) return
+    setNameState({ saving: true, saved: false, error: null })
+    const error = await onName(value)
+    setNameState({ saving: false, saved: !error, error })
+  }
 
   async function run(action: () => Promise<string | null>) {
     setBusy(true)
@@ -32,7 +44,7 @@ export function Profile({ email, others, urls, onUpload, onRemove }: Props) {
       <section className="flex flex-wrap items-center gap-6 border-t border-line py-6">
         <Avatar email={email} url={url} className="size-24 text-display" />
         <div className="min-w-0">
-          <div className="text-lead font-semibold">{firstName(email)}</div>
+          <div className="text-lead font-semibold">{name}</div>
           <div className="break-all text-small text-muted">{email}</div>
           <div className="mt-3 flex flex-wrap items-center gap-2 text-small">
             <label className={`btn focus-within:outline-2 focus-within:outline-accent ${busy ? 'pointer-events-none opacity-50' : ''}`}>
@@ -55,6 +67,27 @@ export function Profile({ email, others, urls, onUpload, onRemove }: Props) {
         </div>
       </section>
 
+      <section className="border-t border-line py-6">
+        <label htmlFor="your-name" className="block text-body font-semibold">Your name</label>
+        <p id="your-name-hint" className="m-0 mb-3 text-small text-muted">How you show to the team: in the history, on the Activity page and in requests.</p>
+        <div className="flex flex-wrap items-center gap-3">
+          <input
+            id="your-name"
+            key={name}
+            className="field w-64 max-w-full"
+            defaultValue={name}
+            maxLength={40}
+            autoComplete="given-name"
+            aria-describedby="your-name-hint"
+            disabled={nameState.saving}
+            onBlur={(e) => void saveName(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+          />
+          <span role="status" className="text-small text-muted">{nameState.saving ? 'Saving…' : nameState.saved ? 'Saved' : ''}</span>
+        </div>
+        {nameState.error && <p role="alert" className="mb-0 mt-2 text-small text-danger">{nameState.error}</p>}
+      </section>
+
       {others.length > 0 && (
         <section className="border-t border-line py-6">
           <h2 className="m-0 mb-3 text-body font-semibold">Team</h2>
@@ -63,7 +96,7 @@ export function Profile({ email, others, urls, onUpload, onRemove }: Props) {
               <li key={o.email} className="flex items-center gap-3 text-small">
                 <Avatar email={o.email} url={urls[o.email.toLowerCase()]} className="size-10 text-body" />
                 <span className="min-w-0">
-                  <span className="block truncate" title={o.email}>{firstName(o.email)}</span>
+                  <span className="block truncate" title={o.email}>{nameOf(o.email)}</span>
                   <span className="block text-caption text-muted">{lastSeenLabel(o.lastSeen)}</span>
                 </span>
               </li>

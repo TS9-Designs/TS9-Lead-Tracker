@@ -98,6 +98,8 @@ export interface Db {
 interface Options {
   /** Hold back the leads until the test says so, to see the loading state. */
   holdLeads?: Promise<void>
+  /** Others on the approved list, with the names they chose. */
+  teammates?: { email: string; name: string | null }[]
 }
 
 /**
@@ -106,9 +108,10 @@ interface Options {
  * Saves are kept, so a reload shows them, and every change is announced over the live connection the way
  * Supabase does. The app relies on that: a new or deleted lead only shows on screen once the announcement arrives.
  */
-export async function fakeSupabase(page: Page, { holdLeads }: Options = {}) {
+export async function fakeSupabase(page: Page, { holdLeads, teammates = [] }: Options = {}) {
   const db: Db = { leads: structuredClone(LEADS), lead_updates: [], lead_requests: [], lead_history: [] }
   const live = realtime()
+  const team: { email: string; name: string | null }[] = [{ email: ME, name: null }, ...teammates]
 
   const session = {
     access_token: accessToken(),
@@ -144,7 +147,13 @@ export async function fakeSupabase(page: Page, { holdLeads }: Options = {}) {
 
     if (url.pathname === '/auth/v1/user') return json(user)
     if (url.pathname.startsWith('/storage/v1/')) return json([])
-    if (table === 'team_members') return json([{ email: ME }])
+    if (table === 'team_members') {
+      // The app picks rows by email (email=eq.<email>), and may only change a name.
+      const email = url.searchParams.get('email')?.replace(/^eq\./, '')
+      const rows = team.filter((r) => !email || r.email === email)
+      if (method === 'PATCH') rows.forEach((r) => Object.assign(r, { name: (request.postDataJSON() as { name: string | null }).name }))
+      return json(rows)
+    }
     if (!(table in db)) return method === 'GET' ? json([]) : route.fulfill({ status: 201 })
 
     const rows = db[table as keyof Db]
@@ -204,6 +213,7 @@ export async function fakeSupabase(page: Page, { holdLeads }: Options = {}) {
 
   return {
     db,
+    team,
     /** Turn down every save from now on, as Supabase does when it is down or a rule says no. */
     refuseSaves() {
       refusing = true

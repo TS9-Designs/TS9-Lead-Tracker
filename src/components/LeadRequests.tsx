@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { PEOPLE, daysSince, firstName, otherPerson } from '../lib/requests'
+import { PEOPLE, daysSince, otherPerson } from '../lib/requests'
+import { useNameOf } from '../lib/team'
 import { useRequests } from '../lib/requestsContext'
 
 const ago = (iso: string) => {
@@ -9,6 +10,7 @@ const ago = (iso: string) => {
 
 /** Questions between Martin and Nadif about one lead. Replaces the back and forth in chat. */
 export function LeadRequests({ leadId }: { leadId: string }) {
+  const nameOf = useNameOf()
   const { requests, me, ask, resolve } = useRequests()
   const [to, setTo] = useState(otherPerson(me))
   const [text, setText] = useState('')
@@ -28,7 +30,7 @@ export function LeadRequests({ leadId }: { leadId: string }) {
       <div className="text-caption text-muted">Ask the other person something about this lead. It shows at the top of their screen until they mark it done.</div>
       <div className="mt-1.5 flex flex-wrap gap-2">
         <select className="field w-auto" aria-label="Ask who" value={to} onChange={(e) => setTo(e.target.value)}>
-          {PEOPLE.filter((p) => p !== me).concat(PEOPLE.filter((p) => p === me)).map((p) => <option key={p} value={p}>Ask {firstName(p)}</option>)}
+          {PEOPLE.filter((p) => p !== me).concat(PEOPLE.filter((p) => p === me)).map((p) => <option key={p} value={p}>Ask {nameOf(p)}</option>)}
         </select>
         <input
           className="field min-w-0 flex-1 basis-60"
@@ -45,7 +47,7 @@ export function LeadRequests({ leadId }: { leadId: string }) {
           {mine.map((r) => (
             <li key={r.id} className={`flex items-start justify-between gap-3 text-small ${r.doneAt ? 'text-muted' : ''}`}>
               <span className="min-w-0">
-                <b className="font-medium">{firstName(r.from)} to {firstName(r.to)}</b> · {ago(r.createdAt)}<br />
+                <b className="font-medium">{nameOf(r.from)} to {nameOf(r.to)}</b> · {ago(r.createdAt)}<br />
                 <span className={r.doneAt ? 'line-through' : 'text-muted'}>{r.body}</span>
               </span>
               <button className="btn shrink-0" onClick={() => resolve(r.id, !r.doneAt)}>{r.doneAt ? 'Reopen' : 'Mark done'}</button>

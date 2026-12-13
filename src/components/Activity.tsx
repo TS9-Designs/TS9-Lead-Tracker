@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useContext, useState } from 'react'
 import { useToday } from '../hooks/useToday'
 import { activitySummary, describe, leadNameFor, person } from '../lib/history'
 import { useHistory } from '../lib/historyContext'
 import type { Lead } from '../lib/leads'
+import { NamesContext } from '../lib/team'
 import { PageHeader } from './PageHeader'
 
 const PERIODS = [
@@ -20,6 +21,7 @@ const on = (yes: boolean) => (yes ? 'border-accent bg-accent text-bg' : 'border-
 /** Everything that changed across all leads, so each person can catch up on what the others did. */
 export function Activity({ leads, onOpen }: { leads: Lead[]; onOpen: (id: string) => void }) {
   const { history } = useHistory()
+  const names = useContext(NamesContext)
   const today = useToday()
   const [period, setPeriod] = useState<Period>('week')
   const [who, setWho] = useState<string | null>(null)
@@ -28,9 +30,9 @@ export function Activity({ leads, onOpen }: { leads: Lead[]; onOpen: (id: string
   const start = new Date(`${today}T00:00:00`)
   start.setDate(start.getDate() - days)
   const inPeriod = history.filter((e) => new Date(e.changedAt) >= start).sort((a, b) => b.changedAt.localeCompare(a.changedAt))
-  const people = [...new Set(inPeriod.map((e) => person(e.changedBy)))]
-  const shown = who && people.includes(who) ? inPeriod.filter((e) => person(e.changedBy) === who) : inPeriod
-  const summary = activitySummary(shown)
+  const people = [...new Set(inPeriod.map((e) => person(e.changedBy, names)))]
+  const shown = who && people.includes(who) ? inPeriod.filter((e) => person(e.changedBy, names) === who) : inPeriod
+  const summary = activitySummary(shown, names)
 
   const yesterday = new Date(`${today}T12:00:00`)
   yesterday.setDate(yesterday.getDate() - 1)
@@ -98,7 +100,7 @@ export function Activity({ leads, onOpen }: { leads: Lead[]; onOpen: (id: string
                         ) : (
                           <span className="font-semibold text-muted">{name}</span>
                         )}
-                        <div className="text-fg/80">{describe(e)}</div>
+                        <div className="text-fg/80">{describe(e, names)}</div>
                       </div>
                     </li>
                   )

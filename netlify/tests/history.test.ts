@@ -1,6 +1,8 @@
 import { describe as group, expect, it } from 'vitest'
 import { activitySummary, describe, leadNameFor, recentlyDeleted, undoPatch, type HistoryEntry } from '../../src/lib/history'
 import type { Lead } from '../../src/lib/leads'
+import { MARTIN } from '../../src/lib/requests'
+import { nameOf } from '../../src/lib/team'
 
 const lead = (o: Partial<Lead> = {}): Lead => ({
   id: 'L1', name: 'Avery', capturedAt: null, leadDate: '2026-12-01', source: 'Website', sizeText: '', band: 'small', type: '', location: '',
@@ -69,5 +71,15 @@ group('lead history', () => {
     expect(leadNameFor(entry({}, { leadId: 'L1' }), [lead()], [])).toBe('Avery')
     expect(leadNameFor(entry({}, { leadId: 'L9' }), [], [gone])).toBe('Gone Gary')
     expect(leadNameFor(entry({}, { leadId: 'L8' }), [], [])).toBe('A deleted lead')
+  })
+
+  it('uses the name people chose, else the one the tracker knows them by', () => {
+    expect(nameOf(MARTIN)).toBe('Martin')
+    expect(nameOf('nadif@ts9designs.com')).toBe('nadif')
+    expect(nameOf('Nadif@TS9designs.com', { 'nadif@ts9designs.com': 'Nadif H.' })).toBe('Nadif H.')
+    expect(nameOf(MARTIN, { [MARTIN]: '  ' })).toBe('Martin')
+    const names = { 'nadif@ts9designs.com': 'Nadif' }
+    expect(describe(entry({ owner: { from: null, to: MARTIN } }), names)).toBe('Nadif gave it to Martin')
+    expect(activitySummary([entry({}, { action: 'created' })], names)[0].text).toBe('Nadif added 1 lead.')
   })
 })

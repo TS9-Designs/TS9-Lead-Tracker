@@ -18,7 +18,7 @@ import {
   type Source,
   type Stage,
 } from '../lib/leads'
-import { dialable, nameOf, useTeam } from '../lib/team'
+import { dialable, useNameOf, useTeam } from '../lib/team'
 import { LeadHistory } from './LeadHistory'
 import { LeadRequests } from './LeadRequests'
 import { Svg } from './Svg'
@@ -180,6 +180,7 @@ function Progress({ lead, entries, onAdd, onRemove, onUpdate }: {
 }) {
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
+  const nameOf = useNameOf()
   const sorted = [...entries].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
   async function submit() {
     if (!text.trim() || busy) return
@@ -242,7 +243,7 @@ function Progress({ lead, entries, onAdd, onRemove, onUpdate }: {
               />
               <div className="whitespace-pre-wrap">{u.body}</div>
               <div className="mt-0.5 flex items-center gap-2 text-caption text-muted">
-                <span>{when(u.createdAt)}{u.author ? ` · ${u.author}` : ''}</span>
+                <span>{when(u.createdAt)}{u.author ? ` · ${nameOf(u.author)}` : ''}</span>
                 <button className="cursor-pointer hover:text-danger" onClick={() => onRemove(u.id)}>Remove</button>
               </div>
             </li>
@@ -319,6 +320,7 @@ function Money({ l, onUpdate }: { l: Lead; onUpdate: Props['onUpdate'] }) {
 export function Details({ l, entries, onUpdate, onRemove, onAddUpdate, onRemoveUpdate }: Props) {
   const [armed, setArmed] = useState(false)
   const team = useTeam()
+  const nameOf = useNameOf()
   return (
     <div>
       <div className="flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_340px]">
@@ -410,7 +412,7 @@ export function Details({ l, entries, onUpdate, onRemove, onAddUpdate, onRemoveU
       <div className="flex flex-wrap items-center justify-between gap-4 border-t border-line px-5 py-3">
         <span className="text-caption text-muted">
           {l.updatedAt && `Last updated ${when(l.updatedAt)}`}
-          {l.updatedBy && ` by ${l.updatedBy}`}
+          {l.updatedBy && ` by ${nameOf(l.updatedBy)}`}
         </span>
         <button
           className={`inline-flex cursor-pointer items-center gap-2 rounded-button px-3 py-1.5 text-small font-medium text-danger hover:bg-danger/10 ${armed ? 'bg-danger/10' : ''}`}

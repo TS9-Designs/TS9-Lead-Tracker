@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 import { greeting } from '../lib/greeting'
 import { summarize, todayStr, todayYM, type Lead, type ProgressEntry } from '../lib/leads'
-import { MARTIN, PEOPLE, attentionFor, firstName } from '../lib/requests'
+import { MARTIN, PEOPLE, attentionFor } from '../lib/requests'
+import { useNameOf } from '../lib/team'
 import { useRequests } from '../lib/requestsContext'
 import { navigate } from '../lib/router'
 import { Bone } from './Bone'
@@ -29,7 +30,7 @@ function Fact({ label, value, note, onClick }: { label: string; value: ReactNode
 /** The top of the dashboard: a greeting over one of our projects, then who to start with. */
 export function Welcome({ email, leads, updates, loaded, onOpen }: Props) {
   const { requests } = useRequests()
-  const name = firstName(email)
+  const name = useNameOf()(email)
   const today = todayStr()
 
   // The same list as "Needs you today" on the Leads page.

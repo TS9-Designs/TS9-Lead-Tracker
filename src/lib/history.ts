@@ -1,6 +1,6 @@
 import { money, type Lead, type Payment } from './leads'
 import { COLUMN, fromRow, type HistoryRow, type LeadRow, type UpdateRow } from './rows'
-import { nameOf } from './team'
+import { nameOf, type Names } from './team'
 
 export interface HistoryEntry {
   id: string
@@ -49,14 +49,14 @@ function paymentChange({ from, to }: Step) {
   return { added: after.filter((p) => !before.some((q) => same(p, q))), removed: before.filter((p) => !after.some((q) => same(p, q))) }
 }
 
-function phrase(field: Field | undefined, column: string, { from, to }: Step): string {
+function phrase(field: Field | undefined, column: string, { from, to }: Step, names: Names): string {
   switch (field) {
     case 'stage':
       return `moved it from ${from} to ${to}`
     case 'callDate':
       return to ? `set the call for ${day(to)}` : 'cleared the call date'
     case 'owner':
-      return to ? `gave it to ${nameOf(String(to))}` : `took it off ${nameOf(String(from))}`
+      return to ? `gave it to ${nameOf(String(to), names)}` : `took it off ${nameOf(String(from), names)}`
     case 'rate':
       return `changed the bonus rate from ${Number(from)}% to ${Number(to)}%`
     case 'source':
@@ -80,19 +80,19 @@ function phrase(field: Field | undefined, column: string, { from, to }: Step): s
 const list = (parts: string[]) => (parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`)
 
 /** "Nadif" for nadif@ts9designs.com; "Cal.com" as it is. */
-export const person = (email: string | null) => {
-  const n = email ? nameOf(email) : ''
+export const person = (email: string | null, names: Names = {}) => {
+  const n = email ? nameOf(email, names) : ''
   return n ? n.charAt(0).toUpperCase() + n.slice(1) : 'Someone'
 }
 
 /** "Nadif moved it from Contacted to Proposal sent and set the call for Wed, Dec 16" */
-export function describe(e: HistoryEntry): string {
-  const who = person(e.changedBy)
+export function describe(e: HistoryEntry, names: Names = {}): string {
+  const who = person(e.changedBy, names)
   if (e.action === 'created') return `${who} added this lead`
   if (e.action === 'restored') return `${who} brought this lead back`
   if (e.action === 'deleted') return `${who} deleted this lead`
   const steps = Object.entries(e.changes as Record<string, Step>)
-  return `${who} ${list(steps.map(([column, step]) => phrase(FIELD[column], column, step)))}`
+  return `${who} ${list(steps.map(([column, step]) => phrase(FIELD[column], column, step, names)))}`
 }
 
 /**
@@ -136,9 +136,9 @@ export function recentlyDeleted(history: HistoryEntry[], leads: Lead[], now = ne
 const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 
 /** One sentence per person on what they did, busiest first: "Nadif moved 3 leads to Proposal sent and added 2 payments worth $4,500". */
-export function activitySummary(entries: HistoryEntry[]): { who: string; text: string }[] {
+export function activitySummary(entries: HistoryEntry[], names: Names = {}): { who: string; text: string }[] {
   const people = new Map<string, HistoryEntry[]>()
-  for (const e of entries) people.set(person(e.changedBy), [...(people.get(person(e.changedBy)) ?? []), e])
+  for (const e of entries) people.set(person(e.changedBy, names), [...(people.get(person(e.changedBy, names)) ?? []), e])
   return [...people.entries()]
     .sort((a, b) => b[1].length - a[1].length)
     .map(([who, mine]) => {

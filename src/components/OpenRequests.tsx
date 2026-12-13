@@ -1,9 +1,11 @@
-import { daysSince, firstName, openRequests } from '../lib/requests'
+import { daysSince, openRequests } from '../lib/requests'
+import { useNameOf } from '../lib/team'
 import { useRequests } from '../lib/requestsContext'
 import type { Lead } from '../lib/leads'
 
 /** Every request still waiting on someone, in both directions. */
 export function OpenRequests({ leads, onOpen }: { leads: Lead[]; onOpen: (leadId: string) => void }) {
+  const nameOf = useNameOf()
   const { requests, resolve } = useRequests()
   const open = openRequests(requests).sort((a, b) => a.createdAt.localeCompare(b.createdAt))
   const name = (id: string) => leads.find((l) => l.id === id)?.name || '(no name)'
@@ -21,7 +23,7 @@ export function OpenRequests({ leads, onOpen }: { leads: Lead[]; onOpen: (leadId
                 <li key={r.id} className="flex items-start justify-between gap-3 border-b border-line px-4 py-3 text-small last:border-0">
                   <button className="min-w-0 cursor-pointer text-left" onClick={() => onOpen(r.leadId)}>
                     <b className="font-medium hover:text-accent">{name(r.leadId)}</b>
-                    <span className="text-muted"> · {firstName(r.from)} to {firstName(r.to)} · {d === 0 ? 'today' : d === 1 ? '1 day' : `${d} days`}</span>
+                    <span className="text-muted"> · {nameOf(r.from)} to {nameOf(r.to)} · {d === 0 ? 'today' : d === 1 ? '1 day' : `${d} days`}</span>
                     <br /><span className="text-muted">{r.body}</span>
                   </button>
                   <button className="btn shrink-0" onClick={() => resolve(r.id, true)}>Mark done</button>
