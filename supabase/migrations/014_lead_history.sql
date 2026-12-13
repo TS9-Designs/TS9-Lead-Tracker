@@ -69,4 +69,9 @@ drop trigger if exists lead_history_delete on public.leads;
 create trigger lead_history_delete before delete on public.leads
   for each row execute function public.record_lead_history();
 
-alter publication supabase_realtime add table public.lead_history;
+-- Live updates, skipped when an earlier run already turned them on.
+do $$ begin
+  if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'lead_history') then
+    alter publication supabase_realtime add table public.lead_history;
+  end if;
+end $$;
