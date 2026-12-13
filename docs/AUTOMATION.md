@@ -31,7 +31,7 @@ Site configuration > Environment variables:
 | `SUPABASE_SECRET_KEY` | The Supabase secret key (`sb_secret_...`). Server only. Never add a `VITE_` prefix. |
 | `CAL_WEBHOOK_SECRET` | First secret from step 2 |
 | `INTAKE_SECRET` | Second secret from step 2 |
-| `RESEND_API_KEY` | Optional. Resend API key, used to email a person when a request is sent to them, and for the Monday summary. Without it, requests only show in the tracker and no summary is sent. |
+| `RESEND_API_KEY` | Optional. Resend API key, used to email a person when a request is sent to them or they are @mentioned in an update, to tell the rest of the team when a client pays, and for the Monday summary. Without it, requests and mentions only show in the tracker, and no payment or summary emails are sent. |
 | `NOTIFY_FROM` | Optional. The sender for those emails, on a domain verified in Resend, for example `TS9 Tracker <tracker@ts9designs.com>` |
 | `WEEKLY_TO` | Optional. Who gets the Monday summary, the name it greets them by, and which version: `owner` (the calls first, then the money), `marketing` (the leads, ads and bonus first) or, left off, everything. For example `Nadif <nadif@ts9designs.com> owner, team <info@ts9designs.com>`, which is the default. |
 | `MAILCHIMP_API_KEY` | Optional. A Mailchimp API key (ends in `-us22` or similar). Shows audience size and recent email results on the dashboard. Server only. |
@@ -41,6 +41,8 @@ Site configuration > Environment variables:
 | `APP_URL` | Optional. The tracker address put in the email. Defaults to the Netlify address. |
 
 Then Deploys > Trigger deploy so the functions pick them up.
+
+When someone saves a payment amount on a lead, everyone else on the team gets a short email with the amount, the total paid so far and, for marketing, the bonus from it. Each payment is announced once; `supabase/migrations/018_payment_notices.sql` keeps track of what was already announced. It is the `notify-payment` function.
 
 With `RESEND_API_KEY` and `NOTIFY_FROM` set, a summary email goes out every Monday at 8am New York time (9am in summer): last week's new leads and payments, the coming week's calls, who needs a follow-up, and how the ads and emails did. Each person gets their own copy that greets them by name: the owner's opens with his calls, marketing's with the new leads and the bonus. It goes to Nadif and info@ unless `WEEKLY_TO` lists who should get it, as `Nadif <nadif@ts9designs.com> owner, team <info@ts9designs.com>, Martin <martin@example.com> marketing`. It is the `weekly-summary` function; to send one now, open it under Logs > Functions in Netlify and choose Run now.
 

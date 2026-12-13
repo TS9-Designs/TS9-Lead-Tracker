@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { handleCal } from '../functions/cal-webhook'
 import { handleIntake } from '../functions/lead-intake'
 import { handleNotify } from '../functions/notify-request'
+import { handlePayment } from '../functions/notify-payment'
 import { handleMailchimp } from '../functions/mailchimp-summary'
 import { handleMetaAds, lastTwoWeeks, sameDaysLastMonth } from '../functions/meta-ads-summary'
 import { matchLead } from '../lib/server'
@@ -327,5 +328,65 @@ describe('website leads', () => {
   it('refuses a wrong or empty secret', async () => {
     expect((await send('nope')).status).toBe(401)
     expect((await send('', env)).status).toBe(401)
+  })
+})
+
+describe('payment emails', () => {
+  const payEnv = { ...env, RESEND_API_KEY: 're_test', NOTIFY_FROM: 'TS9 Tracker <tracker@example.com>' }
+  const id = '22222222-2222-2222-2222-222222222222'
+  const token = `x.${Buffer.from(JSON.stringify({ aal: 'aal2' })).toString('base64url')}.y`
+  const team = [
+    { email: 'ts9designs@gmail.com', name: 'Nadif', role: 'owner' },
+    { email: 'martinwangata@gmail.com', name: null, role: 'marketing' },
+  ]
+  let sent: Row[][]
+  let writes: { method: string; url: string; body: Row }[]
+  const run = (opts: { notice?: number | null; payments?: number[]; claimed?: boolean; user?: string } = {}) => {
+    const { notice = 1000, payments = [1000, 2500], claimed = true, user = 'ts9designs@gmail.com' } = opts
+    sent = []
+    writes = []
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+      const u = String(url)
+      const ok = (d: unknown) => new Response(JSON.stringify(d), { status: 200 })
+      if (u.includes('/auth/v1/user')) return ok({ email: user })
+      if (u.includes('api.resend.com')) { sent.push(JSON.parse(init.body as string)); return ok({}) }
+      if (init.method === 'PATCH' || init.method === 'POST') {
+        writes.push({ method: init.method, url: u, body: JSON.parse(init.body as string) })
+        return ok(claimed ? [{}] : [])
+      }
+      if (u.includes('team_members?select=email&')) return ok([{ email: user }])
+      if (u.includes('team_members')) return ok(team)
+      if (u.includes('payment_notices')) return ok(notice === null ? [] : [{ total: notice }])
+      return ok([{ id, name: 'Razvan Grigoras', rate: 5, payments: payments.map((amount) => ({ date: '2026-12-01', amount })) }])
+    })
+    return handlePayment(new Request('https://x/api/notify-payment', { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ leadId: id }) }), payEnv)
+  }
+
+  it('emails everyone else the new amount, with the bonus for marketing', async () => {
+    expect(await (await run()).json()).toEqual({ sent: 1 })
+    expect(sent[0]).toHaveLength(1)
+    expect(sent[0][0]).toMatchObject({ to: ['martinwangata@gmail.com'], subject: '💸 Razvan Grigoras just paid $2,500' })
+    expect(sent[0][0].text).toContain('Cha-ching, Martin!')
+    expect(sent[0][0].text).toContain('Nadif logged it')
+    expect(sent[0][0].text).toContain('$3,500 so far')
+    expect(sent[0][0].text).toContain('Your bonus from this payment: $125 (5%)')
+    expect(writes[0]).toMatchObject({ method: 'PATCH', body: { total: 3500 } })
+    expect(writes[0].url).toContain('total=eq.1000')
+  })
+  it('announces the whole amount on a lead it has not seen', async () => {
+    await run({ notice: null, payments: [800] })
+    expect(writes[0]).toMatchObject({ method: 'POST', body: { lead_id: id, total: 800 } })
+    expect(sent[0][0].subject).toBe('💸 Razvan Grigoras just paid $800')
+  })
+  it('sends nothing when nothing new came in, a payment was removed, or someone else got there first', async () => {
+    await run({ notice: 3500 })
+    await run({ notice: 5000 })
+    await run({ claimed: false })
+    expect(sent).toHaveLength(0)
+  })
+  it('refuses anyone not on the team', async () => {
+    vi.stubGlobal('fetch', async () => new Response('{}', { status: 401 }))
+    const res = await handlePayment(new Request('https://x', { method: 'POST', body: JSON.stringify({ leadId: id }) }), payEnv)
+    expect(res.status).toBe(401)
   })
 })

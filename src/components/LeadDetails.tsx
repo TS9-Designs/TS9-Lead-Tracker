@@ -1,5 +1,5 @@
 import { faCheck, faCopy, faEnvelope, faPhone, faTrashCan } from '@fortawesome/free-solid-svg-icons'
-import { useState, type ReactNode } from 'react'
+import { useContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import {
   SOURCES,
   STAGES,
@@ -18,7 +18,10 @@ import {
   type Source,
   type Stage,
 } from '../lib/leads'
-import { dialable, useNameOf, useTeam } from '../lib/team'
+import { mentionsIn, splitMentions, typingMention, type Person } from '../lib/mentions'
+import { PEOPLE } from '../lib/requests'
+import { useRequests } from '../lib/requestsContext'
+import { MembersContext, dialable, useNameOf, useTeam } from '../lib/team'
 import { LeadHistory } from './LeadHistory'
 import { LeadRequests } from './LeadRequests'
 import { Svg } from './Svg'
@@ -182,12 +185,48 @@ function Progress({ lead, entries, onAdd, onRemove, onUpdate }: {
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const nameOf = useNameOf()
+  const { me, ask } = useRequests()
+  const members = useContext(MembersContext)
+  const people: Person[] = (members.length ? members.map((m) => m.email) : PEOPLE).map((email) => ({ email, name: nameOf(email) }))
+  const others = people.filter((p) => p.email !== me?.toLowerCase())
+  const box = useRef<HTMLTextAreaElement>(null)
+  const [typing, setTyping] = useState<{ start: number; query: string } | null>(null)
+  const [pick, setPick] = useState(0)
+  const matches = typing ? others.filter((p) => p.name.toLowerCase().startsWith(typing.query.toLowerCase())) : []
+  const choosing = matches.length > 0
+  const active = Math.min(pick, matches.length - 1)
   const sorted = [...entries].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  function edit(value: string, caret: number) {
+    setText(value)
+    setTyping(typingMention(value, caret))
+    setPick(0)
+  }
+  function choose(p: Person) {
+    if (!typing) return
+    const end = typing.start + 1 + typing.query.length
+    const value = `${text.slice(0, typing.start)}@${p.name} ${text.slice(end)}`
+    const caret = typing.start + p.name.length + 2
+    setText(value)
+    setTyping(null)
+    caretAt.current = caret
+  }
+  // Put the caret after the chosen name as soon as it is in the box, before the next key lands.
+  const caretAt = useRef<number | null>(null)
+  useLayoutEffect(() => {
+    if (caretAt.current === null || !box.current) return
+    box.current.focus()
+    box.current.setSelectionRange(caretAt.current, caretAt.current)
+    caretAt.current = null
+  })
   async function submit() {
     if (!text.trim() || busy) return
     setBusy(true)
-    await onAdd(lead.id, text)
-    setText('')
+    const body = text
+    await onAdd(lead.id, body)
+    // Each person mentioned gets it as a request: at the top of their screen until done, and by email.
+    for (const to of mentionsIn(body, others)) await ask(lead.id, to, body)
+    // Keep anything typed while it was saving.
+    setText((cur) => (cur === body ? '' : cur))
     setBusy(false)
   }
   async function quick(q: (typeof QUICK_UPDATES)[number]) {
@@ -219,14 +258,59 @@ function Progress({ lead, entries, onAdd, onRemove, onUpdate }: {
       </div>
       <div className="rounded-card border border-line-strong bg-surface focus-within:border-accent">
         <textarea
+          ref={box}
           className="block min-h-12 w-full resize-none bg-transparent px-3 pt-2.5 text-body text-fg outline-none placeholder:text-muted"
           rows={2}
           aria-label="New progress update"
-          placeholder="A call, a message, a price sent, a reply…"
+          aria-autocomplete="list"
+          aria-controls={choosing ? 'mention-list' : undefined}
+          aria-activedescendant={choosing ? `mention-${active}` : undefined}
+          placeholder="A call, a message, a price sent, a reply… Type @ to ask someone"
           value={text}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) void submit() }}
+          onChange={(e) => edit(e.target.value, e.target.selectionStart)}
+          onSelect={(e) => setTyping(typingMention(e.currentTarget.value, e.currentTarget.selectionStart))}
+          onBlur={() => setTyping(null)}
+          onKeyDown={(e) => {
+            if (choosing) {
+              if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                e.preventDefault()
+                setPick((active + (e.key === 'ArrowDown' ? 1 : matches.length - 1)) % matches.length)
+                return
+              }
+              if ((e.key === 'Enter' && !e.metaKey && !e.ctrlKey) || e.key === 'Tab') {
+                e.preventDefault()
+                choose(matches[active])
+                return
+              }
+              if (e.key === 'Escape') {
+                e.preventDefault()
+                e.stopPropagation()
+                setTyping(null)
+                return
+              }
+            }
+            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) void submit()
+          }}
         />
+        {choosing && (
+          <ul id="mention-list" role="listbox" aria-label="People to mention" className="mx-2 mb-1 grid gap-0.5 rounded-control border border-line bg-surface p-1 shadow-sm">
+            {matches.map((p, i) => (
+              <li
+                key={p.email}
+                id={`mention-${i}`}
+                role="option"
+                aria-selected={i === active}
+                className={`cursor-pointer rounded-control px-2.5 py-1.5 text-small ${i === active ? 'bg-accent-soft font-medium text-fg' : 'text-muted'}`}
+                onMouseDown={(e) => {
+                  e.preventDefault()
+                  choose(p)
+                }}
+              >
+                @{p.name}
+              </li>
+            ))}
+          </ul>
+        )}
         <div className="flex items-center justify-end gap-3 px-2 pb-2">
           <span className="text-caption text-muted max-sm:hidden">Ctrl or ⌘ + Enter</span>
           <button className="btn btn-primary" disabled={busy || !text.trim()} onClick={submit}>Add update</button>
@@ -242,7 +326,11 @@ function Progress({ lead, entries, onAdd, onRemove, onUpdate }: {
                 aria-hidden="true"
                 className={`absolute left-0 top-1.5 size-[11px] rounded-full ring-4 ring-surface ${i === 0 ? 'bg-gold' : 'bg-line-strong'}`}
               />
-              <div className="whitespace-pre-wrap">{u.body}</div>
+              <div className="whitespace-pre-wrap">
+                {splitMentions(u.body, people).map((part, j) =>
+                  part.mention ? <span key={j} className="rounded-sm bg-accent-soft px-0.5 font-medium text-fg ring-1 ring-gold/40">{part.text}</span> : part.text,
+                )}
+              </div>
               <div className="mt-0.5 flex items-center gap-2 text-caption text-muted">
                 <span>{when(u.createdAt)}{u.author ? ` · ${nameOf(u.author)}` : ''}</span>
                 <button className="cursor-pointer hover:text-danger" onClick={() => onRemove(u.id)}>Remove</button>
