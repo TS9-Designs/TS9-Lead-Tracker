@@ -26,6 +26,7 @@ import { TeamContext } from './lib/team'
 import { RequestsContext } from './lib/requestsContext'
 import { useTheme } from './hooks/useTheme'
 import { usePrefs } from './hooks/usePrefs'
+import { HistoryContext } from './lib/historyContext'
 import { monthsWithData } from './lib/leads'
 import { navigate, pathFor, useLocation } from './lib/router'
 import { configured, supabase } from './lib/supabase'
@@ -77,7 +78,7 @@ export default function App() {
   const { aal, refresh: refreshAal } = useAal(session)
   // Leads only load once the person is approved and has entered their authenticator code.
   const ready = approved === true && aal?.current === 'aal2'
-  const { leads, updates, requests, ask, resolve, loaded, error, clearError, update, add, remove, addUpdate, removeUpdate } = useLeads(ready ? session : null)
+  const { leads, updates, requests, history, undo, restore, ask, resolve, loaded, error, clearError, update, add, remove, addUpdate, removeUpdate } = useLeads(ready ? session : null)
   const others = usePresence(ready ? session : null)
   const { theme, toggle: toggleTheme } = useTheme()
   const team = useMemo(() => [...new Set([session?.user.email, ...others.map((o) => o.email)].filter((e): e is string => !!e))], [session, others])
@@ -107,6 +108,7 @@ export default function App() {
     else navigate(pathname, { replace: true, keepScroll: true })
   }, [pathname])
   const requestsApi = useMemo(() => ({ requests, me: session?.user.email ?? null, ask, resolve }), [requests, session, ask, resolve])
+  const historyApi = useMemo(() => ({ history, undo, restore }), [history, undo, restore])
 
   if (!configured)
     return <p className="mx-auto mt-24 max-w-md px-4 text-muted">Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY (see README).</p>
@@ -142,6 +144,7 @@ export default function App() {
   return (
     <TeamContext.Provider value={team}>
     <RequestsContext.Provider value={requestsApi}>
+    <HistoryContext.Provider value={historyApi}>
     <div className="flex min-h-screen flex-col md:flex-row">
       <Sidebar
         page={page}
@@ -214,6 +217,7 @@ export default function App() {
         />
       )}
     </div>
+    </HistoryContext.Provider>
     </RequestsContext.Provider>
     </TeamContext.Provider>
   )

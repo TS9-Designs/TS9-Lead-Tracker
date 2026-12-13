@@ -6,6 +6,7 @@ import { LeadList } from './LeadList'
 import { OpenRequests } from './OpenRequests'
 import { Bone } from './Bone'
 import { PageHeader } from './PageHeader'
+import { RecentlyDeleted } from './RecentlyDeleted'
 
 
 interface Props {
@@ -76,6 +77,7 @@ export function LeadsPage({ loaded, month, onMonth, leads, updates, me, onOpen, 
         <>
           <LeadList leads={leads} monthLeads={summarize(leads, month).leads} updates={updates} query={query} me={me} onUpdate={onUpdate} onOpen={onOpen} />
           <OpenRequests leads={leads} onOpen={onOpen} />
+          <RecentlyDeleted leads={leads} />
           <HowItWorks />
         </>
       )}

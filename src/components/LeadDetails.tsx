@@ -19,6 +19,7 @@ import {
   type Stage,
 } from '../lib/leads'
 import { dialable, nameOf, useTeam } from '../lib/team'
+import { LeadHistory } from './LeadHistory'
 import { LeadRequests } from './LeadRequests'
 import { Svg } from './Svg'
 
@@ -355,6 +356,10 @@ export function Details({ l, entries, onUpdate, onRemove, onAddUpdate, onRemoveU
 
           <Section title="Ask" className="order-5">
             <LeadRequests leadId={l.id} />
+          </Section>
+
+          <Section title="History" className="order-6">
+            <LeadHistory lead={l} />
           </Section>
         </div>
 

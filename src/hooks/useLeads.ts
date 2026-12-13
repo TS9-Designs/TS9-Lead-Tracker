@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { bandOf, defaultRate, type Lead, type ProgressEntry } from '../lib/leads'
+import { fromHistoryRow, undoPatch, type Deleted, type HistoryEntry } from '../lib/history'
 import type { LeadRequest } from '../lib/requests'
-import { fromRequestRow, fromRow, fromUpdateRow, supabase, toRow, type LeadRow, type RequestRow, type UpdateRow } from '../lib/supabase'
+import { fromRequestRow, fromRow, fromUpdateRow, supabase, toRow, type HistoryRow, type LeadRow, type RequestRow, type UpdateRow } from '../lib/supabase'
 
 export function useLeads(session: Session | null) {
   const [leads, setLeads] = useState<Lead[]>([])
   const [updates, setUpdates] = useState<ProgressEntry[]>([])
   const [requests, setRequests] = useState<LeadRequest[]>([])
+  const [history, setHistory] = useState<HistoryEntry[]>([])
   const [loaded, setLoaded] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const email = session?.user.email ?? null
@@ -15,8 +17,13 @@ export function useLeads(session: Session | null) {
   useEffect(() => {
     if (!session) return
     let active = true
-    const load = () => Promise.all([supabase.from('leads').select('*'), supabase.from('lead_updates').select('*'), supabase.from('lead_requests').select('*')]).then(
-      ([l, u, r]) => {
+    const load = () => Promise.all([
+      supabase.from('leads').select('*'),
+      supabase.from('lead_updates').select('*'),
+      supabase.from('lead_requests').select('*'),
+      supabase.from('lead_history').select('*').order('changed_at', { ascending: false }).limit(2000),
+    ]).then(
+      ([l, u, r, h]) => {
         if (!active) return
         if (l.error) setError(l.error.message)
         else setLeads((l.data as LeadRow[]).map(fromRow))
@@ -24,6 +31,8 @@ export function useLeads(session: Session | null) {
         if (!u.error) setUpdates((u.data as UpdateRow[]).map(fromUpdateRow))
         // Requests are optional until their table exists.
         if (!r.error) setRequests((r.data as RequestRow[]).map(fromRequestRow))
+        // History is optional until its table exists.
+        if (!h.error) setHistory((h.data as HistoryRow[]).map(fromHistoryRow))
         setLoaded(true)
       },
     )
@@ -61,6 +70,10 @@ export function useLeads(session: Session | null) {
           const next = fromRequestRow(p.new as RequestRow)
           setRequests((cur) => (cur.some((r) => r.id === next.id) ? cur.map((r) => (r.id === next.id ? next : r)) : [...cur, next]))
         }
+      })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'lead_history' }, (p) => {
+        const next = fromHistoryRow(p.new as HistoryRow)
+        setHistory((cur) => (cur.some((e) => e.id === next.id) ? cur : [next, ...cur]))
       })
       .subscribe((status) => {
         if (status !== 'SUBSCRIBED') return
@@ -226,5 +239,40 @@ export function useLeads(session: Session | null) {
     [email],
   )
 
-  return { leads, updates, requests, ask, resolve, loaded, error, clearError: () => setError(null), update, add, reorder, remove, addUpdate, removeUpdate }
+  /** Put back what a change replaced. Undoing is itself a change, so it shows in the history too. */
+  const undo = useCallback(
+    async (entry: HistoryEntry) => {
+      const lead = leads.find((l) => l.id === entry.leadId)
+      const patch = undoPatch(entry, lead)
+      if (lead && patch) await update(lead.id, patch)
+    },
+    [leads, update],
+  )
+
+  /** Bring back a deleted lead as it was, with its progress notes. */
+  const restore = useCallback(
+    async ({ row, updates: notes }: Deleted) => {
+      const { data, error } = await supabase
+        .from('leads')
+        .insert({ ...row, updated_by: email, updated_at: new Date().toISOString() })
+        .select()
+        .single()
+      if (error) {
+        setError(`Could not bring it back: ${error.message}`)
+        return
+      }
+      const next = fromRow(data as LeadRow)
+      setLeads((cur) => (cur.some((l) => l.id === next.id) ? cur : [...cur, next]))
+      if (!notes.length) return
+      const { data: saved, error: notesError } = await supabase.from('lead_updates').insert(notes).select()
+      if (notesError) setError(`The lead is back, but its progress notes could not be: ${notesError.message}`)
+      else {
+        const back = (saved as UpdateRow[]).map(fromUpdateRow)
+        setUpdates((cur) => [...cur, ...back.filter((u) => !cur.some((c) => c.id === u.id))])
+      }
+    },
+    [email],
+  )
+
+  return { leads, updates, requests, history, undo, restore, ask, resolve, loaded, error, clearError: () => setError(null), update, add, reorder, remove, addUpdate, removeUpdate }
 }

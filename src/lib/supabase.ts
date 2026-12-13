@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import type { Lead } from './leads'
 import type { LeadRequest } from './requests'
+import { COLUMN } from './rows'
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
@@ -8,26 +9,7 @@ const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
 export const configured = Boolean(url && key)
 export const supabase = createClient(url ?? 'http://localhost', key ?? 'missing')
 
-export { fromRow, fromUpdateRow, type LeadRow, type UpdateRow } from './rows'
-
-const COLUMN: Record<keyof Omit<Lead, 'id' | 'updatedBy' | 'updatedAt' | 'capturedAt'>, string> = {
-  name: 'name',
-  leadDate: 'lead_date',
-  source: 'source',
-  sizeText: 'size_text',
-  band: 'band',
-  type: 'type',
-  location: 'location',
-  stage: 'stage',
-  callDate: 'call_date',
-  rate: 'rate',
-  payments: 'payments',
-  note: 'note',
-  email: 'email',
-  phone: 'phone',
-  owner: 'owner',
-  position: 'position',
-}
+export { fromRow, fromUpdateRow, type HistoryRow, type LeadRow, type UpdateRow } from './rows'
 
 export const toRow = (patch: Partial<Lead>): Record<string, unknown> => {
   const out: Record<string, unknown> = {}
