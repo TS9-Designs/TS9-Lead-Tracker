@@ -14,6 +14,7 @@ create table if not exists public.leads (
   call_date date,
   rate numeric not null default 5 check (rate >= 0 and rate <= 100),
   payments jsonb not null default '[]'::jsonb,
+  quote numeric check (quote is null or quote >= 0),
   note text not null default '',
   updated_by text,
   updated_at timestamptz not null default now()

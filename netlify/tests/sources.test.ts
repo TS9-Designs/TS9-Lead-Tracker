@@ -5,7 +5,7 @@ import type { Lead } from '../../src/lib/leads'
 let n = 0
 const lead = (o: Partial<Lead>): Lead => ({
   id: String(n++), name: 'x', capturedAt: null, leadDate: '2026-03-01', source: 'Meta lead ad', sizeText: '', band: 'small',
-  type: '', location: '', stage: 'Contacted', callDate: null, rate: 5, payments: [], note: '',
+  type: '', location: '', stage: 'Contacted', callDate: null, rate: 5, payments: [], quote: null, note: '',
   email: '', phone: '', owner: null, position: null, updatedBy: null, updatedAt: null, ...o,
 })
 const paying = (source: Lead['source'], amount: number, leadDate = '2026-03-01') =>

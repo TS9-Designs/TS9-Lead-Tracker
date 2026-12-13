@@ -15,6 +15,7 @@ export const COLUMN: Record<keyof Omit<Lead, 'id' | 'updatedBy' | 'updatedAt' | 
   callDate: 'call_date',
   rate: 'rate',
   payments: 'payments',
+  quote: 'quote',
   note: 'note',
   email: 'email',
   phone: 'phone',
@@ -37,6 +38,7 @@ export interface LeadRow {
   call_date: string | null
   rate: number
   payments: Lead['payments']
+  quote?: number | string | null
   note: string
   email: string
   phone: string
@@ -98,6 +100,7 @@ export const fromRow =(r: LeadRow): Lead => ({
   callDate: r.call_date,
   rate: Number(r.rate),
   payments: r.payments ?? [],
+  quote: r.quote == null ? null : Number(r.quote),
   note: r.note,
   email: r.email ?? '',
   phone: r.phone ?? '',

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { Section } from '../hooks/usePrefs'
-import { money, needsFollowUp, summarize, type Lead, type ProgressEntry } from '../lib/leads'
+import { money, needsFollowUp, owedOf, paidTotal, stillOwed, summarize, type Lead, type ProgressEntry } from '../lib/leads'
 import { capturedLabel, longDate, shortDate } from '../lib/dates'
 import { useToday } from '../hooks/useToday'
 import { MailchimpPanel } from './MailchimpPanel'
@@ -68,6 +68,8 @@ export function Overview({ loaded, hidden = [], leads, updates, onOpen, onAdd, o
     .filter((l) => l.callDate && l.callDate >= today && l.stage !== 'Lost')
     .sort((a, b) => a.callDate!.localeCompare(b.callDate!))
   const latest = [...leads].sort((a, b) => arrived(b).localeCompare(arrived(a))).slice(0, 5)
+  const owing = stillOwed(leads)
+  const owedTotal = owing.reduce((a, l) => a + owedOf(l), 0)
 
   const num = (n: ReactNode) => (loaded ? n : <Bone className="h-[0.8em] w-12" />)
   const say = (text: string) => (loaded ? text : <Bone className="h-[0.9em] w-24" />)
@@ -142,6 +144,23 @@ export function Overview({ loaded, hidden = [], leads, updates, onOpen, onAdd, o
             )}
           </div>
         )}
+        <div className={card}>
+          <div className="mb-3 flex items-baseline justify-between gap-2">
+            <h2 className="m-0 text-body font-semibold">Still owed</h2>
+            {loaded && owing.length > 0 && <span className="text-small font-semibold tabular-nums">{money(owedTotal)}</span>}
+          </div>
+          {!loaded ? (
+            <RowBones className="border-t py-[15px]" />
+          ) : owing.length === 0 ? (
+            <p className="m-0 text-small text-muted">Nobody owes anything. Add the price quoted on a lead to track what is still to come.</p>
+          ) : (
+            <ul className="m-0 list-none p-0" aria-label="Clients who still owe">
+              {owing.slice(0, 5).map((l) => (
+                <Row key={l.id} title={l.name} detail={`${money(owedOf(l))} of ${money(l.quote ?? paidTotal(l))}`} onClick={() => onOpen(l)} />
+              ))}
+            </ul>
+          )}
+        </div>
       </section>
     </div>
   )

@@ -65,6 +65,9 @@ function phrase(field: Field | undefined, column: string, { from, to }: Step, na
       return `marked it as a ${to} project`
     case 'note':
       return 'edited the notes'
+    case 'quote':
+      if (to == null) return 'cleared the price quoted'
+      return from == null ? `set the price quoted to ${money(Number(to))}` : `changed the price quoted from ${money(Number(from))} to ${money(Number(to))}`
     case 'payments': {
       const { added, removed } = paymentChange({ from, to })
       if (added.length === 1 && !removed.length) return `added a payment of ${money(Number(added[0].amount) || 0)}`
@@ -105,7 +108,10 @@ export function undoPatch(e: HistoryEntry, lead: Lead | undefined): Partial<Lead
   for (const [column, step] of Object.entries(e.changes as Record<string, Step>)) {
     const field = FIELD[column]
     if (!field || !same(lead[field], step.to)) return null
-    patch[field] = field === 'rate' ? Number(step.from) : (step.from ?? (field === 'callDate' || field === 'owner' ? null : ''))
+    patch[field] =
+      field === 'rate' ? Number(step.from)
+      : field === 'quote' ? (step.from == null ? null : Number(step.from))
+      : (step.from ?? (field === 'callDate' || field === 'owner' ? null : ''))
   }
   return Object.keys(patch).length ? (patch as Partial<Lead>) : null
 }

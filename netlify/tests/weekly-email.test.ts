@@ -5,7 +5,7 @@ import type { Lead } from '../../src/lib/leads'
 
 const lead = (o: Partial<Lead>): Lead => ({
   id: o.name ?? 'x', name: 'Test', capturedAt: null, leadDate: '2026-11-01', source: 'Meta lead ad', sizeText: '', band: 'small',
-  type: '', location: '', stage: 'Contacted', callDate: null, rate: 5, payments: [], note: '',
+  type: '', location: '', stage: 'Contacted', callDate: null, rate: 5, payments: [], quote: null, note: '',
   email: '', phone: '', owner: null, position: null, updatedBy: null, updatedAt: '2026-12-13T12:00:00Z', ...o,
 })
 const today = '2026-12-14' // a Monday

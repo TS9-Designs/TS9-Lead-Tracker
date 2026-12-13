@@ -1,4 +1,4 @@
-import { money, needsFollowUp, paidTotal, type Lead, type ProgressEntry } from '../../src/lib/leads'
+import { money, needsFollowUp, owedOf, paidTotal, stillOwed, type Lead, type ProgressEntry } from '../../src/lib/leads'
 import type { MailchimpSummary } from '../../src/lib/mailchimp'
 import type { MetaAdsSummary } from '../../src/lib/metaAds'
 import { bySource } from '../../src/lib/sources'
@@ -81,13 +81,23 @@ export function weeklyEmail({ name, role = 'team', leads, updates, ads, email, t
   let subject: string
   const counts = `${plural(fresh.length, 'new lead')}, ${plural(calls.length, 'call')} coming up` + (nudge.length ? `, ${nudge.length} to follow up` : '')
 
+  const owing = stillOwed(leads)
+  const owedLine = owing.length
+    ? [news(`Still owed: ${money(owing.reduce((a, l) => a + owedOf(l), 0))} from ${plural(owing.length, 'client')}, most from ${leadName(owing[0])} (${money(owedOf(owing[0]))}).`)]
+    : []
+
+  const toCome = owing.reduce((a, l) => a + (owedOf(l) * l.rate) / 100, 0)
+  const bonusToCome = owing.length && toCome > 0
+    ? [news(`${money(toCome)} more to come once clients pay the ${money(owing.reduce((a, l) => a + owedOf(l), 0))} they still owe on their quotes.`)]
+    : []
+
   if (role === 'owner') {
     intro = "Here are your calls for the week and how the money's looking."
     stats = [[String(calls.length), 'Calls this week'], [String(nudge.length), 'To follow up'], [money(week.fees), 'Paid last week'], [money(thisMonth.fees), 'This month']]
     blocks.push(
       { kind: 'list', title: 'Your calls this week', items: callItems(true), empty: 'None booked yet.' },
       { kind: 'list', title: 'Get back to', items: nudgeItems, empty: 'Nobody. All caught up.' },
-      { kind: 'lines', title: 'Money', lines: [news(`Last week: ${weekPaid}.`, week.count ? 'good' : 'neutral'), monthLine, news(`Bonus owed: ${money(week.bonus)} for last week, ${money(thisMonth.bonus)} this month so far.`)] },
+      { kind: 'lines', title: 'Money', lines: [news(`Last week: ${weekPaid}.`, week.count ? 'good' : 'neutral'), monthLine, news(`Bonus owed: ${money(week.bonus)} for last week, ${money(thisMonth.bonus)} this month so far.`), ...owedLine] },
       { kind: 'list', title: 'New leads', items: freshItems.map((i) => ({ ...i, detail: '' })), empty: 'None came in.', limit: 3 },
     )
     subject = `Your week: ${plural(calls.length, 'call')} coming up` + (nudge.length ? `, ${nudge.length} to get back to` : '') + `, ${money(week.fees)} paid last week`
@@ -106,7 +116,7 @@ export function weeklyEmail({ name, role = 'team', leads, updates, ads, email, t
     blocks.push(
       { kind: 'list', title: 'New leads', items: freshItems, empty: 'None came in.' },
       ...(marketing.length || sources.length ? [{ kind: 'lines' as const, title: 'Marketing', lines: [...marketing, ...sources] }] : []),
-      { kind: 'lines', title: 'Your bonus', lines: [news(`${money(week.bonus)} for last week (clients paid ${weekPaid}).`, week.count ? 'good' : 'neutral'), news(`${money(thisMonth.bonus)} this month so far.`)] },
+      { kind: 'lines', title: 'Your bonus', lines: [news(`${money(week.bonus)} for last week (clients paid ${weekPaid}).`, week.count ? 'good' : 'neutral'), news(`${money(thisMonth.bonus)} this month so far.`), ...bonusToCome] },
       { kind: 'lines', title: 'Calls and follow-ups', lines: [news(`${plural(calls.length, 'call')} booked this week, ${plural(nudge.length, 'lead')} waiting on a follow-up.`)] },
     )
     subject = `Your week: ${plural(fresh.length, 'new lead')}, ${money(week.bonus)} bonus last week`
