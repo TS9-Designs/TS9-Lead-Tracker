@@ -82,23 +82,24 @@ function StageBar({ l, onUpdate }: { l: Lead; onUpdate: Props['onUpdate'] }) {
         aria-pressed={current}
         title={STAGE_HINTS[s]}
         onClick={() => !current && onUpdate(l.id, stagePatch(l, s))}
-        className={`min-h-9 min-w-0 cursor-pointer truncate rounded-control px-2 text-caption font-medium hover:ring-2 hover:ring-line-strong ${current ? 'font-semibold' : done ? 'text-fg' : 'bg-soft text-muted'} ${s === 'Lost' || current ? 'flex-none px-3' : 'flex-1'}`}
+        className={`min-h-9 min-w-0 cursor-pointer truncate rounded-control px-2 text-caption font-medium hover:ring-2 hover:ring-line-strong ${current ? 'font-semibold' : done ? 'text-fg' : 'bg-soft text-muted'} ${s === 'Lost' || current ? 'md:flex-none md:px-3' : 'md:flex-1'} ${s === 'Lost' ? 'max-md:col-start-4' : ''}`}
         style={
           current ? { background: STAGE_COLOR[s], color: ON_STAGE[s] ?? (s === 'Lost' ? 'var(--fg)' : '#020617') }
           : done ? { background: `color-mix(in srgb, ${STAGE_COLOR[s]} 35%, var(--surface))` }
           : undefined
         }
       >
-        <span className={current || s === 'Lost' ? '' : 'max-md:sr-only'}>{SHORT[s] ?? s}</span>
+        <span>{SHORT[s] ?? s}</span>
         {current && SHORT[s] && <span className="sr-only"> ({s})</span>}
       </button>
     )
   }
   return (
     <div>
-      <div role="group" aria-label="Stage" className="flex gap-1">
+      {/* Two rows on a phone, so every stage can be named; one row on a computer. */}
+      <div role="group" aria-label="Stage" className="grid grid-cols-4 gap-1 md:flex">
         {steps.map(segment)}
-        <span className="w-2 shrink-0" aria-hidden="true" />
+        <span className="hidden w-2 shrink-0 md:block" aria-hidden="true" />
         {segment('Lost', -1)}
       </div>
       <p className="mb-0 mt-1.5 text-caption text-muted">{STAGE_HINTS[l.stage]}</p>

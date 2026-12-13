@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
 import { greeting } from '../lib/greeting'
 import { summarize, todayStr, todayYM, type Lead, type ProgressEntry } from '../lib/leads'
-import { MARTIN, PEOPLE, attentionFor } from '../lib/requests'
-import { useNameOf } from '../lib/team'
+import { attentionFor } from '../lib/requests'
+import { useNameOf, useRoleOf } from '../lib/team'
 import { useRequests } from '../lib/requestsContext'
 import { navigate } from '../lib/router'
 import { Bone } from './Bone'
@@ -31,10 +31,11 @@ function Fact({ label, value, note, onClick }: { label: string; value: ReactNode
 export function Welcome({ email, leads, updates, loaded, onOpen }: Props) {
   const { requests } = useRequests()
   const name = useNameOf()(email)
+  const roleOf = useRoleOf()
   const today = todayStr()
 
   // The same list as "Needs you today" on the Leads page.
-  const items = attentionFor(PEOPLE.includes(email) ? email : MARTIN, leads, updates, requests)
+  const items = attentionFor(email, roleOf(email), leads, updates, requests)
   const waiting = new Set(items.map((i) => i.leadId)).size
   const first = items.length ? leads.find((l) => l.id === items[0].leadId) : undefined
   const quietOnly = items.every((i) => i.kind === 'follow-up')

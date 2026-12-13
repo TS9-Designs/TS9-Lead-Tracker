@@ -24,7 +24,7 @@ import { useNames } from './hooks/useNames'
 import { useAal } from './hooks/useAal'
 import { useToday } from './hooks/useToday'
 import { usePresence } from './hooks/usePresence'
-import { NamesContext, TeamContext } from './lib/team'
+import { MembersContext, NamesContext, TeamContext } from './lib/team'
 import { RequestsContext } from './lib/requestsContext'
 import { useTheme } from './hooks/useTheme'
 import { usePrefs } from './hooks/usePrefs'
@@ -85,7 +85,7 @@ export default function App() {
   const others = usePresence(ready ? session : null)
   const { theme, toggle: toggleTheme } = useTheme()
   const team = useMemo(() => [...new Set([session?.user.email, ...others.map((o) => o.email)].filter((e): e is string => !!e))], [session, others])
-  const { names, setMyName } = useNames(ready ? userEmail : null)
+  const { names, members, setMyName } = useNames(ready ? userEmail : null)
   const avatars = useAvatars(ready ? userEmail : null, ready ? team : [])
   const months = useMemo(() => monthsWithData(leads), [leads])
   // Read here, at the top, so the whole tracker redraws at midnight: "today" and "this month" move on
@@ -148,6 +148,7 @@ export default function App() {
   return (
     <TeamContext.Provider value={team}>
     <NamesContext.Provider value={names}>
+    <MembersContext.Provider value={members}>
     <RequestsContext.Provider value={requestsApi}>
     <HistoryContext.Provider value={historyApi}>
     <div className="flex min-h-screen flex-col md:flex-row">
@@ -226,6 +227,7 @@ export default function App() {
     </div>
     </HistoryContext.Provider>
     </RequestsContext.Provider>
+    </MembersContext.Provider>
     </NamesContext.Provider>
     </TeamContext.Provider>
   )

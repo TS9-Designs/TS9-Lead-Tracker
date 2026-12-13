@@ -10,10 +10,10 @@ import {
   type ProgressEntry,
   type Stage,
 } from '../lib/leads'
-import { MARTIN, PEOPLE, attentionFor, openRequests, type AttentionItem } from '../lib/requests'
+import { attentionFor, openRequests, type AttentionItem } from '../lib/requests'
 import { useRequests } from '../lib/requestsContext'
 import { searchLeads } from '../lib/search'
-import { dialable } from '../lib/team'
+import { dialable, useRoleOf } from '../lib/team'
 import { capturedLabel, shortDate } from '../lib/dates'
 import { faPhone } from '@fortawesome/free-solid-svg-icons'
 import { LeadAvatar } from './LeadAvatar'
@@ -61,6 +61,7 @@ const cols = 'md:grid-cols-[2rem_minmax(0,1.2fr)_minmax(0,1.5fr)_160px_150px_120
 /** Every lead on one line, with the people waiting on you at the top. */
 export function LeadList({ leads, monthLeads, updates, query, me, onUpdate, onOpen }: Props) {
   const [tab, setTab] = useState<Tab>('All')
+  const roleOf = useRoleOf()
   const [allUrgent, setAllUrgent] = useState(false)
   const { requests } = useRequests()
   const asked = useMemo(() => new Set(openRequests(requests).map((r) => r.leadId)), [requests])
@@ -75,7 +76,7 @@ export function LeadList({ leads, monthLeads, updates, query, me, onUpdate, onOp
   const found = searching ? searchLeads(leads, query).sort(newest) : []
   // What is waiting on the person signed in, whichever month the lead came in. Requests come first.
   const waiting = new Map<string, AttentionItem['kind']>()
-  for (const item of attentionFor(me && PEOPLE.includes(me) ? me : MARTIN, leads, updates, requests))
+  for (const item of attentionFor(me ?? '', roleOf(me), leads, updates, requests))
     if (!waiting.has(item.leadId)) waiting.set(item.leadId, item.kind)
   const byId = new Map(leads.map((l) => [l.id, l]))
   const urgent = [...waiting.keys()].map((id) => byId.get(id)!).filter(inTab)
