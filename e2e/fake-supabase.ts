@@ -92,6 +92,7 @@ export interface Db {
   leads: Row[]
   lead_updates: Row[]
   lead_requests: Row[]
+  lead_history: Row[]
 }
 
 interface Options {
@@ -106,7 +107,7 @@ interface Options {
  * Supabase does. The app relies on that: a new or deleted lead only shows on screen once the announcement arrives.
  */
 export async function fakeSupabase(page: Page, { holdLeads }: Options = {}) {
-  const db: Db = { leads: structuredClone(LEADS), lead_updates: [], lead_requests: [] }
+  const db: Db = { leads: structuredClone(LEADS), lead_updates: [], lead_requests: [], lead_history: [] }
   const live = realtime()
 
   const session = {
@@ -121,6 +122,19 @@ export async function fakeSupabase(page: Page, { holdLeads }: Options = {}) {
 
   let next = 1
   let refusing = false
+  // What the database's history trigger does (supabase/migrations/014_lead_history.sql).
+  const SKIP = ['id', 'position', 'updated_at', 'updated_by', 'captured_at', 'external_id']
+  const record = (lead_id: string, action: string, changes: Record<string, unknown> = {}) => {
+    const row = { id: `lead_history-${next++}`, lead_id, action, changes, changed_by: ME, changed_at: new Date().toISOString() }
+    db.lead_history.push(row)
+    live.announce('lead_history', 'INSERT', row)
+  }
+  const diff = (before: Row, after: Row) =>
+    Object.fromEntries(
+      Object.keys(after)
+        .filter((k) => !SKIP.includes(k) && JSON.stringify(before[k] ?? null) !== JSON.stringify(after[k] ?? null))
+        .map((k) => [k, { from: before[k] ?? null, to: after[k] ?? null }]),
+    )
   await page.route(`${SUPABASE}/**`, async (route) => {
     const request = route.request()
     const url = new URL(request.url())
@@ -158,15 +172,26 @@ export async function fakeSupabase(page: Page, { holdLeads }: Options = {}) {
       }))
       rows.push(...added)
       added.forEach((r) => live.announce(table, 'INSERT', r))
+      if (table === 'leads')
+        added.forEach((r) => record(r.id, db.lead_history.some((h) => h.lead_id === r.id && h.action === 'deleted') ? 'restored' : 'created'))
       return answer(added, 201)
     }
     if (method === 'PATCH') {
       const patch = request.postDataJSON() as Record<string, unknown>
-      picked.forEach((r) => Object.assign(r, patch))
+      picked.forEach((r) => {
+        const changes = diff(r, { ...r, ...patch })
+        Object.assign(r, patch)
+        if (table === 'leads' && Object.keys(changes).length) record(r.id, 'changed', changes)
+      })
       picked.forEach((r) => live.announce(table, 'UPDATE', r))
       return answer(picked, 200)
     }
     if (method === 'DELETE') {
+      if (table === 'leads')
+        picked.forEach((r) => {
+          record(r.id, 'deleted', { lead: structuredClone(r), updates: db.lead_updates.filter((u) => u.lead_id === r.id) })
+          db.lead_updates = db.lead_updates.filter((u) => u.lead_id !== r.id)
+        })
       db[table as keyof Db] = rows.filter((r) => !picked.includes(r))
       picked.forEach((r) => live.announce(table, 'DELETE', { id: r.id }))
       return answer(picked, 200)
