@@ -14,7 +14,23 @@ test('the dashboard opens with the greeting and this month at a glance', async (
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1 })).toContainText('tester')
   await expect(page.getByText('Start with')).toBeVisible()
-  await expect(menu(page).getByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page')
+  await expect(menu(page).getByRole('link', { name: isPhone(page) ? 'Home' : 'Dashboard' })).toHaveAttribute('aria-current', 'page')
+})
+
+test("every tab fits in the phone's tab bar, even on a small phone", async ({ page }) => {
+  test.skip(!isPhone(page), 'The tab bar is on phones only')
+  await page.setViewportSize({ width: 360, height: 740 })
+  await page.goto('/activity')
+  const bar = (await menu(page).boundingBox())!
+  const tabs = menu(page).getByRole('link')
+  await expect(tabs).toHaveText(['Home', 'Leads', 'Months', 'Activity', 'Settings'])
+  for (const tab of await tabs.all()) {
+    const box = (await tab.boundingBox())!
+    expect(box.x).toBeGreaterThanOrEqual(bar.x)
+    expect(box.x + box.width).toBeLessThanOrEqual(bar.x + bar.width)
+    // The words fit inside the tab rather than spilling out of it.
+    expect(await tab.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+  }
 })
 
 test('every page has its own address, and Back and refresh keep your place', async ({ page }) => {

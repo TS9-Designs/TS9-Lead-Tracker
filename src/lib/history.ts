@@ -43,6 +43,12 @@ const quote = (v: unknown) => {
   return `“${s.length > 40 ? `${s.slice(0, 39)}…` : s}”`
 }
 
+function paymentChange({ from, to }: Step) {
+  const before = (from as Payment[] | null) ?? []
+  const after = (to as Payment[] | null) ?? []
+  return { added: after.filter((p) => !before.some((q) => same(p, q))), removed: before.filter((p) => !after.some((q) => same(p, q))) }
+}
+
 function phrase(field: Field | undefined, column: string, { from, to }: Step): string {
   switch (field) {
     case 'stage':
@@ -60,10 +66,7 @@ function phrase(field: Field | undefined, column: string, { from, to }: Step): s
     case 'note':
       return 'edited the notes'
     case 'payments': {
-      const before = (from as Payment[] | null) ?? []
-      const after = (to as Payment[] | null) ?? []
-      const added = after.filter((p) => !before.some((q) => same(p, q)))
-      const removed = before.filter((p) => !after.some((q) => same(p, q)))
+      const { added, removed } = paymentChange({ from, to })
       if (added.length === 1 && !removed.length) return `added a payment of ${money(Number(added[0].amount) || 0)}`
       if (removed.length === 1 && !added.length) return `removed a payment of ${money(Number(removed[0].amount) || 0)}`
       return 'changed the payments'
@@ -128,4 +131,46 @@ export function recentlyDeleted(history: HistoryEntry[], leads: Lead[], now = ne
       if (!row) return []
       return [{ entry, row, lead: fromRow(row), updates: (entry.changes.updates as UpdateRow[] | undefined) ?? [] }]
     })
+}
+
+const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
+
+/** One sentence per person on what they did, busiest first: "Nadif moved 3 leads to Proposal sent and added 2 payments worth $4,500". */
+export function activitySummary(entries: HistoryEntry[]): { who: string; text: string }[] {
+  const people = new Map<string, HistoryEntry[]>()
+  for (const e of entries) people.set(person(e.changedBy), [...(people.get(person(e.changedBy)) ?? []), e])
+  return [...people.entries()]
+    .sort((a, b) => b[1].length - a[1].length)
+    .map(([who, mine]) => {
+      const moves = new Map<string, number>()
+      let paid = 0
+      let payments = 0
+      let other = 0
+      for (const e of mine.filter((x) => x.action === 'changed')) {
+        const steps = e.changes as Record<string, Step>
+        const added = steps.payments ? paymentChange(steps.payments).added : []
+        if (steps.stage) moves.set(String(steps.stage.to), (moves.get(String(steps.stage.to)) ?? 0) + 1)
+        payments += added.length
+        paid += added.reduce((n, p) => n + (Number(p.amount) || 0), 0)
+        if (!steps.stage && !added.length) other++
+      }
+      const n = (action: HistoryEntry['action']) => mine.filter((x) => x.action === action).length
+      const parts = [
+        ...(n('created') ? [`added ${count(n('created'), 'lead')}`] : []),
+        ...[...moves].sort((a, b) => b[1] - a[1]).map(([stage, k]) => `moved ${count(k, 'lead')} to ${stage}`),
+        ...(payments ? [`added ${count(payments, 'payment')} worth ${money(paid)}`] : []),
+        ...(n('deleted') ? [`deleted ${count(n('deleted'), 'lead')}`] : []),
+        ...(n('restored') ? [`brought back ${count(n('restored'), 'lead')}`] : []),
+        ...(other ? [`made ${count(other, 'other edit')}`] : []),
+      ]
+      return { who, text: `${who} ${list(parts)}.` }
+    })
+}
+
+/** The lead's name for the feed, even once it's deleted. */
+export function leadNameFor(e: HistoryEntry, leads: Lead[], history: HistoryEntry[]): string {
+  const here = leads.find((l) => l.id === e.leadId)
+  if (here) return here.name || '(no name)'
+  const gone = history.find((h) => h.leadId === e.leadId && h.action === 'deleted')?.changes.lead as LeadRow | undefined
+  return gone?.name || 'A deleted lead'
 }

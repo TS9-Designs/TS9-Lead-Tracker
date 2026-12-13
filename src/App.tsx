@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
+import { Activity } from './components/Activity'
 import { AllMonths } from './components/AllMonths'
 import { Login } from './components/Login'
 import { MfaChallenge } from './components/MfaChallenge'
@@ -184,6 +185,8 @@ export default function App() {
                 />
               </div>
             </>
+          ) : page === 'activity' ? (
+            <Activity leads={leads} onOpen={openLead} />
           ) : page === 'months' ? (
             <AllMonths loaded={loaded} leads={leads} onPick={(m) => navigate(pathFor('leads', m))} />
           ) : (
