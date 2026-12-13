@@ -41,4 +41,10 @@ describe('what clients still owe', () => {
     expect(text).toContain('  • Still owed: $16,000 from 2 clients, most from Big ($15,000).')
     expect(weeklyEmail({ ...base, leads: [lead()] }).text).not.toContain('Still owed')
   })
+  it('tells marketing the bonus still to come from it', () => {
+    const base = { name: 'Martin', role: 'marketing' as const, updates: [], ads: { configured: false as const }, email: { configured: false as const }, today: '2026-12-14', now: new Date('2026-12-14T13:00:00Z'), appUrl: 'https://t.example' }
+    const { text } = weeklyEmail({ ...base, leads: [lead({ name: 'Big', quote: 20000, payments: paid(5000) }), lead({ name: 'Small', rate: 10, quote: 5000, payments: paid(4000) })] })
+    expect(text).toContain('  • $850 more to come once clients pay the $16,000 they still owe on their quotes.')
+    expect(weeklyEmail({ ...base, leads: [lead()] }).text).not.toContain('more to come')
+  })
 })

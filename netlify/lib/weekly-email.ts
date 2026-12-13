@@ -86,6 +86,11 @@ export function weeklyEmail({ name, role = 'team', leads, updates, ads, email, t
     ? [news(`Still owed: ${money(owing.reduce((a, l) => a + owedOf(l), 0))} from ${plural(owing.length, 'client')}, most from ${leadName(owing[0])} (${money(owedOf(owing[0]))}).`)]
     : []
 
+  const toCome = owing.reduce((a, l) => a + (owedOf(l) * l.rate) / 100, 0)
+  const bonusToCome = owing.length && toCome > 0
+    ? [news(`${money(toCome)} more to come once clients pay the ${money(owing.reduce((a, l) => a + owedOf(l), 0))} they still owe on their quotes.`)]
+    : []
+
   if (role === 'owner') {
     intro = "Here are your calls for the week and how the money's looking."
     stats = [[String(calls.length), 'Calls this week'], [String(nudge.length), 'To follow up'], [money(week.fees), 'Paid last week'], [money(thisMonth.fees), 'This month']]
@@ -111,7 +116,7 @@ export function weeklyEmail({ name, role = 'team', leads, updates, ads, email, t
     blocks.push(
       { kind: 'list', title: 'New leads', items: freshItems, empty: 'None came in.' },
       ...(marketing.length || sources.length ? [{ kind: 'lines' as const, title: 'Marketing', lines: [...marketing, ...sources] }] : []),
-      { kind: 'lines', title: 'Your bonus', lines: [news(`${money(week.bonus)} for last week (clients paid ${weekPaid}).`, week.count ? 'good' : 'neutral'), news(`${money(thisMonth.bonus)} this month so far.`)] },
+      { kind: 'lines', title: 'Your bonus', lines: [news(`${money(week.bonus)} for last week (clients paid ${weekPaid}).`, week.count ? 'good' : 'neutral'), news(`${money(thisMonth.bonus)} this month so far.`), ...bonusToCome] },
       { kind: 'lines', title: 'Calls and follow-ups', lines: [news(`${plural(calls.length, 'call')} booked this week, ${plural(nudge.length, 'lead')} waiting on a follow-up.`)] },
     )
     subject = `Your week: ${plural(fresh.length, 'new lead')}, ${money(week.bonus)} bonus last week`
