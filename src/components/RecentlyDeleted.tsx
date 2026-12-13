@@ -1,13 +1,15 @@
-import { useState } from 'react'
+import { useContext, useState } from 'react'
 import { person, recentlyDeleted } from '../lib/history'
 import { useHistory } from '../lib/historyContext'
 import type { Lead } from '../lib/leads'
+import { NamesContext } from '../lib/team'
 
 const when = (iso: string) => new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 
 /** Leads deleted in the last 30 days, each with a button to bring it back. */
 export function RecentlyDeleted({ leads }: { leads: Lead[] }) {
   const { history, restore } = useHistory()
+  const names = useContext(NamesContext)
   const [busy, setBusy] = useState<string | null>(null)
   const gone = recentlyDeleted(history, leads)
   if (!gone.length) return null
@@ -22,7 +24,7 @@ export function RecentlyDeleted({ leads }: { leads: Lead[] }) {
             <div className="min-w-0">
               <div className="truncate font-semibold">{d.lead.name || '(no name)'}</div>
               <div className="text-caption text-muted">
-                {[d.lead.stage, d.entry.changedBy && `deleted by ${person(d.entry.changedBy)}`, when(d.entry.changedAt)].filter(Boolean).join(' · ')}
+                {[d.lead.stage, d.entry.changedBy && `deleted by ${person(d.entry.changedBy, names)}`, when(d.entry.changedAt)].filter(Boolean).join(' · ')}
               </div>
             </div>
             <button
