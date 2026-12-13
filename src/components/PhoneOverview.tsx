@@ -6,6 +6,7 @@ import type { MailchimpSummary } from '../lib/mailchimp'
 import type { MetaAdsSummary } from '../lib/metaAds'
 import { Change } from './Change'
 import { Icon } from './Icon'
+import { BonusCard } from './BonusCard'
 import { WeeklyMarketing } from './WeeklyMarketing'
 import { shortDate } from '../lib/dates'
 import { MARKETING } from './marketing'
@@ -144,6 +145,8 @@ export function PhoneOverview({ hidden, leads, onOpen, onAdd, onSeeLeads }: Prop
           </ul>
         </section>
       )}
+
+      <BonusCard leads={leads} plain />
 
       {calls.length > 0 && (
         <section>

@@ -9,6 +9,7 @@ import { WeeklyMarketing } from './WeeklyMarketing'
 import { PhoneOverview } from './PhoneOverview'
 import { useIsPhone } from '../hooks/useIsPhone'
 import { Bone } from './Bone'
+import { BonusCard } from './BonusCard'
 
 interface Props {
   /** False while leads are loading: the layout shows, with grey stand-ins for the numbers and lists. */
@@ -161,6 +162,7 @@ export function Overview({ loaded, hidden = [], leads, updates, onOpen, onAdd, o
             </ul>
           )}
         </div>
+        <BonusCard leads={leads} />
       </section>
     </div>
   )

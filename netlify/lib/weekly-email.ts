@@ -1,3 +1,4 @@
+import { bonusBalance } from '../../src/lib/bonus'
 import { money, needsFollowUp, owedOf, paidTotal, stillOwed, type Lead, type ProgressEntry } from '../../src/lib/leads'
 import type { MailchimpSummary } from '../../src/lib/mailchimp'
 import type { MetaAdsSummary } from '../../src/lib/metaAds'
@@ -19,6 +20,8 @@ interface Input {
   today: string
   now: Date
   appUrl: string
+  /** All bonus paid out so far; left out when payouts can't be read. */
+  bonusPaid?: number
 }
 
 interface Item { title: string; detail: string; phone?: string }
@@ -44,7 +47,7 @@ const join = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(' 
 const news = (text: string, tone: WeekNews['tone'] = 'neutral'): WeekNews => ({ text, tone })
 
 /** The Monday email. Each role gets the part of the week they act on first. */
-export function weeklyEmail({ name, role = 'team', leads, updates, ads, email, today, now, appUrl }: Input) {
+export function weeklyEmail({ name, role = 'team', leads, updates, ads, email, today, now, appUrl, bonusPaid }: Input) {
   const since = day(today, -7)
   const until = day(today, -1)
   const month = today.slice(0, 7)
@@ -91,13 +94,17 @@ export function weeklyEmail({ name, role = 'team', leads, updates, ads, email, t
     ? [news(`${money(toCome)} more to come once clients pay the ${money(owing.reduce((a, l) => a + owedOf(l), 0))} they still owe on their quotes.`)]
     : []
 
+  const balance = bonusPaid === undefined ? null : bonusBalance(leads, bonusPaid)
+  const balanceLine = (whose: string) =>
+    balance ? [news(`${whose}: ${money(balance.owed)} (${money(balance.earned)} earned, ${money(balance.paid)} paid out).`, balance.owed > 0 ? 'neutral' : 'good')] : []
+
   if (role === 'owner') {
     intro = "Here are your calls for the week and how the money's looking."
     stats = [[String(calls.length), 'Calls this week'], [String(nudge.length), 'To follow up'], [money(week.fees), 'Paid last week'], [money(thisMonth.fees), 'This month']]
     blocks.push(
       { kind: 'list', title: 'Your calls this week', items: callItems(true), empty: 'None booked yet.' },
       { kind: 'list', title: 'Get back to', items: nudgeItems, empty: 'Nobody. All caught up.' },
-      { kind: 'lines', title: 'Money', lines: [news(`Last week: ${weekPaid}.`, week.count ? 'good' : 'neutral'), monthLine, news(`Bonus owed: ${money(week.bonus)} for last week, ${money(thisMonth.bonus)} this month so far.`), ...owedLine] },
+      { kind: 'lines', title: 'Money', lines: [news(`Last week: ${weekPaid}.`, week.count ? 'good' : 'neutral'), monthLine, news(`Bonus earned: ${money(week.bonus)} last week, ${money(thisMonth.bonus)} this month so far.`), ...balanceLine('Bonus still to pay'), ...owedLine] },
       { kind: 'list', title: 'New leads', items: freshItems.map((i) => ({ ...i, detail: '' })), empty: 'None came in.', limit: 3 },
     )
     subject = `Your week: ${plural(calls.length, 'call')} coming up` + (nudge.length ? `, ${nudge.length} to get back to` : '') + `, ${money(week.fees)} paid last week`
@@ -116,7 +123,7 @@ export function weeklyEmail({ name, role = 'team', leads, updates, ads, email, t
     blocks.push(
       { kind: 'list', title: 'New leads', items: freshItems, empty: 'None came in.' },
       ...(marketing.length || sources.length ? [{ kind: 'lines' as const, title: 'Marketing', lines: [...marketing, ...sources] }] : []),
-      { kind: 'lines', title: 'Your bonus', lines: [news(`${money(week.bonus)} for last week (clients paid ${weekPaid}).`, week.count ? 'good' : 'neutral'), news(`${money(thisMonth.bonus)} this month so far.`), ...bonusToCome] },
+      { kind: 'lines', title: 'Your bonus', lines: [news(`${money(week.bonus)} for last week (clients paid ${weekPaid}).`, week.count ? 'good' : 'neutral'), news(`${money(thisMonth.bonus)} this month so far.`), ...balanceLine('Still to be paid to you'), ...bonusToCome] },
       { kind: 'lines', title: 'Calls and follow-ups', lines: [news(`${plural(calls.length, 'call')} booked this week, ${plural(nudge.length, 'lead')} waiting on a follow-up.`)] },
     )
     subject = `Your week: ${plural(fresh.length, 'new lead')}, ${money(week.bonus)} bonus last week`
