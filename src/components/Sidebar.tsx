@@ -8,10 +8,12 @@ import { Logo } from './Logo'
 import { MARKETING } from './marketing'
 
 /** Every page, named the same in the sidebar and the phone's tab bar. */
-const PAGES: { page: Page; label: string; icon: IconName; tab: boolean }[] = [
-  { page: 'home', label: 'Dashboard', icon: 'home', tab: true },
+const PAGES: { page: Page; label: string; icon: IconName; tab: boolean; short?: string }[] = [
+  // Five tabs only fit a phone with the shorter name.
+  { page: 'home', label: 'Dashboard', icon: 'home', tab: true, short: 'Home' },
   { page: 'leads', label: 'Leads', icon: 'leads', tab: true },
   { page: 'months', label: 'Months', icon: 'calendar', tab: true },
+  { page: 'activity', label: 'Activity', icon: 'activity', tab: true },
   // On a phone the profile opens from the photo at the top, so it has no tab.
   { page: 'profile', label: 'Profile', icon: 'profile', tab: false },
   { page: 'settings', label: 'Settings', icon: 'settings', tab: true },
@@ -45,9 +47,9 @@ export function Sidebar({ page, account, summary }: Props) {
             key={p.page}
             href={pathFor(p.page)}
             aria-current={current(p.page)}
-            className="flex min-h-11 items-center rounded-full px-3.5 text-caption text-bg/75 no-underline aria-[current=page]:bg-bg aria-[current=page]:font-semibold aria-[current=page]:text-fg"
+            className="flex min-h-11 min-w-0 flex-1 items-center justify-center rounded-full px-1 text-caption text-bg/75 no-underline aria-[current=page]:bg-bg aria-[current=page]:font-semibold aria-[current=page]:text-fg"
           >
-            {p.label}
+            {p.short ?? p.label}
           </Link>
         ))}
       </nav>

@@ -1,5 +1,5 @@
 import { describe as group, expect, it } from 'vitest'
-import { describe, recentlyDeleted, undoPatch, type HistoryEntry } from '../../src/lib/history'
+import { activitySummary, describe, leadNameFor, recentlyDeleted, undoPatch, type HistoryEntry } from '../../src/lib/history'
 import type { Lead } from '../../src/lib/leads'
 
 const lead = (o: Partial<Lead> = {}): Lead => ({
@@ -44,5 +44,30 @@ group('lead history', () => {
     ]
     const gone = recentlyDeleted(history, [lead()], new Date('2026-12-13T00:00:00Z'))
     expect(gone.map((d) => [d.lead.name, d.updates.length])).toEqual([['Gone Gary', 1]])
+  })
+
+  it('sums up what each person did, busiest first', () => {
+    const nadif = { changedBy: 'nadif@ts9designs.com' }
+    const summary = activitySummary([
+      entry({ stage: { from: 'Contacted', to: 'Proposal sent' } }, { ...nadif, id: 'a' }),
+      entry({ stage: { from: 'Contacted', to: 'Proposal sent' } }, { ...nadif, id: 'b' }),
+      entry({ stage: { from: 'Proposal sent', to: 'Paid / started' }, payments: { from: [], to: [{ date: '2026-12-12', amount: 4000 }] } }, { ...nadif, id: 'c' }),
+      entry({ payments: { from: [{ date: '2026-12-01', amount: 100 }], to: [{ amount: 100, date: '2026-12-01' }, { date: '2026-12-12', amount: 500 }] } }, { ...nadif, id: 'd' }),
+      entry({ phone: { from: '', to: '555' } }, { ...nadif, id: 'e' }),
+      entry({}, { id: 'f', action: 'created', changedBy: 'Cal.com' }),
+      entry({}, { id: 'g', action: 'deleted', changedBy: 'martin@x.com' }),
+    ])
+    expect(summary).toEqual([
+      { who: 'Nadif', text: 'Nadif moved 2 leads to Proposal sent, moved 1 lead to Paid / started, added 2 payments worth $4,500 and made 1 other edit.' },
+      { who: 'Cal.com', text: 'Cal.com added 1 lead.' },
+      { who: 'Martin', text: 'Martin deleted 1 lead.' },
+    ])
+  })
+
+  it('names the lead in the feed, even after it was deleted', () => {
+    const gone = entry({ lead: { id: 'L9', name: 'Gone Gary' } }, { leadId: 'L9', action: 'deleted' })
+    expect(leadNameFor(entry({}, { leadId: 'L1' }), [lead()], [])).toBe('Avery')
+    expect(leadNameFor(entry({}, { leadId: 'L9' }), [], [gone])).toBe('Gone Gary')
+    expect(leadNameFor(entry({}, { leadId: 'L8' }), [], [])).toBe('A deleted lead')
   })
 })
