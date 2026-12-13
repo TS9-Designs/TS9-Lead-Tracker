@@ -64,6 +64,7 @@ export interface Lead {
   callDate: string | null
   rate: number // percent
   payments: Payment[]
+  quote: number | null // the price agreed with the client
   note: string
   email: string
   phone: string
@@ -123,6 +124,12 @@ export const bandOf = (text: string): Band => {
 export const paidTotal = (l: Lead) =>
   l.payments.reduce((a, p) => a + (Number(p.amount) || 0), 0)
 export const bonusOf = (l: Lead) => (paidTotal(l) * l.rate) / 100
+
+/** What a client who has started still has to pay: the price quoted less what came in. */
+export const owedOf = (l: Lead) => (l.quote && PAID_STAGES.includes(l.stage) ? Math.max(0, l.quote - paidTotal(l)) : 0)
+
+/** Clients with money still to come, the most owed first. */
+export const stillOwed = (leads: Lead[]) => leads.filter((l) => owedOf(l) > 0).sort((a, b) => owedOf(b) - owedOf(a))
 
 export const ym = (d: string | null) => (d ?? '').slice(0, 7)
 

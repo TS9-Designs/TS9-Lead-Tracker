@@ -10,6 +10,7 @@ import {
   forwardTo,
   defaultRate,
   money,
+  owedOf,
   paidTotal,
   stagePatch,
   todayStr,
@@ -305,18 +306,57 @@ function Progress({ lead, entries, onAdd, onEdit, onRemove, onUpdate }: {
 }
 
 function Money({ l, onUpdate }: { l: Lead; onUpdate: Props['onUpdate'] }) {
+  const paid = paidTotal(l)
+  const owed = owedOf(l)
   return (
     <>
       <dl className="mb-3 grid grid-cols-2 gap-2">
         <div className="rounded-card bg-good/10 px-3 py-2 ring-1 ring-good/25">
           <dt className="text-caption text-muted">Total paid</dt>
-          <dd className="m-0 text-heading font-semibold tabular-nums text-good">{money(paidTotal(l))}</dd>
+          <dd className="m-0 text-heading font-semibold tabular-nums text-good">{money(paid)}</dd>
+          {l.quote ? <dd className="m-0 text-caption text-muted">of {money(l.quote)}</dd> : null}
         </div>
         <div className="rounded-card bg-accent-soft px-3 py-2 ring-1 ring-gold/40">
           <dt className="text-caption text-muted">Bonus</dt>
           <dd className="m-0 text-heading font-semibold tabular-nums">{money(bonusOf(l))}</dd>
         </div>
       </dl>
+      {l.quote ? (
+        <div className="mb-3">
+          <div
+            role="meter"
+            aria-label="Paid so far"
+            aria-valuemin={0}
+            aria-valuemax={l.quote}
+            aria-valuenow={Math.min(paid, l.quote)}
+            aria-valuetext={`${money(paid)} of ${money(l.quote)}`}
+            className="h-2 overflow-hidden rounded-full bg-line"
+          >
+            <div className="h-full rounded-full bg-good" style={{ width: `${Math.min(100, (paid / l.quote) * 100)}%` }} />
+          </div>
+          <div className="mt-1.5 text-small font-medium">
+            {paid >= l.quote ? <span className="text-good">Paid in full</span>
+              : owed > 0 ? <span>{money(owed)} still owed</span>
+              : <span className="text-muted">{money(l.quote - paid)} to come once they start</span>}
+          </div>
+        </div>
+      ) : null}
+      <Row label="Price quoted">
+        <input
+          key={l.quote ?? ''}
+          className="quiet"
+          type="number"
+          min={0}
+          step={100}
+          placeholder="Add…"
+          aria-label={`Price quoted to ${l.name}`}
+          defaultValue={l.quote ?? ''}
+          onBlur={(e) => {
+            const q = e.target.value === '' ? null : Math.max(0, Number(e.target.value))
+            if (q !== l.quote) onUpdate(l.id, { quote: q })
+          }}
+        />
+      </Row>
       <Row label="Bonus rate %">
         <input
           key={l.rate}

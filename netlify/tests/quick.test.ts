@@ -3,7 +3,7 @@ import { forwardTo, type Lead } from '../../src/lib/leads'
 
 const lead = (o: Partial<Lead> = {}): Lead => ({
   id: 'l1', name: 'Test', capturedAt: null, leadDate: '2026-12-01', source: 'Meta lead ad', sizeText: '5000', band: 'big',
-  type: '', location: '', stage: 'New lead', callDate: null, rate: 5, payments: [], note: '',
+  type: '', location: '', stage: 'New lead', callDate: null, rate: 5, payments: [], quote: null, note: '',
   email: '', phone: '', owner: null, position: null, updatedBy: null, updatedAt: null, ...o,
 })
 

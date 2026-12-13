@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import type { Section } from '../hooks/usePrefs'
 import { useSummary } from '../hooks/useSummary'
-import { money, summarize, todayStr, todayYM, type Lead, type ProgressEntry } from '../lib/leads'
+import { money, owedOf, stillOwed, summarize, todayStr, todayYM, type Lead, type ProgressEntry } from '../lib/leads'
 import type { MailchimpSummary } from '../lib/mailchimp'
 import type { MetaAdsSummary } from '../lib/metaAds'
 import { Change } from './Change'
@@ -98,6 +98,8 @@ export function PhoneOverview({ hidden, leads, onOpen, onAdd, onSeeLeads }: Prop
         .sort((a, b) => a.callDate!.localeCompare(b.callDate!))
         .slice(0, 3)
   const latest = hidden.includes('latest') ? [] : [...leads].sort((a, b) => arrived(b).localeCompare(arrived(a))).slice(0, 4)
+  const owing = stillOwed(leads)
+  const owedTotal = owing.reduce((a, l) => a + owedOf(l), 0)
   const strong = 'font-semibold'
   const list = 'm-0 list-none border-t border-line p-0'
 
@@ -131,6 +133,17 @@ export function PhoneOverview({ hidden, leads, onOpen, onAdd, onSeeLeads }: Prop
           </div>
         )}
       </section>
+
+      {owing.length > 0 && (
+        <section>
+          <h2 className="m-0 mb-3 flex justify-between text-small font-semibold">Still owed <span className="tabular-nums">{money(owedTotal)}</span></h2>
+          <ul className={list} aria-label="Clients who still owe">
+            {owing.slice(0, 3).map((l) => (
+              <Row key={l.id} title={l.name} detail={`${money(owedOf(l))} of ${money(l.quote ?? 0)}`} onClick={() => onOpen(l)} />
+            ))}
+          </ul>
+        </section>
+      )}
 
       {calls.length > 0 && (
         <section>

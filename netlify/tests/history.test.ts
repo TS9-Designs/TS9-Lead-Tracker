@@ -6,7 +6,7 @@ import { nameOf } from '../../src/lib/team'
 
 const lead = (o: Partial<Lead> = {}): Lead => ({
   id: 'L1', name: 'Avery', capturedAt: null, leadDate: '2026-12-01', source: 'Website', sizeText: '', band: 'small', type: '', location: '',
-  stage: 'Proposal sent', callDate: '2026-12-16', rate: 10, payments: [{ date: '2026-12-09', amount: 2000 }], note: '', email: '', phone: '',
+  stage: 'Proposal sent', callDate: '2026-12-16', rate: 10, payments: [{ date: '2026-12-09', amount: 2000 }], quote: null, note: '', email: '', phone: '',
   owner: null, position: null, updatedBy: null, updatedAt: null, ...o,
 })
 const entry = (changes: Record<string, unknown>, o: Partial<HistoryEntry> = {}): HistoryEntry => ({
