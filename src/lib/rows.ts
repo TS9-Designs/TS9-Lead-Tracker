@@ -55,6 +55,17 @@ export interface HistoryRow {
   changed_at: string
 }
 
+export interface RequestRow {
+  id: string
+  lead_id: string
+  from_email: string
+  to_email: string
+  body: string
+  created_at: string
+  done_at: string | null
+  done_by: string | null
+}
+
 export interface UpdateRow {
   id: string
   lead_id: string

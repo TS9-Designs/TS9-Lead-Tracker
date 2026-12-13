@@ -24,8 +24,17 @@ test('the name you choose on your profile is how the team sees you', async ({ pa
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1 })).toContainText(', Tess.')
 
+  // The picture shows the first letter of the chosen name.
+  await page.goto('/profile')
+  await expect(page.getByRole('textbox', { name: 'Your name' })).toHaveValue('Tess')
+  await page.getByRole('textbox', { name: 'Your name' }).fill('Zed')
+  await page.getByRole('textbox', { name: 'Your name' }).press('Enter')
+  await expect(page.getByRole('status')).toHaveText('Saved')
+  await expect(page.locator('main span[aria-hidden]').filter({ hasText: /^Z$/ })).toHaveCount(1)
+
   // Clearing it goes back to the name from your email.
   await page.goto('/profile')
+  await expect(page.getByRole('textbox', { name: 'Your name' })).toHaveValue('Zed')
   await page.getByRole('textbox', { name: 'Your name' }).fill('')
   await page.getByRole('textbox', { name: 'Your name' }).blur()
   await expect(page.getByRole('status')).toHaveText('Saved')

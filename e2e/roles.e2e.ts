@@ -42,3 +42,12 @@ test('someone with no role is not handed the unassigned leads or the payment rem
     await expect(page.getByText('Your bonus')).toBeVisible()
   }
 })
+
+test('long details in a lead window end in an ellipsis instead of being cut mid-word', async ({ page }) => {
+  const { db } = await fakeSupabase(page)
+  db.leads[0].type = 'Second-storey addition with a rooftop deck and a garage conversion'
+  await page.goto('/leads?lead=lead-1')
+  const field = page.getByRole('dialog').getByRole('textbox', { name: 'Project type' })
+  await expect(field).toHaveCSS('text-overflow', 'ellipsis')
+  expect(await field.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true)
+})

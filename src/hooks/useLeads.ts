@@ -249,9 +249,9 @@ export function useLeads(session: Session | null) {
     [leads, update],
   )
 
-  /** Bring back a deleted lead as it was, with its progress notes. */
+  /** Bring back a deleted lead as it was, with its progress notes and requests. */
   const restore = useCallback(
-    async ({ row, updates: notes }: Deleted) => {
+    async ({ row, updates: notes, requests: asked }: Deleted) => {
       const { data, error } = await supabase
         .from('leads')
         .insert({ ...row, updated_by: email, updated_at: new Date().toISOString() })
@@ -263,12 +263,21 @@ export function useLeads(session: Session | null) {
       }
       const next = fromRow(data as LeadRow)
       setLeads((cur) => (cur.some((l) => l.id === next.id) ? cur : [...cur, next]))
-      if (!notes.length) return
-      const { data: saved, error: notesError } = await supabase.from('lead_updates').insert(notes).select()
-      if (notesError) setError(`The lead is back, but its progress notes could not be: ${notesError.message}`)
-      else {
-        const back = (saved as UpdateRow[]).map(fromUpdateRow)
-        setUpdates((cur) => [...cur, ...back.filter((u) => !cur.some((c) => c.id === u.id))])
+      if (notes.length) {
+        const { data: saved, error: notesError } = await supabase.from('lead_updates').insert(notes).select()
+        if (notesError) setError(`The lead is back, but its progress notes could not be: ${notesError.message}`)
+        else {
+          const back = (saved as UpdateRow[]).map(fromUpdateRow)
+          setUpdates((cur) => [...cur, ...back.filter((u) => !cur.some((c) => c.id === u.id))])
+        }
+      }
+      if (asked.length) {
+        const { data: saved, error: askedError } = await supabase.from('lead_requests').insert(asked).select()
+        if (askedError) setError(`The lead is back, but its requests could not be: ${askedError.message}`)
+        else {
+          const back = (saved as RequestRow[]).map(fromRequestRow)
+          setRequests((cur) => [...cur, ...back.filter((r) => !cur.some((c) => c.id === r.id))])
+        }
       }
     },
     [email],

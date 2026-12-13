@@ -40,12 +40,12 @@ group('lead history', () => {
   it('lists leads deleted in the last 30 days that are still gone', () => {
     const row = { id: 'L2', name: 'Gone Gary', lead_date: '2026-11-01', stage: 'Contacted', payments: [], rate: 5 }
     const history = [
-      entry({ lead: row, updates: [{ id: 'u1', lead_id: 'L2', body: 'Called', author: null, created_at: '2026-11-02T00:00:00Z' }] }, { id: 'd1', leadId: 'L2', action: 'deleted' }),
+      entry({ lead: row, updates: [{ id: 'u1', lead_id: 'L2', body: 'Called', author: null, created_at: '2026-11-02T00:00:00Z' }], requests: [{ id: 'r1', lead_id: 'L2', from_email: 'a@x.com', to_email: 'b@x.com', body: 'Paid?', created_at: '2026-11-02T00:00:00Z', done_at: null, done_by: null }] }, { id: 'd1', leadId: 'L2', action: 'deleted' }),
       entry({ lead: { ...row, id: 'L3' } }, { id: 'd2', leadId: 'L3', action: 'deleted', changedAt: '2026-10-01T00:00:00Z' }),
       entry({ lead: { ...row, id: 'L1' } }, { id: 'd3', leadId: 'L1', action: 'deleted' }),
     ]
     const gone = recentlyDeleted(history, [lead()], new Date('2026-12-13T00:00:00Z'))
-    expect(gone.map((d) => [d.lead.name, d.updates.length])).toEqual([['Gone Gary', 1]])
+    expect(gone.map((d) => [d.lead.name, d.updates.length, d.requests.length])).toEqual([['Gone Gary', 1, 1]])
   })
 
   it('sums up what each person did, busiest first', () => {

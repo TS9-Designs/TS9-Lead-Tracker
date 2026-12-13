@@ -17,7 +17,7 @@ export function RecentlyDeleted({ leads }: { leads: Lead[] }) {
   return (
     <section aria-labelledby="deleted-title" className="mt-10">
       <h2 id="deleted-title" className="m-0 mb-1 text-heading font-semibold">Recently deleted</h2>
-      <p className="m-0 mb-3 text-small text-muted">Bring a lead back as it was, with its progress notes, for 30 days after it was deleted.</p>
+      <p className="m-0 mb-3 text-small text-muted">Bring a lead back as it was, with its progress notes and requests, for 30 days after it was deleted.</p>
       <ul className="m-0 list-none border-t border-line p-0">
         {gone.map((d) => (
           <li key={d.entry.id} className="flex items-center justify-between gap-3 border-b border-line py-3">

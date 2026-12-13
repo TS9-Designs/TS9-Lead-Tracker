@@ -15,7 +15,6 @@ export function useNameOf() {
   const names = useContext(NamesContext)
   return useCallback((email: string | null) => nameOf(email, names), [names])
 }
-export const initialOf = (email: string | null) => (email ? email.charAt(0).toUpperCase() : '')
 
 /** A phone number reduced to something a phone app will dial. */
 export const dialable = (phone: string) => phone.replace(/[^\d+]/g, '')

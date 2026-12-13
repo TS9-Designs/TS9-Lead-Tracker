@@ -35,7 +35,7 @@ interface Props {
 const when = (iso: string) =>
   new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 
-const tileInput = 'w-full min-w-0 cursor-pointer bg-transparent text-body font-medium text-fg outline-none'
+const tileInput = 'w-full min-w-0 cursor-pointer text-ellipsis bg-transparent text-body font-medium text-fg outline-none'
 
 function Section({ title, children, className = '' }: { title: string; children: ReactNode; className?: string }) {
   return (

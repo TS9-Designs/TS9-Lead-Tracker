@@ -28,9 +28,10 @@ test('a lead shows who changed what, and a change can be undone', async ({ page 
   await expect(history.getByRole('listitem').nth(1).getByRole('button', { name: 'Undo' })).toHaveCount(0)
 })
 
-test('a deleted lead can be brought back with its progress notes', async ({ page }) => {
+test('a deleted lead can be brought back with its progress notes and requests', async ({ page }) => {
   const { db } = await fakeSupabase(page)
   db.lead_updates.push({ id: 'u-1', lead_id: 'lead-3', body: 'Sent the price', author: 'tester@example.com', created_at: '2026-12-01T10:00:00Z' })
+  db.lead_requests.push({ id: 'r-1', lead_id: 'lead-3', from_email: 'tester@example.com', to_email: 'ts9designs@gmail.com', body: 'Did they sign?', created_at: '2026-12-01T10:00:00Z', done_at: null, done_by: null })
   await page.goto('/leads')
   await page.getByRole('button', { name: 'Casey Moore', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: 'Casey Moore' })
@@ -50,5 +51,6 @@ test('a deleted lead can be brought back with its progress notes', async ({ page
 
   await page.getByRole('button', { name: 'Casey Moore', exact: true }).click()
   await expect(page.getByRole('dialog', { name: 'Casey Moore' })).toContainText('Sent the price')
+  await expect(page.getByRole('dialog', { name: 'Casey Moore' })).toContainText('Did they sign?')
   await expect(page.getByRole('dialog', { name: 'Casey Moore' })).toContainText('Tester brought this lead back')
 })

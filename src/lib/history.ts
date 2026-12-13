@@ -1,5 +1,5 @@
 import { money, type Lead, type Payment } from './leads'
-import { COLUMN, fromRow, type HistoryRow, type LeadRow, type UpdateRow } from './rows'
+import { COLUMN, fromRow, type HistoryRow, type LeadRow, type RequestRow, type UpdateRow } from './rows'
 import { nameOf, type Names } from './team'
 
 export interface HistoryEntry {
@@ -115,6 +115,7 @@ export interface Deleted {
   lead: Lead
   row: LeadRow
   updates: UpdateRow[]
+  requests: RequestRow[]
 }
 
 /** Leads deleted in the last 30 days that haven't been brought back, newest first. */
@@ -129,7 +130,7 @@ export function recentlyDeleted(history: HistoryEntry[], leads: Lead[], now = ne
     .flatMap((entry) => {
       const row = entry.changes.lead as LeadRow | undefined
       if (!row) return []
-      return [{ entry, row, lead: fromRow(row), updates: (entry.changes.updates as UpdateRow[] | undefined) ?? [] }]
+      return [{ entry, row, lead: fromRow(row), updates: (entry.changes.updates as UpdateRow[] | undefined) ?? [], requests: (entry.changes.requests as RequestRow[] | undefined) ?? [] }]
     })
 }
 
