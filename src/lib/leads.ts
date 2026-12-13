@@ -79,6 +79,7 @@ export interface ProgressEntry {
   body: string
   author: string | null
   createdAt: string
+  editedAt?: string | null
 }
 
 /** Bonus is 5% on new clients; repeat clients default to 0%. Both are editable per lead. */

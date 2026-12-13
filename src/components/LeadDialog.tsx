@@ -17,6 +17,7 @@ interface Props {
   onUpdate: DetailsProps['onUpdate']
   onRemove: DetailsProps['onRemove']
   onAddUpdate: DetailsProps['onAddUpdate']
+  onEditUpdate: DetailsProps['onEditUpdate']
   onRemoveUpdate: DetailsProps['onRemoveUpdate']
 }
 

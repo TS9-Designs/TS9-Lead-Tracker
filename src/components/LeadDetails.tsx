@@ -1,5 +1,5 @@
 import { faCheck, faCopy, faEnvelope, faPhone, faTrashCan } from '@fortawesome/free-solid-svg-icons'
-import { useContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useContext, useState, type ReactNode } from 'react'
 import {
   SOURCES,
   STAGES,
@@ -18,12 +18,13 @@ import {
   type Source,
   type Stage,
 } from '../lib/leads'
-import { mentionsIn, splitMentions, typingMention, type Person } from '../lib/mentions'
+import { mentionsIn, splitMentions, type Person } from '../lib/mentions'
 import { PEOPLE } from '../lib/requests'
 import { useRequests } from '../lib/requestsContext'
 import { MembersContext, dialable, useNameOf, useTeam } from '../lib/team'
 import { LeadHistory } from './LeadHistory'
 import { LeadRequests } from './LeadRequests'
+import { MentionBox } from './MentionBox'
 import { Svg } from './Svg'
 
 interface Props {
@@ -32,6 +33,8 @@ interface Props {
   onUpdate: (id: string, patch: Partial<Lead>) => void
   onRemove: (id: string) => void
   onAddUpdate: (leadId: string, body: string) => Promise<void>
+  /** Resolves true once saved. */
+  onEditUpdate: (id: string, body: string) => Promise<boolean>
   onRemoveUpdate: (id: string) => void
 }
 
@@ -175,49 +178,24 @@ function Text({ lead, field, onUpdate, label, type = 'text', className = 'quiet'
   )
 }
 
-function Progress({ lead, entries, onAdd, onRemove, onUpdate }: {
+function Progress({ lead, entries, onAdd, onEdit, onRemove, onUpdate }: {
   lead: Lead
   entries: ProgressEntry[]
   onAdd: Props['onAddUpdate']
+  onEdit: Props['onEditUpdate']
   onRemove: Props['onRemoveUpdate']
   onUpdate: Props['onUpdate']
 }) {
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
+  const [editing, setEditing] = useState<{ id: string; text: string } | null>(null)
   const nameOf = useNameOf()
   const { me, ask } = useRequests()
   const members = useContext(MembersContext)
   const people: Person[] = (members.length ? members.map((m) => m.email) : PEOPLE).map((email) => ({ email, name: nameOf(email) }))
   const others = people.filter((p) => p.email !== me?.toLowerCase())
-  const box = useRef<HTMLTextAreaElement>(null)
-  const [typing, setTyping] = useState<{ start: number; query: string } | null>(null)
-  const [pick, setPick] = useState(0)
-  const matches = typing ? others.filter((p) => p.name.toLowerCase().startsWith(typing.query.toLowerCase())) : []
-  const choosing = matches.length > 0
-  const active = Math.min(pick, matches.length - 1)
   const sorted = [...entries].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-  function edit(value: string, caret: number) {
-    setText(value)
-    setTyping(typingMention(value, caret))
-    setPick(0)
-  }
-  function choose(p: Person) {
-    if (!typing) return
-    const end = typing.start + 1 + typing.query.length
-    const value = `${text.slice(0, typing.start)}@${p.name} ${text.slice(end)}`
-    const caret = typing.start + p.name.length + 2
-    setText(value)
-    setTyping(null)
-    caretAt.current = caret
-  }
-  // Put the caret after the chosen name as soon as it is in the box, before the next key lands.
-  const caretAt = useRef<number | null>(null)
-  useLayoutEffect(() => {
-    if (caretAt.current === null || !box.current) return
-    box.current.focus()
-    box.current.setSelectionRange(caretAt.current, caretAt.current)
-    caretAt.current = null
-  })
+  const mine = (u: ProgressEntry) => !!me && u.author?.toLowerCase() === me.toLowerCase()
   async function submit() {
     if (!text.trim() || busy) return
     setBusy(true)
@@ -228,6 +206,16 @@ function Progress({ lead, entries, onAdd, onRemove, onUpdate }: {
     // Keep anything typed while it was saving.
     setText((cur) => (cur === body ? '' : cur))
     setBusy(false)
+  }
+  async function save(u: ProgressEntry) {
+    if (!editing || !editing.text.trim()) return
+    const body = editing.text
+    setEditing(null)
+    if (body.trim() === u.body) return
+    const saved = await onEdit(u.id, body)
+    // Only people newly mentioned are asked; the others were asked when it was first written.
+    const before = mentionsIn(u.body, others)
+    if (saved) for (const to of mentionsIn(body, others)) if (!before.includes(to)) await ask(lead.id, to, body)
   }
   async function quick(q: (typeof QUICK_UPDATES)[number]) {
     if (busy) return
@@ -256,85 +244,58 @@ function Progress({ lead, entries, onAdd, onRemove, onUpdate }: {
           )
         })}
       </div>
-      <div className="rounded-card border border-line-strong bg-surface focus-within:border-accent">
-        <textarea
-          ref={box}
-          className="block min-h-12 w-full resize-none bg-transparent px-3 pt-2.5 text-body text-fg outline-none placeholder:text-muted"
-          rows={2}
-          aria-label="New progress update"
-          aria-autocomplete="list"
-          aria-controls={choosing ? 'mention-list' : undefined}
-          aria-activedescendant={choosing ? `mention-${active}` : undefined}
-          placeholder="A call, a message, a price sent, a reply… Type @ to ask someone"
-          value={text}
-          onChange={(e) => edit(e.target.value, e.target.selectionStart)}
-          onSelect={(e) => setTyping(typingMention(e.currentTarget.value, e.currentTarget.selectionStart))}
-          onBlur={() => setTyping(null)}
-          onKeyDown={(e) => {
-            if (choosing) {
-              if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-                e.preventDefault()
-                setPick((active + (e.key === 'ArrowDown' ? 1 : matches.length - 1)) % matches.length)
-                return
-              }
-              if ((e.key === 'Enter' && !e.metaKey && !e.ctrlKey) || e.key === 'Tab') {
-                e.preventDefault()
-                choose(matches[active])
-                return
-              }
-              if (e.key === 'Escape') {
-                e.preventDefault()
-                e.stopPropagation()
-                setTyping(null)
-                return
-              }
-            }
-            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) void submit()
-          }}
-        />
-        {choosing && (
-          <ul id="mention-list" role="listbox" aria-label="People to mention" className="mx-2 mb-1 grid gap-0.5 rounded-control border border-line bg-surface p-1 shadow-sm">
-            {matches.map((p, i) => (
-              <li
-                key={p.email}
-                id={`mention-${i}`}
-                role="option"
-                aria-selected={i === active}
-                className={`cursor-pointer rounded-control px-2.5 py-1.5 text-small ${i === active ? 'bg-accent-soft font-medium text-fg' : 'text-muted'}`}
-                onMouseDown={(e) => {
-                  e.preventDefault()
-                  choose(p)
-                }}
-              >
-                @{p.name}
-              </li>
-            ))}
-          </ul>
-        )}
-        <div className="flex items-center justify-end gap-3 px-2 pb-2">
-          <span className="text-caption text-muted max-sm:hidden">Ctrl or ⌘ + Enter</span>
-          <button className="btn btn-primary" disabled={busy || !text.trim()} onClick={submit}>Add update</button>
-        </div>
-      </div>
+      <MentionBox
+        label="New progress update"
+        placeholder="A call, a message, a price sent, a reply… Type @ to ask someone"
+        value={text}
+        onChange={setText}
+        onSubmit={() => void submit()}
+        people={others}
+      >
+        <span className="text-caption text-muted max-sm:hidden">Ctrl or ⌘ + Enter</span>
+        <button className="btn btn-primary" disabled={busy || !text.trim()} onClick={submit}>Add update</button>
+      </MentionBox>
       {sorted.length === 0 ? (
         <p className="mb-0 mt-3 text-small text-muted">No updates yet.</p>
       ) : (
-        <ol className="relative mt-4 grid gap-4 before:absolute before:bottom-2 before:left-[5px] before:top-2 before:w-px before:bg-line">
+        <ol aria-label="Progress updates" className="relative mt-4 grid gap-4 before:absolute before:bottom-2 before:left-[5px] before:top-2 before:w-px before:bg-line">
           {sorted.map((u, i) => (
             <li key={u.id} className="relative pl-6">
               <span
                 aria-hidden="true"
                 className={`absolute left-0 top-1.5 size-[11px] rounded-full ring-4 ring-surface ${i === 0 ? 'bg-gold' : 'bg-line-strong'}`}
               />
-              <div className="whitespace-pre-wrap">
-                {splitMentions(u.body, people).map((part, j) =>
-                  part.mention ? <span key={j} className="rounded-sm bg-accent-soft px-0.5 font-medium text-fg ring-1 ring-gold/40">{part.text}</span> : part.text,
-                )}
-              </div>
-              <div className="mt-0.5 flex items-center gap-2 text-caption text-muted">
-                <span>{when(u.createdAt)}{u.author ? ` · ${nameOf(u.author)}` : ''}</span>
-                <button className="cursor-pointer hover:text-danger" onClick={() => onRemove(u.id)}>Remove</button>
-              </div>
+              {editing?.id === u.id ? (
+                <MentionBox
+                  label="Edit update"
+                  value={editing.text}
+                  onChange={(t) => setEditing({ id: u.id, text: t })}
+                  onSubmit={() => void save(u)}
+                  onCancel={() => setEditing(null)}
+                  people={others}
+                  autoFocus
+                >
+                  <button className="btn" onClick={() => setEditing(null)}>Cancel</button>
+                  <button className="btn btn-primary" disabled={!editing.text.trim()} onClick={() => void save(u)}>Save</button>
+                </MentionBox>
+              ) : (
+                <>
+                  <div className="whitespace-pre-wrap">
+                    {splitMentions(u.body, people).map((part, j) =>
+                      part.mention ? <span key={j} className="rounded-sm bg-accent-soft px-0.5 font-medium text-fg ring-1 ring-gold/40">{part.text}</span> : part.text,
+                    )}
+                  </div>
+                  <div className="mt-0.5 flex items-center gap-2 text-caption text-muted">
+                    <span>
+                      {when(u.createdAt)}
+                      {u.author ? ` · ${nameOf(u.author)}` : ''}
+                      {u.editedAt && <span title={`Edited ${when(u.editedAt)}`}> · edited</span>}
+                    </span>
+                    {mine(u) && <button className="cursor-pointer hover:text-fg" onClick={() => setEditing({ id: u.id, text: u.body })}>Edit</button>}
+                    <button className="cursor-pointer hover:text-danger" onClick={() => onRemove(u.id)}>Remove</button>
+                  </div>
+                </>
+              )}
             </li>
           ))}
         </ol>
@@ -406,7 +367,7 @@ function Money({ l, onUpdate }: { l: Lead; onUpdate: Props['onUpdate'] }) {
  * Everything about one lead. On a phone it is one column: where it stands, what happened, the details, then notes.
  * On a wide screen the details move to a column on the right; `order` keeps the phone's sequence.
  */
-export function Details({ l, entries, onUpdate, onRemove, onAddUpdate, onRemoveUpdate }: Props) {
+export function Details({ l, entries, onUpdate, onRemove, onAddUpdate, onEditUpdate, onRemoveUpdate }: Props) {
   const [armed, setArmed] = useState(false)
   const team = useTeam()
   const nameOf = useNameOf()
@@ -431,7 +392,7 @@ export function Details({ l, entries, onUpdate, onRemove, onAddUpdate, onRemoveU
           </div>
 
           <Section title="Progress" className="order-2">
-            <Progress lead={l} entries={entries} onAdd={onAddUpdate} onRemove={onRemoveUpdate} onUpdate={onUpdate} />
+            <Progress lead={l} entries={entries} onAdd={onAddUpdate} onEdit={onEditUpdate} onRemove={onRemoveUpdate} onUpdate={onUpdate} />
           </Section>
 
           <Section title="Notes" className="order-4">
