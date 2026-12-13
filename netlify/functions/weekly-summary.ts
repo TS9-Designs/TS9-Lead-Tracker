@@ -20,9 +20,11 @@ export async function sendWeekly(env: Env, now = new Date()): Promise<Response> 
   if (!env.RESEND_API_KEY || !env.NOTIFY_FROM || !env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) return json(200, { skipped: 'not configured' })
 
   const to = recipients(env.WEEKLY_TO || DEFAULT_TO)
-  const [leads, updates, ads, email] = await Promise.all([
+  const [leads, updates, payouts, ads, email] = await Promise.all([
     rest<LeadRow[]>(env, 'GET', 'leads?select=*'),
     rest<UpdateRow[]>(env, 'GET', 'lead_updates?select=*'),
+    // Before bonus_payouts exists the email leaves out the balance.
+    rest<{ amount: number | string }[]>(env, 'GET', 'bonus_payouts?select=amount').catch((e) => (console.error(e), null)),
     // The email still goes out if Meta or Mailchimp is down; it just leaves out that line.
     readMetaAds(env).catch((e) => (console.error(e), { configured: false as const })),
     readMailchimp(env).catch((e) => (console.error(e), { configured: false as const })),
@@ -31,6 +33,7 @@ export async function sendWeekly(env: Env, now = new Date()): Promise<Response> 
   const data = {
     leads: leads.map(fromRow),
     updates: updates.map(fromUpdateRow),
+    bonusPaid: payouts ? payouts.reduce((a, p) => a + Number(p.amount), 0) : undefined,
     ads,
     email,
     today: etDate(now),

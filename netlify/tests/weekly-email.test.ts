@@ -47,7 +47,7 @@ describe('the Monday email', () => {
     expect(text).toContain('  • Blake Rivers — Wed, Dec 16 · ADU · Oak Park · 800 sq ft · (555) 010-2')
     expect(text).toContain('GET BACK TO: 1\n  • Avery Stone — New lead, nobody in touch for 4 days. · 555 0101')
     expect(text).toContain('  • This month so far: $3,000. All of last month: $500.')
-    expect(text).toContain('  • Bonus owed: $200 for last week, $300 this month so far.')
+    expect(text).toContain('  • Bonus earned: $200 last week, $300 this month so far.')
     expect(text).toContain('NEW LEADS: 1\n  • Avery Stone\n')
     expect(html).toContain('<a href="tel:5550102"')
   })
