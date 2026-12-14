@@ -13,6 +13,7 @@ export function HowItWorks() {
             <li>The Progress box inside a lead is its running log. Add a line each time something happens: a call, a message, a price sent, a reply.</li>
             <li>When a client pays, open their lead, click Add a payment, and enter the date and amount. The bonus works itself out.</li>
             <li>To ask Martin or Nadif something about a lead, open it and use Send request, or type @ and their name in a progress update. Either way it stays at the top of their list until they mark it done, and they get an email. All open requests are listed under the leads.</li>
+            <li>The bell shows how many requests, @ mentions and client payments came in since you last opened it, and turns a request of yours into news when it is marked done. Opening it on your phone counts on your computer too.</li>
             <li>Both of you see changes straight away. Open a lead to see who last changed it.</li>
           </ul>
         </div>
