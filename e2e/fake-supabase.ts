@@ -94,6 +94,7 @@ export interface Db {
   lead_requests: Row[]
   lead_history: Row[]
   bonus_payouts: Row[]
+  notification_reads: Row[]
 }
 
 interface Options {
@@ -112,7 +113,7 @@ interface Options {
  * Supabase does. The app relies on that: a new or deleted lead only shows on screen once the announcement arrives.
  */
 export async function fakeSupabase(page: Page, { holdLeads, teammates = [], myRole = null }: Options = {}) {
-  const db: Db = { leads: structuredClone(LEADS), lead_updates: [], lead_requests: [], lead_history: [], bonus_payouts: [] }
+  const db: Db = { leads: structuredClone(LEADS), lead_updates: [], lead_requests: [], lead_history: [], bonus_payouts: [], notification_reads: [] }
   const live = realtime()
   const team: { email: string; name: string | null; role?: 'owner' | 'marketing' | null }[] = [{ email: ME, name: null, role: myRole }, ...teammates]
 
@@ -178,6 +179,12 @@ export async function fakeSupabase(page: Page, { holdLeads, teammates = [], myRo
     if (table === 'bonus_payouts' && myRole !== 'owner') {
       if (method === 'POST') return json({ code: '42501', message: 'new row violates row-level security policy for table "bonus_payouts"', details: null, hint: null }, 403)
       if (method === 'DELETE') return answer([], 200)
+    }
+    if (table === 'notification_reads' && method === 'POST') {
+      // Saved with upsert: one row per person, by email.
+      const row = { id: ME, ...(request.postDataJSON() as Record<string, unknown>) }
+      db.notification_reads = [row]
+      return answer([row], 201)
     }
     if (method === 'POST') {
       const body = request.postDataJSON() as Record<string, unknown> | Record<string, unknown>[]

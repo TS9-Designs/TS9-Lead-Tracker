@@ -27,10 +27,12 @@ interface Props {
   account: ReactNode
   /** A short summary under the menu, on a computer only. */
   summary?: ReactNode
+  /** The notifications bell: by your photo on a phone, by the name at the top of the sidebar on a computer. */
+  bell?: ReactNode
 }
 
 /** A sidebar that stays in place on a computer, on every page; on a phone, the date and your photo on top and a floating tab bar. */
-export function Sidebar({ page, account, summary }: Props) {
+export function Sidebar({ page, account, summary, bell }: Props) {
   const current = (p: Page) => (p === page ? 'page' : undefined)
   const today = useToday()
 
@@ -38,7 +40,10 @@ export function Sidebar({ page, account, summary }: Props) {
     <>
       <header className="flex items-center justify-between gap-2 px-6 pt-4 md:hidden">
         <div className="text-caption text-muted">{longDate(today)}</div>
-        {account}
+        <div className="flex items-center gap-1">
+          {bell}
+          {account}
+        </div>
       </header>
 
       <nav aria-label="Sections" className="fixed inset-x-5 bottom-[calc(env(safe-area-inset-bottom)+14px)] z-20 flex justify-between rounded-full bg-fg p-2 shadow-lg md:hidden">
@@ -55,10 +60,13 @@ export function Sidebar({ page, account, summary }: Props) {
       </nav>
 
       <aside className="sticky top-0 hidden h-screen w-[230px] shrink-0 flex-col gap-4 overflow-y-auto border-r border-line bg-soft p-3 md:flex">
-        <Link href="/" className="flex items-center gap-2.5 px-2.5 pt-2 text-heading font-semibold text-fg no-underline">
-          <Logo className="h-8 w-9 text-fg" />
-          ts9designs
-        </Link>
+        <div className="flex items-center justify-between gap-1 pt-2">
+          <Link href="/" className="flex items-center gap-2.5 px-2.5 text-heading font-semibold text-fg no-underline">
+            <Logo className="h-8 w-9 text-fg" />
+            ts9designs
+          </Link>
+          {bell}
+        </div>
         <nav aria-label="Sections" className="flex flex-col gap-0.5">
           {PAGES.map((p) => (
             <Link key={p.page} href={pathFor(p.page)} aria-current={current(p.page)} className={`${item} aria-[current=page]:bg-line aria-[current=page]:font-semibold`}>
