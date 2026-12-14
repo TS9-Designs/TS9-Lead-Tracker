@@ -95,6 +95,7 @@ export interface Db {
   lead_history: Row[]
   bonus_payouts: Row[]
   notification_reads: Row[]
+  push_subscriptions: Row[]
 }
 
 interface Options {
@@ -113,7 +114,7 @@ interface Options {
  * Supabase does. The app relies on that: a new or deleted lead only shows on screen once the announcement arrives.
  */
 export async function fakeSupabase(page: Page, { holdLeads, teammates = [], myRole = null }: Options = {}) {
-  const db: Db = { leads: structuredClone(LEADS), lead_updates: [], lead_requests: [], lead_history: [], bonus_payouts: [], notification_reads: [] }
+  const db: Db = { leads: structuredClone(LEADS), lead_updates: [], lead_requests: [], lead_history: [], bonus_payouts: [], notification_reads: [], push_subscriptions: [] }
   const live = realtime()
   const team: { email: string; name: string | null; role?: 'owner' | 'marketing' | null }[] = [{ email: ME, name: null, role: myRole }, ...teammates]
 

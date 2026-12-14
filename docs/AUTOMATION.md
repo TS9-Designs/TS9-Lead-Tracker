@@ -39,10 +39,14 @@ Site configuration > Environment variables:
 | `META_AD_ACCOUNT_ID` | Optional. The ad account number, without `act_`. Defaults to the TS9 account. |
 | `WEBSITE_INTAKE_SECRET` | Optional. Lets the website's form Worker add contact and estimate requests as leads with the source "Website". Set the same value on the Worker as `TRACKER_INTAKE_SECRET`. |
 | `APP_URL` | Optional. The tracker address put in the email. Defaults to the Netlify address. |
+| `VAPID_PUBLIC_KEY` | Optional. Turns on phone alerts. Make the pair once with `npx web-push generate-vapid-keys`. |
+| `VAPID_PRIVATE_KEY` | Optional. The other half of that pair. Server only. Changing the pair turns alerts off on every device until each person turns them on again. |
 
 Then Deploys > Trigger deploy so the functions pick them up.
 
 When someone saves a payment amount on a lead, everyone else on the team gets a short email with the amount, the total paid so far and, for marketing, the bonus from it. Each payment is announced once; `supabase/migrations/018_payment_notices.sql` keeps track of what was already announced. It is the `notify-payment` function.
+
+With the two `VAPID_` keys set and `supabase/migrations/023_push_subscriptions.sql` run, each person can turn on phone alerts in Settings. A request or @ mention, and a client's payment, then also arrive as an alert on every device they turned it on for, even with the tracker closed. Tapping one opens the lead. On an iPhone, alerts need iOS 16.4 or later and the tracker added to the Home Screen (Share > Add to Home Screen); Settings explains this. Settings also sends a test alert. The `push` function hands out the public key and sends the test; `notify-request` and `notify-payment` send the real ones.
 
 With `RESEND_API_KEY` and `NOTIFY_FROM` set, a summary email goes out every Monday at 8am New York time (9am in summer): last week's new leads and payments, the coming week's calls, who needs a follow-up, and how the ads and emails did. Each person gets their own copy that greets them by name: the owner's opens with his calls, marketing's with the new leads and the bonus. It goes to Nadif and info@ unless `WEEKLY_TO` lists who should get it, as `Nadif <nadif@ts9designs.com> owner, team <info@ts9designs.com>, Martin <martin@example.com> marketing`. It is the `weekly-summary` function; to send one now, open it under Logs > Functions in Netlify and choose Run now.
 

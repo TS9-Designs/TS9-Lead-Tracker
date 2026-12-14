@@ -32,6 +32,7 @@ import { usePrefs } from './hooks/usePrefs'
 import { HistoryContext } from './lib/historyContext'
 import { noticesFor } from './lib/notifications'
 import { useSeen } from './hooks/useSeen'
+import { usePush } from './hooks/usePush'
 import { monthsWithData } from './lib/leads'
 import { navigate, pathFor, useLocation } from './lib/router'
 import { configured, supabase } from './lib/supabase'
@@ -117,6 +118,7 @@ export default function App() {
   const requestsApi = useMemo(() => ({ requests, me: session?.user.email ?? null, ask, resolve }), [requests, session, ask, resolve])
   const historyApi = useMemo(() => ({ history, undo, restore }), [history, undo, restore])
   const { seenAt, markSeen } = useSeen(ready ? userEmail : null)
+  const push = usePush(ready ? userEmail : null)
   const notices = useMemo(() => (userEmail ? noticesFor(userEmail, leads, requests, history) : []), [userEmail, leads, requests, history])
 
   if (!configured)
@@ -160,7 +162,7 @@ export default function App() {
       <Sidebar
         page={page}
         account={account}
-        bell={<Notifications notices={notices} seenAt={seenAt} onSeen={markSeen} onOpen={openLead} photos={avatars.urls} />}
+        bell={<Notifications notices={notices} seenAt={seenAt} onSeen={markSeen} onOpen={openLead} photos={avatars.urls} offerAlerts={push.state === 'off' || push.state === 'install'} />}
         // The dashboard already says the next call and this month, so the sidebar leaves them out there.
         summary={loaded && !home && <SidebarSummary leads={leads} me={session.user.email ?? null} onOpen={(l) => openLead(l.id)} />}
       />
@@ -180,6 +182,7 @@ export default function App() {
               onToggleTheme={toggleTheme}
               email={session.user.email ?? ''}
               onSignOut={() => void supabase.auth.signOut()}
+              push={push}
             />
           ) : home ? (
             <>

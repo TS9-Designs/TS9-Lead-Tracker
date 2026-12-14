@@ -1,4 +1,5 @@
 import { firstName } from '../../src/lib/requests'
+import { pushTo } from '../lib/push'
 import { clip, json, rest, type Env } from '../lib/server'
 
 interface RequestRow {
@@ -46,6 +47,7 @@ export async function handleNotify(req: Request, env: Env): Promise<Response> {
   const name = clip(lead?.name, 120) || 'a lead'
   const from = firstName(r.from_email)
   const app = (env.APP_URL ?? 'https://tracker.ts9designs.com').replace(/\/+$/, '')
+  const pushed = await pushTo(env, [{ email: r.to_email, alert: { title: `${from} asked about ${name}`, body: clip(r.body, 180), url: `/?lead=${r.lead_id}`, tag: `request-${id}` } }])
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
@@ -61,7 +63,7 @@ export async function handleNotify(req: Request, env: Env): Promise<Response> {
     return json(502, { error: 'Email failed' })
   }
   await rest(env, 'PATCH', `lead_requests?id=eq.${id}`, { notified_at: new Date().toISOString() }, 'return=minimal')
-  return json(200, { sent: true })
+  return json(200, pushed ? { sent: true, pushed } : { sent: true })
 }
 
 export default async (req: Request) => {
