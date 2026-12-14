@@ -13,6 +13,9 @@ export interface Env {
   MAILCHIMP_API_KEY?: string
   META_ACCESS_TOKEN?: string
   META_AD_ACCOUNT_ID?: string
+  VAPID_PUBLIC_KEY?: string
+  VAPID_PRIVATE_KEY?: string
+  VAPID_SUBJECT?: string
 }
 
 export const json = (status: number, body: unknown) =>
@@ -31,7 +34,7 @@ export const hmacHex = (secret: string, body: string) =>
 /** Call the Supabase REST API with the server-side secret key. */
 export async function rest<T = unknown>(
   env: Env,
-  method: 'GET' | 'POST' | 'PATCH',
+  method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
   path: string,
   body?: unknown,
   prefer?: string,

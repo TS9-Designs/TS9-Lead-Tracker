@@ -5,6 +5,7 @@ import { money } from '../lib/leads'
 import { isNew, unreadCount, type Notice } from '../lib/notifications'
 import { useNameOf } from '../lib/team'
 import { Avatar } from './Avatar'
+import { Link } from './Link'
 import { Svg } from './Svg'
 
 interface Props {
@@ -13,6 +14,8 @@ interface Props {
   onSeen: (newest?: string) => void
   onOpen: (leadId: string) => void
   photos: Record<string, string>
+  /** Point to Settings when alerts could be on for this device but aren't. */
+  offerAlerts?: boolean
 }
 
 function ago(iso: string, now: number) {
@@ -25,7 +28,7 @@ function ago(iso: string, now: number) {
 }
 
 /** A bell with how many came in since you last looked. Opening it lists them and counts them as read. */
-export function Notifications({ notices, seenAt, onSeen, onOpen, photos }: Props) {
+export function Notifications({ notices, seenAt, onSeen, onOpen, photos, offerAlerts }: Props) {
   const nameOf = useNameOf()
   const [open, setOpen] = useState(false)
   // Kept from when the list opened, so what was new stays marked while you read it.
@@ -140,6 +143,11 @@ export function Notifications({ notices, seenAt, onSeen, onOpen, photos }: Props
                 )
               })}
             </ul>
+          )}
+          {offerAlerts && (
+            <Link href="/settings" className="border-t border-line px-4 py-3 text-small font-medium text-fg hover:bg-soft" onClick={() => setOpen(false)}>
+              Get these as alerts on your phone →
+            </Link>
           )}
         </div>,
         document.body,

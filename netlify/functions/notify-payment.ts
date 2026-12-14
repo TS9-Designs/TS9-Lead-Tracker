@@ -1,5 +1,7 @@
 import { firstName } from '../../src/lib/requests'
+import { money } from '../../src/lib/leads'
 import { paymentEmail } from '../lib/payment-email'
+import { pushTo } from '../lib/push'
 import { clip, json, rest, teamEmail, type Env } from '../lib/server'
 
 interface LeadRow { id: string; name: string | null; rate: number | null; payments: { amount?: unknown }[] | null }
@@ -47,6 +49,16 @@ export async function handlePayment(req: Request, env: Env): Promise<Response> {
   const appUrl = (env.APP_URL ?? 'https://tracker.ts9designs.com').replace(/\/+$/, '')
   const senderRow = team.find((m) => m.email.toLowerCase() === sender)
   const news = { sender: senderRow?.name?.trim() || firstName(sender), lead: clip(lead.name, 120) || 'A client', amount: total - before, total, rate: Number(lead.rate) || 0, appUrl }
+  const pushed = await pushTo(
+    env,
+    to.map((m) => {
+      const bonus = m.role === 'marketing' && news.rate > 0 ? ` Your bonus: ${money((news.amount * news.rate) / 100)}.` : ''
+      return {
+        email: m.email,
+        alert: { title: `💸 ${news.lead} just paid ${money(news.amount)}`, body: `Logged by ${news.sender}. ${money(total)} paid so far.${bonus}`, url: `/?lead=${id}`, tag: `payment-${id}-${total}` },
+      }
+    }),
+  )
   const res = await fetch('https://api.resend.com/emails/batch', {
     method: 'POST',
     headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
@@ -60,7 +72,7 @@ export async function handlePayment(req: Request, env: Env): Promise<Response> {
     await rest(env, 'PATCH', `payment_notices?lead_id=eq.${id}&total=eq.${total}`, { total: before }, 'return=minimal')
     return json(502, { error: 'Email failed' })
   }
-  return json(200, { sent: to.length })
+  return json(200, pushed ? { sent: to.length, pushed } : { sent: to.length })
 }
 
 export default async (req: Request) => {
