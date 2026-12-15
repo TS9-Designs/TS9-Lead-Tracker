@@ -38,6 +38,18 @@ test('turning on phone alerts saves this device, sends a test, and turning off f
   expect(db.push_subscriptions).toEqual([])
 })
 
+test('signing out turns off alerts on this device', async ({ page }) => {
+  const { db } = await fakeSupabase(page)
+  await fakePush(page)
+  await page.goto('/settings')
+  await page.getByRole('region', { name: 'Phone alerts' }).getByRole('button', { name: 'Turn on alerts' }).click()
+  await expect.poll(() => db.push_subscriptions.length).toBe(1)
+
+  await page.getByRole('region', { name: 'Account' }).getByRole('button', { name: 'Sign out' }).click()
+  await expect.poll(() => db.push_subscriptions.length).toBe(0)
+  await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.ready).pushManager.getSubscription())).toBeNull()
+})
+
 test('saying no to alerts explains how to allow them later', async ({ page }) => {
   await fakeSupabase(page)
   await fakePush(page, 'denied')

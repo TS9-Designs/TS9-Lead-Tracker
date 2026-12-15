@@ -33,7 +33,7 @@ interface Props {
   entries: ProgressEntry[]
   onUpdate: (id: string, patch: Partial<Lead>) => void
   onRemove: (id: string) => void
-  onAddUpdate: (leadId: string, body: string) => Promise<void>
+  onAddUpdate: (leadId: string, body: string) => Promise<boolean>
   /** Resolves true once saved. */
   onEditUpdate: (id: string, body: string) => Promise<boolean>
   onRemoveUpdate: (id: string) => void
@@ -201,7 +201,11 @@ function Progress({ lead, entries, onAdd, onEdit, onRemove, onUpdate }: {
     if (!text.trim() || busy) return
     setBusy(true)
     const body = text
-    await onAdd(lead.id, body)
+    // Not saved: keep the text to try again, and ask nobody about an update that isn't there.
+    if (!(await onAdd(lead.id, body))) {
+      setBusy(false)
+      return
+    }
     // Each person mentioned gets it as a request: at the top of their screen until done, and by email.
     for (const to of mentionsIn(body, others)) await ask(lead.id, to, body)
     // Keep anything typed while it was saving.
@@ -214,15 +218,17 @@ function Progress({ lead, entries, onAdd, onEdit, onRemove, onUpdate }: {
     setEditing(null)
     if (body.trim() === u.body) return
     const saved = await onEdit(u.id, body)
+    // Not saved: open it again with the changes, to try once more.
+    if (!saved) return setEditing((cur) => cur ?? { id: u.id, text: body })
     // Only people newly mentioned are asked; the others were asked when it was first written.
     const before = mentionsIn(u.body, others)
-    if (saved) for (const to of mentionsIn(body, others)) if (!before.includes(to)) await ask(lead.id, to, body)
+    for (const to of mentionsIn(body, others)) if (!before.includes(to)) await ask(lead.id, to, body)
   }
   async function quick(q: (typeof QUICK_UPDATES)[number]) {
     if (busy) return
     setBusy(true)
-    await onAdd(lead.id, q.body)
-    const patch = forwardTo(lead, q.stage)
+    // The stage only moves along with a note that saved.
+    const patch = (await onAdd(lead.id, q.body)) && forwardTo(lead, q.stage)
     if (patch) onUpdate(lead.id, patch)
     setBusy(false)
   }
