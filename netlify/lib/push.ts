@@ -1,4 +1,4 @@
-import webpush from 'web-push'
+import { sendNotification, type PushSubscription, type RequestOptions } from 'web-push'
 import { rest, type Env } from './server'
 
 export interface Alert {
@@ -11,7 +11,7 @@ export interface Alert {
 }
 
 interface Subscription { endpoint: string; email: string; p256dh: string; auth: string }
-type Send = (sub: webpush.PushSubscription, payload: string, options: webpush.RequestOptions) => Promise<unknown>
+type Send = (sub: PushSubscription, payload: string, options: RequestOptions) => Promise<unknown>
 
 export const pushReady = (env: Env) => !!(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY && env.SUPABASE_URL && env.SUPABASE_SECRET_KEY)
 
@@ -19,13 +19,15 @@ export const pushReady = (env: Env) => !!(env.VAPID_PUBLIC_KEY && env.VAPID_PRIV
  * Sends an alert to every device each person turned alerts on for, and forgets devices the push service says
  * are gone. Never throws: an alert that fails must not stop the email that goes with it. Returns how many went.
  */
-export async function pushTo(env: Env, alerts: { email: string; alert: Alert }[], send: Send = webpush.sendNotification): Promise<number> {
+export async function pushTo(env: Env, alerts: { email: string; alert: Alert }[], send?: Send): Promise<number> {
   if (!pushReady(env) || !alerts.length) return 0
   try {
+    // Looked up in here, so even a broken library can't take the email down with it.
+    const deliver = send ?? sendNotification
     const emails = [...new Set(alerts.map((a) => a.email.toLowerCase()))]
     const list = emails.map((e) => `"${e.replace(/"/g, '')}"`).join(',')
     const subs = await rest<Subscription[]>(env, 'GET', `push_subscriptions?select=endpoint,email,p256dh,auth&email=in.(${encodeURIComponent(list)})`)
-    const options: webpush.RequestOptions = {
+    const options: RequestOptions = {
       vapidDetails: { subject: env.VAPID_SUBJECT || (env.APP_URL ?? 'https://tracker.ts9designs.com'), publicKey: env.VAPID_PUBLIC_KEY!, privateKey: env.VAPID_PRIVATE_KEY! },
       TTL: 24 * 3600,
       urgency: 'high',
@@ -34,7 +36,7 @@ export async function pushTo(env: Env, alerts: { email: string; alert: Alert }[]
       subs.map(async (s) => {
         const alert = alerts.find((a) => a.email.toLowerCase() === s.email.toLowerCase())!.alert
         try {
-          await send({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(alert), options)
+          await deliver({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(alert), options)
           return 1
         } catch (e) {
           const status = (e as { statusCode?: number }).statusCode
