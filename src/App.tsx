@@ -119,6 +119,11 @@ export default function App() {
   const historyApi = useMemo(() => ({ history, undo, restore }), [history, undo, restore])
   const { seenAt, markSeen } = useSeen(ready ? userEmail : null)
   const push = usePush(ready ? userEmail : null)
+  const { forget } = push
+  const signOut = useCallback(async () => {
+    await forget()
+    await supabase.auth.signOut()
+  }, [forget])
   const notices = useMemo(() => (userEmail ? noticesFor(userEmail, leads, requests, history) : []), [userEmail, leads, requests, history])
 
   if (!configured)
@@ -148,7 +153,7 @@ export default function App() {
       email={session.user.email ?? ''}
       photo={avatars.urls[(session.user.email ?? '').toLowerCase()]}
       onProfile={() => navigate('/profile')}
-      onSignOut={() => void supabase.auth.signOut()}
+      onSignOut={() => void signOut()}
     />
   )
 
@@ -181,7 +186,7 @@ export default function App() {
               theme={theme}
               onToggleTheme={toggleTheme}
               email={session.user.email ?? ''}
-              onSignOut={() => void supabase.auth.signOut()}
+              onSignOut={() => void signOut()}
               push={push}
             />
           ) : home ? (

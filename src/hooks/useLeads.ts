@@ -179,13 +179,15 @@ export function useLeads(session: Session | null) {
         .insert({ lead_id: leadId, body: body.trim(), author: email })
         .select()
         .single()
-      if (error) setError(`Could not add the update: ${error.message}`)
-      else {
-        const next = fromUpdateRow(data as UpdateRow)
-        setUpdates((cur) => (cur.some((u) => u.id === next.id) ? cur : [...cur, next]))
-        // Touch the lead so "last updated" reflects the new entry.
-        await supabase.from('leads').update({ updated_by: email, updated_at: new Date().toISOString() }).eq('id', leadId)
+      if (error) {
+        setError(`Could not add the update: ${error.message}`)
+        return false
       }
+      const next = fromUpdateRow(data as UpdateRow)
+      setUpdates((cur) => (cur.some((u) => u.id === next.id) ? cur : [...cur, next]))
+      // Touch the lead so "last updated" reflects the new entry.
+      await supabase.from('leads').update({ updated_by: email, updated_at: new Date().toISOString() }).eq('id', leadId)
+      return true
     },
     [email],
   )

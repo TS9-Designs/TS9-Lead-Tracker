@@ -117,6 +117,26 @@ export function usePush(email: string | null) {
     }
   }, [])
 
+  /**
+   * Before signing out: stop this device getting the account's alerts. The phone drops its address even if the
+   * database can't be reached, so the push service turns the old row away and the server forgets it.
+   */
+  const forget = useCallback(async () => {
+    if (!supported()) return
+    try {
+      const reg = await navigator.serviceWorker.getRegistration()
+      const sub = await reg?.pushManager.getSubscription()
+      if (!sub) return
+      try {
+        await supabase.from('push_subscriptions').delete().eq('endpoint', sub.endpoint)
+      } finally {
+        await sub.unsubscribe()
+      }
+    } catch {
+      // Signing out goes ahead whatever happens here.
+    }
+  }, [])
+
   const test = useCallback(async () => {
     setBusy(true)
     setError(null)
@@ -130,5 +150,5 @@ export function usePush(email: string | null) {
     }
   }, [])
 
-  return { state, busy, error, turnOn, turnOff, test }
+  return { state, busy, error, turnOn, turnOff, test, forget }
 }

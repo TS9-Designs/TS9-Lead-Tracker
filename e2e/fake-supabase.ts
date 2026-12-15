@@ -129,7 +129,7 @@ export async function fakeSupabase(page: Page, { holdLeads, teammates = [], myRo
   await page.addInitScript((value) => localStorage.setItem('sb-test-auth-token', value), JSON.stringify(session))
 
   let next = 1
-  let refusing = false
+  let refusing: boolean | string = false
   // What the database's history trigger does (supabase/migrations/014_lead_history.sql).
   const SKIP = ['id', 'position', 'updated_at', 'updated_by', 'captured_at', 'external_id']
   const record = (lead_id: string, action: string, changes: Record<string, unknown> = {}) => {
@@ -175,7 +175,7 @@ export async function fakeSupabase(page: Page, { holdLeads, teammates = [], myRo
       if (table === 'leads' && holdLeads) await holdLeads
       return json(picked)
     }
-    if (refusing) return json({ code: '42501', message: 'permission denied', details: null, hint: null }, 403)
+    if (refusing === true || refusing === table) return json({ code: '42501', message: 'permission denied', details: null, hint: null }, 403)
     // Like the database, only the owner records or removes bonus payouts.
     if (table === 'bonus_payouts' && myRole !== 'owner') {
       if (method === 'POST') return json({ code: '42501', message: 'new row violates row-level security policy for table "bonus_payouts"', details: null, hint: null }, 403)
@@ -238,9 +238,9 @@ export async function fakeSupabase(page: Page, { holdLeads, teammates = [], myRo
   return {
     db,
     team,
-    /** Turn down every save from now on, as Supabase does when it is down or a rule says no. */
-    refuseSaves() {
-      refusing = true
+    /** Turn down every save from now on, as Supabase does when it is down or a rule says no. Or only those to one table. */
+    refuseSaves(table?: keyof Db) {
+      refusing = table ?? true
     },
     /** Stop the live updates, as on a dropped connection. Saves still work. */
     pauseLive() {

@@ -31,15 +31,29 @@ export function LeadDialog({ lead, entries, onClose, error, onDismissError, onRe
   const title = useId()
   const summary = [lead.type, lead.location, lead.sizeText].filter(Boolean).join(' · ')
 
+  // Fields save when you leave them. Leave the one you're in before the window goes, or Escape and Back
+  // (the swipe back on a phone) would close it with what you typed unsaved.
+  const keep = () => {
+    const el = document.activeElement
+    if (el instanceof HTMLElement && ref.current?.contains(el)) el.blur()
+  }
+  const close = () => {
+    keep()
+    onClose()
+  }
+
   useEffect(() => {
     const dialog = ref.current!
     // Put the keyboard back where it was, such as the name that was clicked, once the window closes.
     const returnTo = document.activeElement instanceof HTMLElement ? document.activeElement : null
     dialog.showModal()
+    // Back has already changed the address, but the window is still here until the page redraws.
+    window.addEventListener('popstate', keep)
     // The browser would put the keyboard on the first button (Close) and ring it. Start on the window itself
     // instead: nothing is highlighted, and Tab still moves into the details.
     dialog.focus()
     return () => {
+      window.removeEventListener('popstate', keep)
       dialog.close()
       returnTo?.focus({ preventScroll: true })
     }
@@ -51,9 +65,9 @@ export function LeadDialog({ lead, entries, onClose, error, onDismissError, onRe
       tabIndex={-1}
       aria-labelledby={title}
       // Escape: close through the address, like the Close button, so Back stays in step.
-      onCancel={(e) => { e.preventDefault(); onClose() }}
+      onCancel={(e) => { e.preventDefault(); close() }}
       // A click on the dimmed space around the window (the dialog itself, not its contents) closes it.
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+      onClick={(e) => e.target === e.currentTarget && close()}
       className="fixed inset-0 m-0 size-full max-h-none max-w-none overflow-y-auto border-0 bg-transparent p-0 text-fg outline-none backdrop:bg-black/50 backdrop:backdrop-blur-sm"
     >
       {/* Fills a phone's screen; a card over the page on a computer. */}
@@ -73,7 +87,7 @@ export function LeadDialog({ lead, entries, onClose, error, onDismissError, onRe
             className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-muted hover:bg-surface hover:text-fg"
             aria-label="Close"
             title="Close (Esc)"
-            onClick={onClose}
+            onClick={close}
           >
             <Svg icon={faXmark} className="w-[1em] text-lead" />
           </button>
