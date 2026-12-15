@@ -6,10 +6,8 @@ import { pushTo } from '../lib/push'
 
 const pushed = vi.hoisted(() => [] as { endpoint: string; alert: Record<string, string> }[])
 vi.mock('web-push', () => ({
-  default: {
-    sendNotification: async (sub: { endpoint: string }, payload: string) => {
-      pushed.push({ endpoint: sub.endpoint, alert: JSON.parse(payload) })
-    },
+  sendNotification: async (sub: { endpoint: string }, payload: string) => {
+    pushed.push({ endpoint: sub.endpoint, alert: JSON.parse(payload) })
   },
 }))
 
