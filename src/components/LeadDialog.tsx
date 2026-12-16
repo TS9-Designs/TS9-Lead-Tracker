@@ -68,7 +68,7 @@ export function LeadDialog({ lead, entries, onClose, error, onDismissError, onRe
       onCancel={(e) => { e.preventDefault(); close() }}
       // A click on the dimmed space around the window (the dialog itself, not its contents) closes it.
       onClick={(e) => e.target === e.currentTarget && close()}
-      className="fixed inset-0 m-0 size-full max-h-none max-w-none overflow-y-auto border-0 bg-transparent p-0 text-fg outline-none backdrop:bg-black/50 backdrop:backdrop-blur-sm"
+      className="lead-window fixed inset-0 m-0 size-full max-h-none max-w-none overflow-y-auto border-0 bg-transparent p-0 text-fg outline-none backdrop:bg-black/50 backdrop:backdrop-blur-sm"
     >
       {/* Fills a phone's screen; a card over the page on a computer. */}
       <div className="min-h-full w-full bg-surface [view-transition-name:lead] md:mx-auto md:my-10 md:min-h-0 md:max-w-3xl md:overflow-clip md:rounded-2xl md:shadow-2xl md:ring-1 md:ring-line lg:max-w-5xl">
@@ -81,10 +81,10 @@ export function LeadDialog({ lead, entries, onClose, error, onDismissError, onRe
           <LeadAvatar name={lead.name} stage={lead.stage} className="size-11 text-body" />
           <div className="min-w-0 flex-1">
             <h2 id={title} className="m-0 truncate text-title font-semibold tracking-tight">{lead.name || '(no name)'}</h2>
-            {summary && <p className="m-0 truncate text-small text-fg/75">{summary}</p>}
+            {summary && <p className="m-0 line-clamp-2 text-small text-fg/75">{summary}</p>}
           </div>
           <button
-            className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-muted hover:bg-surface hover:text-fg"
+            className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-muted hover:bg-surface hover:text-fg md:size-9"
             aria-label="Close"
             title="Close (Esc)"
             onClick={close}

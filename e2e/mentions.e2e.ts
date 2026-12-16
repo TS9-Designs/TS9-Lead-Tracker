@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { fakeSupabase } from './fake-supabase'
+import { fakeSupabase, unfold } from './fake-supabase'
 
 test('typing @ in an update offers the team, and mentioning someone sends them a request', async ({ page }) => {
   const { db } = await fakeSupabase(page, { teammates: [{ email: 'nadif@example.com', name: 'Nadif', role: 'owner' }] })
@@ -16,7 +16,8 @@ test('typing @ in an update offers the team, and mentioning someone sends them a
   await page.getByRole('button', { name: 'Add update' }).click()
 
   const entry = page.getByRole('dialog').getByRole('listitem').filter({ hasText: 'Client texted a photo' })
-  await expect(entry.getByText('@Nadif', { exact: true })).toHaveClass(/bg-accent-soft/)
+  await expect(entry.getByText('@Nadif', { exact: true })).toHaveClass(/bg-mark-soft/)
+  await unfold(page.getByRole('dialog'), 'Ask')
   await expect(page.getByRole('dialog').getByText('tester to Nadif')).toBeVisible()
   expect(db.lead_requests).toHaveLength(1)
   expect(db.lead_requests[0]).toMatchObject({ to_email: 'nadif@example.com', body: 'Client texted a photo of the lot. @Nadif can you check it?' })

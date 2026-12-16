@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { fakeSupabase } from './fake-supabase'
+import { fakeSupabase, onUpdate } from './fake-supabase'
 
 const teammates = [{ email: 'nadif@example.com', name: 'Nadif', role: 'owner' as const }]
 
@@ -23,7 +23,7 @@ test('a change to an update that does not save stays open to try again', async (
   const dialog = page.getByRole('dialog')
   await dialog.getByRole('textbox', { name: 'New progress update' }).fill('Sent the pirce')
   await dialog.getByRole('button', { name: 'Add update' }).click()
-  await dialog.getByRole('list', { name: 'Progress updates' }).getByRole('button', { name: 'Edit' }).click()
+  await onUpdate(dialog.getByRole('list', { name: 'Progress updates' }).getByRole('listitem'), 'Edit')
 
   fake.refuseSaves()
   const box = dialog.getByRole('textbox', { name: 'Edit update' })

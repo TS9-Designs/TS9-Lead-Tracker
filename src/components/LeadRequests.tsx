@@ -46,7 +46,7 @@ export function LeadRequests({ leadId }: { leadId: string }) {
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') void send() }}
         />
-        <button className="btn btn-primary" disabled={busy || !text.trim()} onClick={send}>Send request</button>
+        <button className="btn" disabled={busy || !text.trim()} onClick={send}>Send request</button>
       </div>
       {mine.length > 0 && (
         <ul className="mt-2 grid gap-1.5">

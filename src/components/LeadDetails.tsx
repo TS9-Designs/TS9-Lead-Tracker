@@ -1,5 +1,5 @@
-import { faCheck, faCopy, faEnvelope, faPhone, faTrashCan } from '@fortawesome/free-solid-svg-icons'
-import { useContext, useState, type ReactNode } from 'react'
+import { faCheck, faChevronRight, faCopy, faEllipsis, faEnvelope, faPhone, faTrashCan } from '@fortawesome/free-solid-svg-icons'
+import { useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import {
   SOURCES,
   STAGES,
@@ -44,12 +44,145 @@ const when = (iso: string) =>
 
 const tileInput = 'w-full min-w-0 cursor-pointer text-ellipsis bg-transparent text-body font-medium text-fg outline-none'
 
+const heading = 'mb-3 text-caption font-semibold uppercase tracking-wider text-muted'
+
 function Section({ title, children, className = '' }: { title: string; children: ReactNode; className?: string }) {
   return (
     <section className={`px-5 py-5 ${className}`}>
-      <h3 className="mb-3 text-caption font-semibold uppercase tracking-wider text-muted">{title}</h3>
+      <h3 className={heading}>{title}</h3>
       {children}
     </section>
+  )
+}
+
+/**
+ * A section that folds to one row on a phone, with a summary, so the window isn't three screens of details
+ * that all look as important as the next step. From a computer up it's always open, under a plain heading.
+ * `bare` is for one inside a section, which has its own padding and no heading of its own on a computer.
+ */
+function Fold({ title, summary, children, className = '', bare = false }: {
+  title: string
+  summary?: string
+  children: ReactNode
+  className?: string
+  bare?: boolean
+}) {
+  const [open, setOpen] = useState(false)
+  const id = useId()
+  return (
+    <section className={`${bare ? '' : 'px-5 lg:py-5'} ${className}`}>
+      {!bare && <h3 className={`${heading} max-lg:hidden`}>{title}</h3>}
+      <h3 className="m-0 text-body font-normal lg:hidden">
+        <button className="flex min-h-12 w-full cursor-pointer items-center gap-3 text-left" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+          <span className="shrink-0 font-semibold">{title}</span>
+          <span className="ml-auto min-w-0 truncate text-small text-muted">{summary}</span>
+          <Svg icon={faChevronRight} className={`w-[0.6em] shrink-0 text-muted transition-transform ${open ? 'rotate-90' : ''}`} />
+        </button>
+      </h3>
+      <div id={id} className={open ? (bare ? 'pb-2' : 'pb-5') : 'max-lg:hidden'}>{children}</div>
+    </section>
+  )
+}
+
+/** Edit and Remove for one update, behind ⋯, so neither is a small target right beside the other. */
+function UpdateMenu({ canEdit, onEdit, onRemove }: { canEdit: boolean; onEdit: () => void; onRemove: () => void }) {
+  const [open, setOpen] = useState(false)
+  const button = useRef<HTMLButtonElement>(null)
+  const menu = useRef<HTMLDivElement>(null)
+  const id = useId()
+  useEffect(() => {
+    if (!open) return
+    menu.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus()
+    const away = (e: PointerEvent) => {
+      const t = e.target as Node
+      if (!menu.current?.contains(t) && !button.current?.contains(t)) setOpen(false)
+    }
+    document.addEventListener('pointerdown', away)
+    return () => document.removeEventListener('pointerdown', away)
+  }, [open])
+  const pick = (then: () => void) => {
+    setOpen(false)
+    then()
+  }
+  const item = 'flex min-h-11 cursor-pointer items-center rounded-control px-3 text-left text-body hover:bg-soft focus:bg-soft focus:outline-none md:min-h-9'
+  return (
+    <div className="relative shrink-0">
+      <button
+        ref={button}
+        aria-label="More for this update"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={open ? id : undefined}
+        className="-my-2 grid size-11 cursor-pointer place-items-center rounded-full text-muted hover:bg-soft hover:text-fg md:-my-1 md:size-8"
+        onClick={() => setOpen(!open)}
+      >
+        <Svg icon={faEllipsis} className="w-[1em]" />
+      </button>
+      {open && (
+        <div
+          ref={menu}
+          id={id}
+          role="menu"
+          aria-label="This update"
+          className="absolute right-0 top-full z-20 mt-1 grid min-w-40 rounded-card border border-line bg-surface p-1 shadow-lg"
+          onKeyDown={(e) => {
+            const items = [...(menu.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])]
+            const at = items.indexOf(document.activeElement as HTMLElement)
+            if (e.key === 'Escape') {
+              // Close the menu, not the lead window.
+              e.preventDefault()
+              e.stopPropagation()
+              setOpen(false)
+              button.current?.focus()
+            } else if (e.key === 'Tab') setOpen(false)
+            else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+              e.preventDefault()
+              items[(at + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length]?.focus()
+            }
+          }}
+        >
+          {canEdit && <button role="menuitem" className={item} onClick={() => pick(onEdit)}>Edit</button>}
+          <button role="menuitem" className={`${item} text-danger`} onClick={() => pick(onRemove)}>Remove</button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+const readAmount = (text: string) => {
+  const n = Number(text.replace(/[^0-9.]/g, ''))
+  return text.trim() === '' || !Number.isFinite(n) ? null : n
+}
+
+/** A dollar amount that reads as $48,000, and turns back into a plain number to edit. Saves when you move on. */
+function Amount({ value, onSave, label, className, placeholder }: {
+  value: number | null
+  onSave: (n: number | null) => void
+  label: string
+  className: string
+  placeholder?: string
+}) {
+  const shown = value ? money(value) : ''
+  return (
+    <input
+      key={shown}
+      className={className}
+      type="text"
+      inputMode="decimal"
+      aria-label={label}
+      placeholder={placeholder}
+      defaultValue={shown}
+      onFocus={(e) => {
+        e.target.value = value ? String(value) : ''
+        // All of it, so typing replaces the amount rather than adding to its end.
+        e.target.select()
+      }}
+      onBlur={(e) => {
+        const n = readAmount(e.target.value)
+        if (n !== (value || null)) onSave(n)
+        else e.target.value = shown
+      }}
+    />
   )
 }
 
@@ -72,7 +205,7 @@ function Tile({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-const SHORT: Partial<Record<Stage, string>> = { 'New lead': 'New', 'Proposal sent': 'Proposal', 'Paid / started': 'Paid', 'City approval': 'City' }
+const SHORT: Partial<Record<Stage, string>> = { 'New lead': 'New', 'Call booked': 'Booked', 'Proposal sent': 'Proposal', 'Paid / started': 'Paid', 'City approval': 'City' }
 // Readable on each green, in both themes. Lost uses the theme's own text colour.
 const ON_STAGE: Partial<Record<Stage, string>> = { 'City approval': '#ffffff' }
 
@@ -86,18 +219,19 @@ function StageBar({ l, onUpdate }: { l: Lead; onUpdate: Props['onUpdate'] }) {
     return (
       <button
         key={s}
+        // The full name for screen readers; it contains the short one shown, so speaking it works too.
+        aria-label={s}
         aria-pressed={current}
         title={STAGE_HINTS[s]}
         onClick={() => !current && onUpdate(l.id, stagePatch(l, s))}
-        className={`min-h-9 min-w-0 cursor-pointer truncate rounded-control px-2 text-caption font-medium hover:ring-2 hover:ring-line-strong ${current ? 'font-semibold' : done ? 'text-fg' : 'bg-soft text-muted'} ${s === 'Lost' || current ? 'md:flex-none md:px-3' : 'md:flex-1'} ${s === 'Lost' ? 'max-md:col-start-4' : ''}`}
+        className={`min-h-11 min-w-0 cursor-pointer truncate rounded-control px-2 text-caption font-medium hover:ring-2 hover:ring-line-strong ${current ? 'font-semibold' : done ? 'text-fg' : 'bg-soft text-muted'} md:min-h-9 ${s === 'Lost' || current ? 'md:flex-none md:px-3' : 'md:flex-1'} ${s === 'Lost' ? 'max-md:col-start-4' : ''}`}
         style={
           current ? { background: STAGE_COLOR[s], color: ON_STAGE[s] ?? (s === 'Lost' ? 'var(--fg)' : '#020617') }
           : done ? { background: `color-mix(in srgb, ${STAGE_COLOR[s]} 35%, var(--surface))` }
           : undefined
         }
       >
-        <span>{SHORT[s] ?? s}</span>
-        {current && SHORT[s] && <span className="sr-only"> ({s})</span>}
+        {SHORT[s] ?? s}
       </button>
     )
   }
@@ -118,7 +252,7 @@ function CopyButton({ text, label }: { text: string; label: string }) {
   const [done, setDone] = useState(false)
   return (
     <button
-      className="btn size-[34px] px-0"
+      className="btn size-11 px-0 md:size-[34px]"
       aria-label={done ? 'Copied' : `Copy ${label}`}
       title={`Copy ${label}`}
       onClick={async () => {
@@ -240,7 +374,7 @@ function Progress({ lead, entries, onAdd, onEdit, onRemove, onUpdate }: {
           return (
             <button
               key={q.label}
-              className="cursor-pointer rounded-button border border-line-strong px-3 py-1 text-caption font-medium text-fg hover:border-accent disabled:cursor-not-allowed disabled:opacity-50"
+              className="min-h-9 cursor-pointer rounded-button border border-line-strong px-3 py-1 text-caption font-medium text-fg hover:border-accent disabled:cursor-not-allowed disabled:opacity-50"
               disabled={busy}
               title={moves ? `Adds “${q.body}” and moves the lead to ${q.stage}` : `Adds “${q.body}”`}
               onClick={() => quick(q)}
@@ -270,7 +404,7 @@ function Progress({ lead, entries, onAdd, onEdit, onRemove, onUpdate }: {
             <li key={u.id} className="relative pl-6">
               <span
                 aria-hidden="true"
-                className={`absolute left-0 top-1.5 size-[11px] rounded-full ring-4 ring-surface ${i === 0 ? 'bg-gold' : 'bg-line-strong'}`}
+                className={`absolute left-0 top-1.5 size-[11px] rounded-full ring-4 ring-surface ${i === 0 ? 'bg-mark' : 'bg-line-strong'}`}
               />
               {editing?.id === u.id ? (
                 <MentionBox
@@ -286,22 +420,21 @@ function Progress({ lead, entries, onAdd, onEdit, onRemove, onUpdate }: {
                   <button className="btn btn-primary" disabled={!editing.text.trim()} onClick={() => void save(u)}>Save</button>
                 </MentionBox>
               ) : (
-                <>
-                  <div className="whitespace-pre-wrap">
-                    {splitMentions(u.body, people).map((part, j) =>
-                      part.mention ? <span key={j} className="rounded-sm bg-accent-soft px-0.5 font-medium text-fg ring-1 ring-gold/40">{part.text}</span> : part.text,
-                    )}
-                  </div>
-                  <div className="mt-0.5 flex items-center gap-2 text-caption text-muted">
-                    <span>
+                <div className="flex items-start gap-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="whitespace-pre-wrap">
+                      {splitMentions(u.body, people).map((part, j) =>
+                        part.mention ? <span key={j} className="rounded-sm bg-mark-soft px-0.5 font-medium text-fg ring-1 ring-mark-line">{part.text}</span> : part.text,
+                      )}
+                    </div>
+                    <div className="mt-0.5 text-caption text-muted">
                       {when(u.createdAt)}
                       {u.author ? ` · ${nameOf(u.author)}` : ''}
                       {u.editedAt && <span title={`Edited ${when(u.editedAt)}`}> · edited</span>}
-                    </span>
-                    {mine(u) && <button className="cursor-pointer hover:text-fg" onClick={() => setEditing({ id: u.id, text: u.body })}>Edit</button>}
-                    <button className="cursor-pointer hover:text-danger" onClick={() => onRemove(u.id)}>Remove</button>
+                    </div>
                   </div>
-                </>
+                  <UpdateMenu canEdit={mine(u)} onEdit={() => setEditing({ id: u.id, text: u.body })} onRemove={() => onRemove(u.id)} />
+                </div>
               )}
             </li>
           ))}
@@ -322,7 +455,7 @@ function Money({ l, onUpdate }: { l: Lead; onUpdate: Props['onUpdate'] }) {
           <dd className="m-0 text-heading font-semibold tabular-nums text-good">{money(paid)}</dd>
           {l.quote ? <dd className="m-0 text-caption text-muted">of {money(l.quote)}</dd> : null}
         </div>
-        <div className="rounded-card bg-accent-soft px-3 py-2 ring-1 ring-gold/40">
+        <div className="rounded-card bg-mark-soft px-3 py-2 ring-1 ring-mark-line">
           <dt className="text-caption text-muted">Bonus</dt>
           <dd className="m-0 text-heading font-semibold tabular-nums">{money(bonusOf(l))}</dd>
         </div>
@@ -347,64 +480,67 @@ function Money({ l, onUpdate }: { l: Lead; onUpdate: Props['onUpdate'] }) {
           </div>
         </div>
       ) : null}
-      <Row label="Price quoted">
-        <input
-          key={l.quote ?? ''}
-          className="quiet"
-          type="number"
-          min={0}
-          step={100}
-          placeholder="Add…"
-          aria-label={`Price quoted to ${l.name}`}
-          defaultValue={l.quote ?? ''}
-          onBlur={(e) => {
-            const q = e.target.value === '' ? null : Math.max(0, Number(e.target.value))
-            if (q !== l.quote) onUpdate(l.id, { quote: q })
-          }}
-        />
-      </Row>
-      <Row label="Bonus rate %">
-        <input
-          key={l.rate}
-          className="quiet"
-          type="number"
-          min={0}
-          max={100}
-          step={0.5}
-          aria-label={`Bonus rate for ${l.name}`}
-          defaultValue={l.rate}
-          onBlur={(e) => {
-            const r = Number(e.target.value)
-            if (r !== l.rate) onUpdate(l.id, { rate: r })
-          }}
-        />
-      </Row>
-      <div className="mt-3 text-small text-muted">Payments</div>
-      {l.payments.map((p, i) => (
-        <div key={`${i}-${p.date}-${p.amount}`} className="mt-1.5 grid grid-cols-[minmax(0,1fr)_minmax(0,6.5rem)_auto] items-center gap-1.5">
-          <input
-            className="field" type="date" aria-label="Payment date" defaultValue={p.date}
-            onBlur={(e) => e.target.value !== p.date && onUpdate(l.id, { payments: l.payments.map((x, j) => (j === i ? { ...x, date: e.target.value } : x)) })}
-          />
-          <input
-            className="field" type="number" min={0} step={0.01} aria-label="Amount paid" defaultValue={p.amount || ''}
-            onBlur={(e) => Number(e.target.value) !== p.amount && onUpdate(l.id, { payments: l.payments.map((x, j) => (j === i ? { ...x, amount: Number(e.target.value) || 0 } : x)) })}
-          />
-          <button
-            className="cursor-pointer rounded-control p-1.5 text-muted hover:text-danger"
-            aria-label="Remove payment"
-            onClick={() => onUpdate(l.id, { payments: l.payments.filter((_, j) => j !== i) })}
-          >
-            <Svg icon={faTrashCan} className="w-[1em]" />
-          </button>
-        </div>
-      ))}
-      <button
-        className="mt-2 cursor-pointer text-small font-medium text-accent hover:underline"
-        onClick={() => onUpdate(l.id, { payments: [...l.payments, { date: todayStr(), amount: 0 }] })}
+      <Fold
+        bare
+        title="Price, rate and payments"
+        summary={[l.quote ? `${money(l.quote)} quoted` : '', `${l.payments.length} ${l.payments.length === 1 ? 'payment' : 'payments'}`].filter(Boolean).join(' · ')}
+        className="max-lg:-mb-3 max-lg:border-t max-lg:border-line"
       >
-        + Add a payment
-      </button>
+        <Row label="Price quoted">
+          <Amount
+            className="quiet"
+            placeholder="Add…"
+            label={`Price quoted to ${l.name}`}
+            value={l.quote}
+            onSave={(q) => onUpdate(l.id, { quote: q })}
+          />
+        </Row>
+        <Row label="Bonus rate %">
+          <input
+            key={l.rate}
+            className="quiet"
+            type="number"
+            inputMode="decimal"
+            min={0}
+            max={100}
+            step={0.5}
+            aria-label={`Bonus rate for ${l.name}`}
+            defaultValue={l.rate}
+            onBlur={(e) => {
+              const r = Number(e.target.value)
+              if (r !== l.rate) onUpdate(l.id, { rate: r })
+            }}
+          />
+        </Row>
+        <div className="mt-3 text-small text-muted">Payments</div>
+        {l.payments.map((p, i) => (
+          <div key={`${i}-${p.date}-${p.amount}`} className="mt-1.5 grid grid-cols-[minmax(0,1fr)_minmax(0,6.5rem)_auto] items-center gap-1.5">
+            <input
+              className="field" type="date" aria-label="Payment date" defaultValue={p.date}
+              onBlur={(e) => e.target.value !== p.date && onUpdate(l.id, { payments: l.payments.map((x, j) => (j === i ? { ...x, date: e.target.value } : x)) })}
+            />
+            <Amount
+              className="field"
+              label="Amount paid"
+              value={p.amount}
+              onSave={(n) => onUpdate(l.id, { payments: l.payments.map((x, j) => (j === i ? { ...x, amount: n ?? 0 } : x)) })}
+            />
+            <button
+              className="grid size-11 cursor-pointer place-items-center rounded-control text-muted hover:text-danger md:size-8"
+              aria-label="Remove payment"
+              onClick={() => onUpdate(l.id, { payments: l.payments.filter((_, j) => j !== i) })}
+            >
+              <Svg icon={faTrashCan} className="w-[1em]" />
+            </button>
+          </div>
+        ))}
+        <button
+          className="mt-2 inline-flex min-h-11 cursor-pointer items-center text-small font-medium text-accent hover:underline md:min-h-0"
+          onClick={() => onUpdate(l.id, { payments: [...l.payments, { date: todayStr(), amount: 0 }] })}
+        >
+          + Add a payment
+        </button>
+      </Fold>
     </>
   )
 }
@@ -414,9 +550,10 @@ function Money({ l, onUpdate }: { l: Lead; onUpdate: Props['onUpdate'] }) {
  * On a wide screen the details move to a column on the right; `order` keeps the phone's sequence.
  */
 export function Details({ l, entries, onUpdate, onRemove, onAddUpdate, onEditUpdate, onRemoveUpdate }: Props) {
-  const [armed, setArmed] = useState(false)
   const team = useTeam()
   const nameOf = useNameOf()
+  const { requests } = useRequests()
+  const asked = requests.filter((r) => r.leadId === l.id && !r.doneAt).length
   return (
     <div>
       <div className="flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_340px]">
@@ -441,7 +578,7 @@ export function Details({ l, entries, onUpdate, onRemove, onAddUpdate, onEditUpd
             <Progress lead={l} entries={entries} onAdd={onAddUpdate} onEdit={onEditUpdate} onRemove={onRemoveUpdate} onUpdate={onUpdate} />
           </Section>
 
-          <Section title="Notes" className="order-4">
+          <Fold title="Notes" summary={l.note.split('\n')[0] || 'Nothing yet'} className="order-4">
             <textarea
               key={l.note}
               className="field min-h-20 w-full resize-y"
@@ -450,27 +587,27 @@ export function Details({ l, entries, onUpdate, onRemove, onAddUpdate, onEditUpd
               defaultValue={l.note}
               onBlur={(e) => e.target.value !== l.note && onUpdate(l.id, { note: e.target.value })}
             />
-          </Section>
+          </Fold>
 
-          <Section title="Ask" className="order-5">
+          <Fold title="Ask" summary={asked ? `${asked} open` : ''} className="order-5 max-lg:border-t max-lg:border-line">
             <LeadRequests leadId={l.id} />
-          </Section>
+          </Fold>
 
-          <Section title="History" className="order-6">
+          <Fold title="History" className="order-6 max-lg:border-t max-lg:border-line">
             <LeadHistory lead={l} />
-          </Section>
+          </Fold>
         </div>
 
         <aside className="order-3 border-y border-line bg-soft lg:order-none lg:border-y-0 lg:border-l">
-          <Section title="Contact">
+          <Fold title="Contact" summary={[l.phone, l.email].filter(Boolean).join(' · ') || 'Add a phone and email'}>
             <div className="grid gap-1">
               <Row label="Name"><Text lead={l} field="name" label="Name" onUpdate={onUpdate} /></Row>
               <Row label="Phone"><Text lead={l} field="phone" type="tel" label="Phone" onUpdate={onUpdate} /></Row>
               <Row label="Email"><Text lead={l} field="email" type="email" label="Email" onUpdate={onUpdate} /></Row>
             </div>
-          </Section>
+          </Fold>
 
-          <Section title="Project" className="border-t border-line">
+          <Fold title="Project" summary={[l.source, l.band === 'big' ? 'Big' : 'Smaller'].join(' · ')} className="border-t border-line">
             <div className="grid gap-1">
               <Row label="Project type"><Text lead={l} field="type" label="Project type" onUpdate={onUpdate} /></Row>
               <Row label="Where"><Text lead={l} field="location" label="Location" onUpdate={onUpdate} /></Row>
@@ -497,7 +634,7 @@ export function Details({ l, entries, onUpdate, onRemove, onAddUpdate, onEditUpd
               </Row>
               <Row label="Came in"><Text lead={l} field="leadDate" type="date" label="Date" onUpdate={onUpdate} /></Row>
             </div>
-          </Section>
+          </Fold>
 
           <Section title="Money" className="border-t border-line">
             <Money l={l} onUpdate={onUpdate} />
@@ -510,17 +647,13 @@ export function Details({ l, entries, onUpdate, onRemove, onAddUpdate, onEditUpd
           {l.updatedAt && `Last updated ${when(l.updatedAt)}`}
           {l.updatedBy && ` by ${nameOf(l.updatedBy)}`}
         </span>
+        {/* One tap: it can be undone straight after, and brought back from Recently deleted for 30 days. */}
         <button
-          className={`inline-flex cursor-pointer items-center gap-2 rounded-button px-3 py-1.5 text-small font-medium text-danger hover:bg-danger/10 ${armed ? 'bg-danger/10' : ''}`}
-          onClick={() => {
-            if (!armed) {
-              setArmed(true)
-              setTimeout(() => setArmed(false), 4000)
-            } else onRemove(l.id)
-          }}
+          className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-button px-3 py-1.5 text-small font-medium text-danger hover:bg-danger/10 md:min-h-0"
+          onClick={() => onRemove(l.id)}
         >
           <Svg icon={faTrashCan} className="w-[1em]" />
-          {armed ? 'Click again to delete' : 'Delete lead'}
+          Delete lead
         </button>
       </div>
     </div>

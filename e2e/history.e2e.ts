@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
-import { fakeSupabase } from './fake-supabase'
+import { fakeSupabase, unfold } from './fake-supabase'
 
 const axe = async (page: import('@playwright/test').Page) => {
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
@@ -14,6 +14,7 @@ test('a lead shows who changed what, and a change can be undone', async ({ page 
   const dialog = page.getByRole('dialog', { name: 'Avery Stone' })
   await dialog.getByRole('group', { name: 'Stage' }).getByRole('button', { name: 'Call booked' }).click()
 
+  await unfold(dialog, 'History')
   const history = dialog.locator('section', { has: page.getByRole('heading', { name: 'History' }) })
   const line = history.getByRole('listitem').first()
   await expect(line).toContainText('Tester moved it from New lead to Call booked and set the call for')
@@ -36,7 +37,6 @@ test('a deleted lead can be brought back with its progress notes and requests', 
   await page.getByRole('button', { name: 'Casey Moore', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: 'Casey Moore' })
   await dialog.getByRole('button', { name: 'Delete lead' }).click()
-  await dialog.getByRole('button', { name: 'Click again to delete' }).click()
   await expect(page.getByRole('button', { name: 'Casey Moore', exact: true })).toHaveCount(0)
 
   const deleted = page.getByRole('region', { name: 'Recently deleted' })

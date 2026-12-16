@@ -20,6 +20,10 @@
   --step-5: #3a8f55;
   --step-6: #1f6f43;
   --step-empty: #ebeeea;
+  /* Highlights that aren't actions: the newest update, @mentions, the bonus. Gold by day; at night gold is the action colour, so these go neutral. */
+  --mark: var(--gold);
+  --mark-soft: var(--accent-soft);
+  --mark-line: #d5a80f66;
   color-scheme: light;
 }
 
@@ -37,6 +41,9 @@
   --danger: #e08a80;
   --good: #6fbf7f;
   --step-empty: #1e293b;
+  --mark: var(--fg);
+  --mark-soft: #ffffff12;
+  --mark-line: var(--line-strong);
   color-scheme: dark;
 }
 
@@ -53,27 +60,9 @@
   --color-danger: var(--danger);
   --color-good: var(--good);
   --color-gold: var(--gold);
-  /*
-   * The type scale. Tailwind's own sizes (text-xs, text-2xl…) are switched off so these are the only ones:
-   * caption 12 · small 13 · body 14 · lead 16 · heading 18 · title 24 · display 32 · hero (the two big greetings).
-   */
-  --text-*: initial;
-  --text-caption: 12px;
-  --text-caption--line-height: 16px;
-  --text-small: 13px;
-  --text-small--line-height: 1.45;
-  --text-body: 14px;
-  --text-body--line-height: 1.45;
-  --text-lead: 16px;
-  --text-lead--line-height: 1.5;
-  --text-heading: 18px;
-  --text-heading--line-height: 1.35;
-  --text-title: 24px;
-  --text-title--line-height: 1.25;
-  --text-display: 32px;
-  --text-display--line-height: 1.2;
-  --text-hero: clamp(2rem, 5vw, 3.25rem);
-  --text-hero--line-height: 1.1;
+  --color-mark: var(--mark);
+  --color-mark-soft: var(--mark-soft);
+  --color-mark-line: var(--mark-line);
 
   /* Buttons are pills. Fields, menu items and tags use the control rounding; panels the card one. Round dots and photos use rounded-full. */
   --radius-button: 999px;
@@ -81,6 +70,32 @@
   --radius-card: 12px;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --font-sans: 'Montserrat', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+@theme {
+  /*
+   * The type scale. Tailwind's own sizes (text-xs, text-2xl…) are switched off so these are the only ones:
+   * caption 12 · small 13 · body 14 · lead 16 · heading 18 · title 24 · display 32 · hero (the two big greetings).
+   * In rem, so text grows with the browser's text size setting. Outside `inline`, so the lead window can
+   * change them on a phone (below).
+   */
+  --text-*: initial;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1.333;
+  --text-small: 0.8125rem;
+  --text-small--line-height: 1.45;
+  --text-body: 0.875rem;
+  --text-body--line-height: 1.45;
+  --text-lead: 1rem;
+  --text-lead--line-height: 1.5;
+  --text-heading: 1.125rem;
+  --text-heading--line-height: 1.35;
+  --text-title: 1.5rem;
+  --text-title--line-height: 1.25;
+  --text-display: 2rem;
+  --text-display--line-height: 1.2;
+  --text-hero: clamp(2rem, 5vw, 3.25rem);
+  --text-hero--line-height: 1.1;
 }
 
 html {
@@ -218,5 +233,27 @@ html[data-transition='page']::view-transition-new(page) {
   ::before,
   ::after {
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* Safari on a phone zooms the page into any field with text under 16px. Pickers outside the lead window stay
+   small: the stage pill on each row of the Leads page is one. */
+@media (pointer: coarse) {
+  input,
+  textarea,
+  .lead-window select {
+    font-size: max(1rem, 16px);
+  }
+}
+
+/* The lead window on a phone: larger text, and room for a fingertip on every control. */
+@media (max-width: 767px) {
+  .lead-window {
+    --text-caption: 0.8125rem;
+    --text-small: 0.875rem;
+    --text-body: 1rem;
+  }
+  .lead-window :is(.btn, .field, .quiet) {
+    min-height: 44px;
   }
 }

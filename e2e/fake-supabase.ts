@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 
 /**
  * A pretend Supabase for the browser tests: someone already signed in with their authenticator code, on the
@@ -312,4 +312,18 @@ function realtime() {
       }
     },
   }
+}
+
+/** On a phone the lead window folds its details to a row each. Open the one named, if it is folded. */
+export async function unfold(dialog: Locator, title: string) {
+  // Folded below a computer's width (lg).
+  if ((dialog.page().viewportSize()?.width ?? 1280) >= 1024) return
+  const row = dialog.getByRole('button', { name: new RegExp(`^${title}(\\s|$)`) })
+  if ((await row.getAttribute('aria-expanded')) === 'false') await row.click()
+}
+
+/** Edit or Remove an update, from its ⋯ menu. */
+export async function onUpdate(entry: Locator, action: 'Edit' | 'Remove') {
+  await entry.getByRole('button', { name: 'More for this update' }).click()
+  await entry.getByRole('menuitem', { name: action }).click()
 }
