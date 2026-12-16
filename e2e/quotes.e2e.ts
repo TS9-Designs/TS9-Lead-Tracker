@@ -1,23 +1,25 @@
 import { expect, test } from '@playwright/test'
-import { fakeSupabase } from './fake-supabase'
+import { fakeSupabase, unfold } from './fake-supabase'
 
 test('the price quoted shows what a client still owes, in the lead and on the dashboard', async ({ page }) => {
   const { db } = await fakeSupabase(page)
   Object.assign(db.leads[0], { stage: 'Paid / started', payments: [{ date: '2026-12-01', amount: 3500 }] })
   await page.goto(`/leads?lead=${db.leads[0].id}`)
   const dialog = page.getByRole('dialog')
-  const price = dialog.getByRole('spinbutton', { name: /^Price quoted/ })
+  await unfold(dialog, 'Price, rate and payments')
+  const price = dialog.getByRole('textbox', { name: /^Price quoted/ })
   await price.fill('12000')
   await price.blur()
   await expect(dialog.getByText('$8,500 still owed')).toBeVisible()
   await expect(dialog.getByText('of $12,000')).toBeVisible()
   await expect(dialog.getByRole('meter', { name: 'Paid so far' })).toHaveAttribute('aria-valuetext', '$3,500 of $12,000')
   expect(db.leads[0].quote).toBe(12000)
+  await unfold(dialog, 'History')
   await expect(dialog.getByText('set the price quoted to $12,000')).toBeVisible()
 
   // A payment that covers the rest.
   await dialog.getByRole('button', { name: '+ Add a payment' }).click()
-  const amounts = dialog.getByRole('spinbutton', { name: 'Amount paid' })
+  const amounts = dialog.getByRole('textbox', { name: 'Amount paid' })
   await amounts.last().fill('8500')
   await amounts.last().blur()
   await expect(dialog.getByText('Paid in full')).toBeVisible()

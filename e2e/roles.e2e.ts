@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { fakeSupabase } from './fake-supabase'
+import { fakeSupabase, unfold } from './fake-supabase'
 
 const isPhone = (page: import('@playwright/test').Page) => (page.viewportSize()?.width ?? 1000) < 768
 
@@ -8,7 +8,7 @@ test('on a phone, every stage in a lead window shows its name', async ({ page })
   await fakeSupabase(page)
   await page.goto('/leads?lead=lead-1')
   const stages = page.getByRole('dialog').getByRole('group', { name: 'Stage' }).getByRole('button')
-  await expect(stages).toHaveText([/^New/, 'Contacted', 'Call booked', 'Proposal', 'Paid', 'City', 'Lost'])
+  await expect(stages).toHaveText(['New', 'Contacted', 'Booked', 'Proposal', 'Paid', 'City', 'Lost'])
   for (const stage of await stages.all()) {
     await expect(stage).toBeVisible()
     expect(await stage.evaluate((el) => el.scrollWidth <= el.clientWidth), await stage.innerText()).toBe(true)
@@ -29,6 +29,7 @@ test('the owner is whoever the team list says, whatever their email', async ({ p
   }
 
   await page.goto('/leads?lead=lead-2')
+  await unfold(page.getByRole('dialog'), 'Ask')
   await expect(page.getByRole('combobox', { name: 'Ask who' }).locator('option')).toHaveText(['Ask Martin', 'Ask tester'])
 })
 
@@ -47,6 +48,7 @@ test('long details in a lead window end in an ellipsis instead of being cut mid-
   const { db } = await fakeSupabase(page)
   db.leads[0].type = 'Second-storey addition with a rooftop deck and a garage conversion'
   await page.goto('/leads?lead=lead-1')
+  await unfold(page.getByRole('dialog'), 'Project')
   const field = page.getByRole('dialog').getByRole('textbox', { name: 'Project type' })
   await expect(field).toHaveCSS('text-overflow', 'ellipsis')
   expect(await field.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true)

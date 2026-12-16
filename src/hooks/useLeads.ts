@@ -166,10 +166,15 @@ export function useLeads(session: Session | null) {
     }
   }, [])
 
+  /** Resolves true once deleted. */
   const remove = useCallback(async (id: string) => {
     const { error } = await supabase.from('leads').delete().eq('id', id)
-    if (error) setError(`Could not delete: ${error.message}`)
-    else setLeads((cur) => cur.filter((l) => l.id !== id))
+    if (error) {
+      setError(`Could not delete: ${error.message}`)
+      return false
+    }
+    setLeads((cur) => cur.filter((l) => l.id !== id))
+    return true
   }, [])
 
   const addUpdate = useCallback(

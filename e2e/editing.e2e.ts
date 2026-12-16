@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { ME, fakeSupabase, type Db } from './fake-supabase'
+import { ME, fakeSupabase, unfold, type Db } from './fake-supabase'
 
 /**
  * Changing leads: what someone does with them every day. Each test checks both what the screen shows
@@ -56,6 +56,8 @@ test('a new lead shows in the list and is saved with what was typed', async ({ p
 
 test('details typed in a lead window are saved when you move on', async ({ page }) => {
   const dialog = await openLead(page, 'Avery Stone')
+  await unfold(dialog, 'Project')
+  await unfold(dialog, 'Notes')
 
   await dialog.getByLabel('Project type').fill('Garage conversion')
   await dialog.getByLabel('Notes').fill('Wants to start in spring')
@@ -66,6 +68,7 @@ test('details typed in a lead window are saved when you move on', async ({ page 
   expect(lead('lead-1')?.type).toBe('Garage conversion')
 
   await page.reload()
+  await unfold(page.getByRole('dialog', { name: 'Avery Stone' }), 'Notes')
   await expect(page.getByRole('dialog', { name: 'Avery Stone' }).getByLabel('Notes')).toHaveValue('Wants to start in spring')
 })
 
@@ -83,25 +86,46 @@ test('a progress update shows in the lead window and is saved under your name', 
 
 test('a payment adds up the total paid and is saved', async ({ page }) => {
   const dialog = await openLead(page, 'Avery Stone')
+  await unfold(dialog, 'Price, rate and payments')
 
   await dialog.getByRole('button', { name: 'Add a payment' }).click()
   await dialog.getByLabel('Amount paid').fill('1500')
   await dialog.getByLabel('Amount paid').blur()
 
   await expect(dialog.getByText('Total paid').locator('..')).toContainText('$1,500')
+  // Shown as money once you move on, and as a plain number again to edit.
+  await expect(dialog.getByLabel('Amount paid')).toHaveValue('$1,500')
+  await dialog.getByLabel('Amount paid').focus()
+  await expect(dialog.getByLabel('Amount paid')).toHaveValue('1500')
   await expect.poll(() => lead('lead-1')?.payments).toEqual([{ date: new Date().toLocaleDateString('en-CA'), amount: 1500 }])
 })
 
-test('deleting a lead asks twice, then takes it off the list and out of the database', async ({ page }) => {
+test('deleting a lead takes it off the list and out of the database, and Undo brings it back', async ({ page }) => {
   const dialog = await openLead(page, 'Avery Stone')
 
   await dialog.getByRole('button', { name: 'Delete lead' }).click()
-  // One click only arms it.
-  expect(lead('lead-1')).toBeDefined()
-  await dialog.getByRole('button', { name: 'Click again to delete' }).click()
 
   await expect(dialog).toBeHidden()
   await expect(page.getByRole('button', { name: 'Avery Stone', exact: true })).toBeHidden()
+  expect(lead('lead-1')).toBeUndefined()
+
+  const status = page.getByRole('status').filter({ hasText: 'Avery Stone deleted' })
+  await status.getByRole('button', { name: 'Undo' }).click()
+  await expect(page.getByRole('button', { name: 'Avery Stone', exact: true })).toBeVisible()
+  await expect(status).toBeHidden()
+  expect(lead('lead-1')).toMatchObject({ name: 'Avery Stone' })
+})
+
+test('the note that a lead was deleted stays until it is dismissed', async ({ page }) => {
+  const dialog = await openLead(page, 'Avery Stone')
+  await dialog.getByRole('button', { name: 'Delete lead' }).click()
+
+  const status = page.getByRole('status').filter({ hasText: 'Avery Stone deleted' })
+  await page.clock.install()
+  await page.clock.runFor(60_000)
+  await expect(status).toBeVisible()
+  await status.getByRole('button', { name: 'Dismiss' }).click()
+  await expect(status).toBeHidden()
   expect(lead('lead-1')).toBeUndefined()
 })
 
@@ -130,7 +154,6 @@ test('a deleted lead goes even when the live updates have dropped', async ({ pag
   fake.pauseLive()
   const dialog = await openLead(page, 'Avery Stone')
   await dialog.getByRole('button', { name: 'Delete lead' }).click()
-  await dialog.getByRole('button', { name: 'Click again to delete' }).click()
 
   await expect(page.getByRole('button', { name: 'Avery Stone', exact: true })).toBeHidden()
 })
@@ -147,6 +170,8 @@ test('a stage change that does not save goes back, and says so', async ({ page }
 
 test('a note that does not save goes back to what was saved', async ({ page }) => {
   const dialog = await openLead(page, 'Avery Stone')
+  await unfold(dialog, 'Notes')
+  await unfold(dialog, 'Project')
   fake.refuseSaves()
   await dialog.getByLabel('Notes').fill('Wants to start in spring')
   await dialog.getByLabel('Location').focus()

@@ -17,6 +17,7 @@ import { Welcome } from './components/Welcome'
 import { LeadsPage } from './components/LeadsPage'
 import { LeadDialog } from './components/LeadDialog'
 import { ErrorBanner } from './components/ErrorBanner'
+import { UndoDelete } from './components/UndoDelete'
 import { Sidebar } from './components/Sidebar'
 import { Splash } from './components/Splash'
 import { SidebarSummary } from './components/SidebarSummary'
@@ -31,6 +32,7 @@ import { useTheme } from './hooks/useTheme'
 import { usePrefs } from './hooks/usePrefs'
 import { HistoryContext } from './lib/historyContext'
 import { noticesFor } from './lib/notifications'
+import { recentlyDeleted } from './lib/history'
 import { useSeen } from './hooks/useSeen'
 import { usePush } from './hooks/usePush'
 import { monthsWithData } from './lib/leads'
@@ -124,6 +126,17 @@ export default function App() {
     await forget()
     await supabase.auth.signOut()
   }, [forget])
+  // The lead just deleted, offered back until dismissed.
+  const [gone, setGone] = useState<{ id: string; name: string } | null>(null)
+  const removeLead = useCallback(
+    async (id: string) => {
+      const name = leads.find((l) => l.id === id)?.name ?? ''
+      if (await remove(id)) setGone({ id, name })
+    },
+    [leads, remove],
+  )
+  // Ready once the deletion is in the history, which is what undoing restores from.
+  const undoable = gone ? recentlyDeleted(history, leads).find((d) => d.lead.id === gone.id) : undefined
   const notices = useMemo(() => (userEmail ? noticesFor(userEmail, leads, requests, history) : []), [userEmail, leads, requests, history])
 
   if (!configured)
@@ -233,10 +246,17 @@ export default function App() {
           error={error}
           onDismissError={clearError}
           onUpdate={update}
-          onRemove={remove}
+          onRemove={removeLead}
           onAddUpdate={addUpdate}
           onEditUpdate={editUpdate}
           onRemoveUpdate={removeUpdate}
+        />
+      )}
+      {gone && !leads.some((l) => l.id === gone.id) && (
+        <UndoDelete
+          name={gone.name}
+          onUndo={undoable ? async () => { await restore(undoable); setGone(null) } : null}
+          onDismiss={() => setGone(null)}
         />
       )}
     </div>
