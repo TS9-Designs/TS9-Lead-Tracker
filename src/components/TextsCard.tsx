@@ -8,6 +8,7 @@ import { useToday } from '../hooks/useToday'
 import { Bone } from './Bone'
 import { Change } from './Change'
 import { Icon } from './Icon'
+import { Scheduled } from './Scheduled'
 import { MARKETING } from './marketing'
 
 const heading = 'm-0 flex items-center gap-2 text-body font-semibold'
@@ -84,6 +85,10 @@ export function TextsCard({ leads, loaded }: { leads: Lead[]; loaded: boolean })
   const top = Math.max(1, ...weeks.map((w) => w.texts))
   const known = typeof plan === 'object' ? plan : null
   const credits = sends && known ? creditsLeft(sends, known, today) : null
+  const upcoming = typeof data === 'object' && data.configured ? (data.scheduledTexts ?? []) : []
+  // Scheduled texts before the plan renews come out of this month's credits.
+  const beforeRenewal = credits ? upcoming.filter((t) => new Date(t.sendAt).toLocaleDateString('en-CA') < credits.renews) : []
+  const due = beforeRenewal.reduce((n, t) => n + t.recipients, 0)
   const lit = (text: string, ready: boolean) => (ready ? text : <Bone className="h-[0.8em] w-12" />)
 
   const s = textsSummary(loaded ? leads : [], today)
@@ -158,6 +163,16 @@ export function TextsCard({ leads, loaded }: { leads: Lead[]; loaded: boolean })
           </figcaption>
         </figure>
       </div>
+      <Scheduled
+        what="texts"
+        sends={upcoming}
+        unit={['text', 'texts']}
+        note={
+          credits && due
+            ? `about ${count(Math.max(0, credits.left - due))} credits left once ${beforeRenewal.length === upcoming.length ? 'these go out' : `those before ${shortDay(credits.renews)} go out`}`
+            : undefined
+        }
+      />
       {editing && plan !== 'loading' && plan !== 'missing' && <PlanForm plan={plan} onSave={save} onDone={() => setEditing(false)} />}
       <p className="mb-0 mt-4 border-t border-line pt-4 text-caption tabular-nums text-muted">
         {!loaded ? (

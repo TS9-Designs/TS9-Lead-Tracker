@@ -22,6 +22,7 @@ async function sentTexts(page: Page) {
           { sentAt: hoursAgo(50), texts: 200 },
           { sentAt: hoursAgo(24 * 9), texts: 400 },
         ],
+        scheduledTexts: [{ name: 'Holiday offer', sendAt: hoursAgo(-48), recipients: 250 }],
       },
     }),
   )
@@ -36,7 +37,7 @@ test('the home page shows the texts sent each week and how leads from texts are 
 
   if (isPhone(page)) {
     await expect(page.getByText('Texts sent this week').locator('..')).toContainText('500')
-    await expect(page.getByText('Texts sent this week').locator('..')).toContainText('in 2 sends')
+    await expect(page.getByText('Texts sent this week').locator('..')).toContainText('in 2 sends · 1 scheduled')
     await expect(page.getByText('Leads from texts this month').locator('..')).toContainText('of this month’s leads')
     return
   }
@@ -44,6 +45,9 @@ test('the home page shows the texts sent each week and how leads from texts are 
   await expect(texts).toContainText('500texts sent this week')
   await expect(texts).toContainText('in 2 sends')
   await expect(texts.getByRole('img', { name: /^Texts sent each week, oldest first: / })).toBeVisible()
+  const later = texts.getByRole('region', { name: 'Scheduled texts' })
+  await expect(later).toContainText('Holiday offer')
+  await expect(later).toContainText('250 texts')
   await expect(texts).toContainText('Leads from texts, last 6 months: 2 · 1 booked a call (50%) · 1 paid · $4,000 in fees.')
 })
 

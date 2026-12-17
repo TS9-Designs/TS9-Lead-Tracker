@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Lead } from '../../src/lib/leads'
 import { creditsLeft, sendWeeks, textsSummary } from '../../src/lib/texts'
-import { sentTexts } from '../functions/mailchimp-summary'
+import { scheduledTexts, sentTexts } from '../functions/mailchimp-summary'
 
 let n = 0
 const lead = (leadDate: string, extra: Partial<Lead> = {}) =>
@@ -97,5 +97,23 @@ describe('creditsLeft', () => {
 
   it('never goes below zero, and a plan renewing on the 31st renews on the last day of short months', () => {
     expect(creditsLeft(sends, { credits: 100, renewDay: 31 }, '2026-12-17')).toMatchObject({ left: 0, since: '2026-11-30', renews: '2026-12-31' })
+  })
+})
+
+describe('scheduledTexts', () => {
+  it('lists texts with a send time still to come, soonest first, but not drafts or cancelled ones', () => {
+    const now = Date.parse('2026-12-17T12:00:00Z')
+    const reply = {
+      sms_campaigns: [
+        { name: 'New year', status: 'scheduled', send_time: '2026-12-31T15:00:00Z', recipient_count: 300 },
+        { name: 'Old', status: 'sent', send_time: '2026-12-15T12:00:00Z', recipient_count: 30 },
+        { name: 'Dropped', status: 'canceled', send_time: '2026-12-20T12:00:00Z', recipient_count: 5 },
+        { status: 'pending', send_time: '2026-12-19T12:00:00Z', recipient_count: 40 },
+      ],
+    }
+    expect(scheduledTexts(reply, now)).toEqual([
+      { name: 'Text', sendAt: '2026-12-19T12:00:00Z', recipients: 40 },
+      { name: 'New year', sendAt: '2026-12-31T15:00:00Z', recipients: 300 },
+    ])
   })
 })

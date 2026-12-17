@@ -39,3 +39,20 @@ test('the weekly message stays away when nothing is connected', async ({ page })
   await expect(page.getByText('Calls coming up').first()).toBeVisible()
   await expect(page.getByRole('region', { name: 'This week in marketing' })).toHaveCount(0)
 })
+
+test('scheduled emails show in the Mailchimp card', async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 1000) < 768, 'The card is on the computer layout')
+  await fakeSupabase(page)
+  await page.route('**/api/mailchimp-summary', (route) =>
+    route.fulfill({
+      json: {
+        configured: true, contacts: 500, emailSubscribers: 400, campaigns: [],
+        scheduledEmails: [{ name: 'Holiday hours', sendAt: new Date(Date.now() + 3 * 86_400_000).toISOString(), recipients: 400 }],
+      },
+    }),
+  )
+  await page.goto('/')
+  const later = page.getByRole('region', { name: 'Scheduled emails' })
+  await expect(later).toContainText('Holiday hours')
+  await expect(later).toContainText('400 people')
+})
