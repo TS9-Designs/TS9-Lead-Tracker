@@ -1,5 +1,5 @@
 import { json, teamMember, type Env } from '../lib/server'
-import type { MailchimpSummary } from '../../src/lib/mailchimp'
+import type { MailchimpSummary, TextSend } from '../../src/lib/mailchimp'
 
 interface ListsReply {
   lists: { stats: { member_count: number; total_contacts: number } }[]
@@ -12,6 +12,26 @@ interface CampaignsReply {
     emails_sent: number
     report_summary?: { open_rate?: number; click_rate?: number }
   }[]
+}
+
+interface SmsReply {
+  sms_campaigns: { status?: string; send_time?: string | null; recipient_count?: number }[]
+}
+
+/** How far back the texts go: enough for the weekly chart and a credit month. */
+const TEXT_DAYS = 70
+// Mailchimp doesn't list its SMS statuses, so anything that sounds unsent is left out.
+const UNSENT = /draft|save|schedul|cancel|paus/i
+
+/** SMS campaigns that have gone out lately, newest first. */
+export function sentTexts(reply: SmsReply, now = Date.now()): TextSend[] {
+  const from = now - TEXT_DAYS * 86_400_000
+  return (reply.sms_campaigns ?? [])
+    .filter((c) => c.send_time && !UNSENT.test(c.status ?? ''))
+    .map((c) => ({ sentAt: c.send_time!, texts: c.recipient_count ?? 0, at: Date.parse(c.send_time!) }))
+    .filter((c) => c.at >= from && c.at <= now)
+    .sort((a, b) => b.at - a.at)
+    .map(({ sentAt, texts }) => ({ sentAt, texts }))
 }
 
 /** Audience size and recent email results from Mailchimp. Only totals leave here, never contacts. */
@@ -28,12 +48,16 @@ export async function readMailchimp(env: Env): Promise<MailchimpSummary> {
     return (await res.json()) as T
   }
 
-  const [lists, sent] = await Promise.all([
+  const [lists, sent, sms] = await Promise.all([
     // Mailchimp reports total_contacts as 0 unless it is asked for.
     get<ListsReply>('lists?count=1&include_total_contacts=true&fields=lists.stats.member_count,lists.stats.total_contacts'),
     get<CampaignsReply>(
       'campaigns?status=sent&sort_field=send_time&sort_dir=DESC&count=10' +
         '&fields=campaigns.settings.subject_line,campaigns.settings.title,campaigns.send_time,campaigns.emails_sent,campaigns.report_summary',
+    ),
+    // An account without SMS answers with an error; the emails still show.
+    get<SmsReply>('sms-campaigns?count=1000&fields=sms_campaigns.status,sms_campaigns.send_time,sms_campaigns.recipient_count').catch(
+      (e: unknown) => (console.error(e), null),
     ),
   ])
 
@@ -49,6 +73,7 @@ export async function readMailchimp(env: Env): Promise<MailchimpSummary> {
       openRate: c.report_summary?.open_rate ?? null,
       clickRate: c.report_summary?.click_rate ?? null,
     })),
+    texts: sms && sentTexts(sms),
   }
 }
 

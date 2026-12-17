@@ -96,6 +96,7 @@ export interface Db {
   bonus_payouts: Row[]
   notification_reads: Row[]
   push_subscriptions: Row[]
+  sms_plan: Row[]
 }
 
 interface Options {
@@ -114,7 +115,7 @@ interface Options {
  * Supabase does. The app relies on that: a new or deleted lead only shows on screen once the announcement arrives.
  */
 export async function fakeSupabase(page: Page, { holdLeads, teammates = [], myRole = null }: Options = {}) {
-  const db: Db = { leads: structuredClone(LEADS), lead_updates: [], lead_requests: [], lead_history: [], bonus_payouts: [], notification_reads: [], push_subscriptions: [] }
+  const db: Db = { leads: structuredClone(LEADS), lead_updates: [], lead_requests: [], lead_history: [], bonus_payouts: [], notification_reads: [], push_subscriptions: [], sms_plan: [] }
   const live = realtime()
   const team: { email: string; name: string | null; role?: 'owner' | 'marketing' | null }[] = [{ email: ME, name: null, role: myRole }, ...teammates]
 
@@ -186,6 +187,11 @@ export async function fakeSupabase(page: Page, { holdLeads, teammates = [], myRo
       const row = { id: ME, ...(request.postDataJSON() as Record<string, unknown>) }
       db.notification_reads = [row]
       return answer([row], 201)
+    }
+    if (table === 'sms_plan' && method === 'POST') {
+      // Saved with upsert: the team has one row.
+      db.sms_plan = [request.postDataJSON() as Row]
+      return answer(db.sms_plan, 201)
     }
     if (method === 'POST') {
       const body = request.postDataJSON() as Record<string, unknown> | Record<string, unknown>[]

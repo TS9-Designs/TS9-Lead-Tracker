@@ -1,4 +1,5 @@
 import { PAID_STAGES, paidTotal, type Lead, type Stage } from './leads'
+import type { TextSend } from './mailchimp'
 
 /** The source a lead gets when it came in as a reply to one of our texts. */
 export const FROM_TEXTS = 'SMS reply'
@@ -53,4 +54,66 @@ export function textsSummary(leads: Lead[], today: string): TextsSummary {
     paid: recent.filter((l) => PAID_STAGES.includes(l.stage) || paidTotal(l) > 0).length,
     fees: recent.reduce((n, l) => n + paidTotal(l), 0),
   }
+}
+
+/** How many weeks of sending the card shows, this one included. */
+export const WEEKS = 8
+const DAY = 86_400_000
+
+export interface SendWeek {
+  /** The first day of the week, YYYY-MM-DD. Weeks are the seven days up to now, then the seven before, and so on. */
+  from: string
+  texts: number
+  sends: number
+}
+
+/** Texts sent in each of the last eight weeks, oldest first, ending with the last seven days. */
+export function sendWeeks(sends: TextSend[], now: Date): SendWeek[] {
+  const weeks = Array.from({ length: WEEKS }, (_, i) => ({
+    from: new Date(now.getTime() - (WEEKS - i) * 7 * DAY + DAY).toLocaleDateString('en-CA'),
+    texts: 0,
+    sends: 0,
+  }))
+  for (const s of sends) {
+    const ago = Math.floor((now.getTime() - Date.parse(s.sentAt)) / (7 * DAY))
+    const w = weeks[WEEKS - 1 - ago]
+    if (ago < 0 || !w) continue
+    w.texts += s.texts
+    w.sends += 1
+  }
+  return weeks
+}
+
+/** The team's Mailchimp SMS plan: credits each month, and the day of the month they renew. */
+export interface SmsPlan {
+  credits: number
+  renewDay: number
+}
+
+const onDay = (y: number, m: number, day: number) => {
+  // A plan that renews on the 31st renews on the last day of shorter months.
+  const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate()
+  return new Date(Date.UTC(y, m, Math.min(day, last))).toISOString().slice(0, 10)
+}
+
+export interface Credits {
+  used: number
+  left: number
+  /** When this month's credits started, and when they renew. YYYY-MM-DD. */
+  since: string
+  renews: string
+}
+
+/**
+ * An estimate of the credits left this plan month: the allowance less one credit for every text sent since it
+ * renewed. Long texts and pictures take more than one credit each, so Mailchimp's own figure can be lower.
+ */
+export function creditsLeft(sends: TextSend[], plan: SmsPlan, today: string): Credits {
+  const [y, m] = today.split('-').map(Number)
+  const thisMonth = onDay(y, m - 1, plan.renewDay)
+  const since = today >= thisMonth ? thisMonth : onDay(y, m - 2, plan.renewDay)
+  const [sy, sm] = since.split('-').map(Number)
+  const renews = onDay(sy, sm, plan.renewDay)
+  const used = sends.filter((s) => new Date(s.sentAt).toLocaleDateString('en-CA') >= since).reduce((n, s) => n + s.texts, 0)
+  return { used, left: Math.max(0, plan.credits - used), since, renews }
 }

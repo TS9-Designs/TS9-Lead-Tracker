@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Lead } from '../../src/lib/leads'
-import { textsSummary } from '../../src/lib/texts'
+import { creditsLeft, sendWeeks, textsSummary } from '../../src/lib/texts'
+import { sentTexts } from '../functions/mailchimp-summary'
 
 let n = 0
 const lead = (leadDate: string, extra: Partial<Lead> = {}) =>
@@ -50,5 +51,51 @@ describe('textsSummary', () => {
     expect(s.months.map((m) => m.month)).toEqual(['2025-08', '2025-09', '2025-10', '2025-11', '2025-12', '2026-01'])
     expect(s.leads).toBe(2)
     expect(textsSummary([], today)).toMatchObject({ leads: 0, thisMonth: 0, share: null, fees: 0 })
+  })
+})
+
+// Midday sends, so the tests read the same in any time zone.
+const sent = (ymd: string, texts: number) => ({ sentAt: `${ymd}T12:00:00Z`, texts })
+
+describe('sentTexts', () => {
+  it('keeps the campaigns that went out lately, newest first, and leaves out drafts and scheduled ones', () => {
+    const now = Date.parse('2026-12-17T12:00:00Z')
+    const reply = {
+      sms_campaigns: [
+        { status: 'sent', send_time: '2026-12-01T12:00:00Z', recipient_count: 10 },
+        { status: 'save', send_time: null, recipient_count: 5 },
+        { status: 'scheduled', send_time: '2026-12-20T12:00:00Z', recipient_count: 5 },
+        { status: 'sent', send_time: '2026-12-15T12:00:00Z', recipient_count: 30 },
+        { status: 'sent', send_time: '2026-08-01T12:00:00Z', recipient_count: 99 },
+      ],
+    }
+    expect(sentTexts(reply, now)).toEqual([sent('2026-12-15', 30), sent('2026-12-01', 10)])
+  })
+})
+
+describe('sendWeeks', () => {
+  it('adds up texts and sends for each of the last eight weeks, ending with the last seven days', () => {
+    const now = new Date('2026-12-17T18:00:00Z')
+    const weeks = sendWeeks([sent('2026-12-16', 30), sent('2026-12-12', 20), sent('2026-12-09', 50), sent('2026-10-01', 7)], now)
+    expect(weeks).toHaveLength(8)
+    expect(weeks[7]).toMatchObject({ texts: 50, sends: 2 })
+    expect(weeks[6]).toMatchObject({ texts: 50, sends: 1 })
+    expect(weeks.slice(0, 6).every((w) => w.texts === 0)).toBe(true)
+  })
+})
+
+describe('creditsLeft', () => {
+  const sends = [sent('2026-12-16', 300), sent('2026-12-05', 200), sent('2026-12-04', 1000), sent('2026-11-20', 50)]
+
+  it('takes the texts sent since the plan renewed off the monthly credits', () => {
+    expect(creditsLeft(sends, { credits: 2000, renewDay: 5 }, '2026-12-17')).toEqual({ used: 500, left: 1500, since: '2026-12-05', renews: '2027-01-05' })
+  })
+
+  it('goes back to last month before this month’s renewal day', () => {
+    expect(creditsLeft(sends, { credits: 2000, renewDay: 20 }, '2026-12-17')).toMatchObject({ used: 1550, since: '2026-11-20', renews: '2026-12-20' })
+  })
+
+  it('never goes below zero, and a plan renewing on the 31st renews on the last day of short months', () => {
+    expect(creditsLeft(sends, { credits: 100, renewDay: 31 }, '2026-12-17')).toMatchObject({ left: 0, since: '2026-11-30', renews: '2026-12-31' })
   })
 })
