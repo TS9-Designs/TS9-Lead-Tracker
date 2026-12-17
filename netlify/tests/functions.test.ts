@@ -214,13 +214,15 @@ describe('request emails', () => {
 describe('mailchimp summary', () => {
   const token = (aal: string) => `x.${Buffer.from(JSON.stringify({ aal })).toString('base64url')}.y`
   const ask = (t?: string) => new Request('https://t/api/mailchimp-summary', { headers: t ? { authorization: `Bearer ${t}` } : {} })
-  const stub = (onTeam = true) =>
+  const stub = (onTeam = true, sms = true) =>
     vi.stubGlobal('fetch', async (url: string) => {
       const ok = (data: unknown) => new Response(JSON.stringify(data), { status: 200 })
       if (url.includes('/auth/v1/user')) return ok({ email: 'a@example.com' })
       if (url.includes('/rest/v1/team_members')) return ok(onTeam ? [{ email: 'a@example.com' }] : [])
       // Like Mailchimp, the total is 0 unless asked for.
       if (url.includes('/3.0/lists')) return ok({ lists: [{ stats: { member_count: 8, total_contacts: url.includes('include_total_contacts=true') ? 10 : 0 } }] })
+      if (url.includes('/3.0/sms-campaigns'))
+        return sms ? ok({ sms_campaigns: [{ status: 'sent', send_time: new Date(Date.now() - 86_400_000).toISOString(), recipient_count: 40 }] }) : new Response('', { status: 404 })
       return ok({ campaigns: [{ settings: { subject_line: 'Hello' }, send_time: '2026-12-07T18:00:00Z', emails_sent: 8, report_summary: { open_rate: 0.5, click_rate: 0.25 } }] })
     })
 
@@ -245,7 +247,15 @@ describe('mailchimp summary', () => {
       contacts: 10,
       emailSubscribers: 8,
       campaigns: [{ subject: 'Hello', sentAt: '2026-12-07T18:00:00Z', recipients: 8, openRate: 0.5, clickRate: 0.25 }],
+      texts: [{ sentAt: expect.any(String), texts: 40 }],
     })
+  })
+
+  it('still shows the emails when the account has no texts', async () => {
+    stub(true, false)
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const body = await (await handleMailchimp(ask(token('aal2')), { ...env, MAILCHIMP_API_KEY: 'abc-us22' })).json()
+    expect(body).toMatchObject({ configured: true, emailSubscribers: 8, texts: null })
   })
 })
 

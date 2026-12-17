@@ -11,7 +11,7 @@ import { WeeklyMarketing } from './WeeklyMarketing'
 import { shortDate } from '../lib/dates'
 import { MARKETING } from './marketing'
 import { UpdatedAgo } from './UpdatedAgo'
-import { FROM_TEXTS, textsSummary } from '../lib/texts'
+import { FROM_TEXTS, WEEKS, sendWeeks, textsSummary } from '../lib/texts'
 
 interface Props {
   hidden: Section[]
@@ -92,6 +92,9 @@ export function PhoneOverview({ hidden, leads, onOpen, onAdd, onSeeLeads }: Prop
   const meta = typeof ads.data === 'object' && ads.data.configured ? ads.data.month : null
   const campaigns = typeof email.data === 'object' && email.data.configured ? email.data.campaigns : []
   const [latestEmail, emailBefore] = campaigns
+  // Only when Mailchimp shares the texts sent.
+  const sends = !hidden.includes('texts') && typeof email.data === 'object' && email.data.configured ? email.data.texts : null
+  const sendWeek = sends ? sendWeeks(sends, new Date(email.updatedAt ?? 0))[WEEKS - 1] : null
   const opened = latestEmail?.openRate ?? null
   const openedBy = opened !== null && emailBefore?.openRate != null ? Math.round((opened - emailBefore.openRate) * 1000) / 10 : null
 
@@ -128,6 +131,13 @@ export function PhoneOverview({ hidden, leads, onOpen, onAdd, onSeeLeads }: Prop
             label="Last email opened by"
             value={opened === null ? '—' : `${Math.round(opened * 100)}%`}
             note={openedBy !== null && <Change by={openedBy} text={Math.abs(openedBy).toFixed(1)} good="up" />}
+          />
+        )}
+        {sendWeek && (
+          <Figure
+            label="Texts sent this week"
+            value={sendWeek.texts.toLocaleString('en-US')}
+            note={`in ${sendWeek.sends} ${sendWeek.sends === 1 ? 'send' : 'sends'}`}
           />
         )}
         {texts && (

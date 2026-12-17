@@ -7,6 +7,19 @@ export interface MailchimpCampaign {
   clickRate: number | null
 }
 
+/** One SMS campaign that went out, and how many people it went to. */
+export interface TextSend {
+  sentAt: string
+  texts: number
+}
+
 export type MailchimpSummary =
   | { configured: false }
-  | { configured: true; contacts: number; emailSubscribers: number; campaigns: MailchimpCampaign[] }
+  | {
+      configured: true
+      contacts: number
+      emailSubscribers: number
+      campaigns: MailchimpCampaign[]
+      /** SMS campaigns from the last few months, newest first. Null when the account's texts can't be read. */
+      texts?: TextSend[] | null
+    }

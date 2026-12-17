@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react'
 export const SECTIONS = {
   ads: 'Meta ads',
   email: 'Mailchimp',
-  texts: 'Leads from texts',
+  texts: 'Texts',
   latest: 'Latest leads',
   calls: 'Calls coming up',
 } as const
