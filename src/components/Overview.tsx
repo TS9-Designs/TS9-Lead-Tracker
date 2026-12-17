@@ -5,6 +5,7 @@ import { capturedLabel, longDate, shortDate } from '../lib/dates'
 import { useToday } from '../hooks/useToday'
 import { MailchimpPanel } from './MailchimpPanel'
 import { MetaAdsPanel } from './MetaAdsPanel'
+import { TextsCard } from './TextsCard'
 import { WeeklyMarketing } from './WeeklyMarketing'
 import { PhoneOverview } from './PhoneOverview'
 import { useIsPhone } from '../hooks/useIsPhone'
@@ -108,6 +109,8 @@ export function Overview({ loaded, hidden = [], leads, updates, onOpen, onAdd, o
       {!hidden.includes('ads') && <MetaAdsPanel />}
 
       {!hidden.includes('email') && <MailchimpPanel />}
+
+      {!hidden.includes('texts') && <TextsCard leads={leads} loaded={loaded} />}
 
       <section className="grid grid-cols-[repeat(auto-fit,minmax(min(320px,100%),1fr))] items-start gap-6">
         {!hidden.includes('latest') && (
