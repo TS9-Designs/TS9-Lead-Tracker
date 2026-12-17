@@ -11,6 +11,7 @@ import { WeeklyMarketing } from './WeeklyMarketing'
 import { shortDate } from '../lib/dates'
 import { MARKETING } from './marketing'
 import { UpdatedAgo } from './UpdatedAgo'
+import { FROM_TEXTS, textsSummary } from '../lib/texts'
 
 interface Props {
   hidden: Section[]
@@ -84,6 +85,8 @@ export function PhoneOverview({ hidden, leads, onOpen, onAdd, onSeeLeads }: Prop
   const email = useSummary<MailchimpSummary>('/api/mailchimp-summary')
   const showAds = !hidden.includes('ads')
   const showEmail = !hidden.includes('email')
+  // Only once any lead has come from a text, so a team that doesn't text sees no empty figure.
+  const texts = !hidden.includes('texts') && leads.some((l) => l.source === FROM_TEXTS) ? textsSummary(leads, today) : null
 
   // Until the numbers arrive, or if they can't be fetched, the figure shows a dash.
   const meta = typeof ads.data === 'object' && ads.data.configured ? ads.data.month : null
@@ -125,6 +128,13 @@ export function PhoneOverview({ hidden, leads, onOpen, onAdd, onSeeLeads }: Prop
             label="Last email opened by"
             value={opened === null ? '—' : `${Math.round(opened * 100)}%`}
             note={openedBy !== null && <Change by={openedBy} text={Math.abs(openedBy).toFixed(1)} good="up" />}
+          />
+        )}
+        {texts && (
+          <Figure
+            label="Leads from texts this month"
+            value={String(texts.thisMonth)}
+            note={texts.share === null ? undefined : `${Math.round(texts.share * 100)}% of this month’s leads`}
           />
         )}
         <Figure label="Fees this month" value={money(month.fees)} note={`Bonus ${money(month.bonus)}`} />
