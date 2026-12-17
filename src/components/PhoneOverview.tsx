@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import type { Section } from '../hooks/usePrefs'
 import { useSummary } from '../hooks/useSummary'
 import { money, owedOf, stillOwed, summarize, todayStr, todayYM, type Lead, type ProgressEntry } from '../lib/leads'
-import type { MailchimpSummary } from '../lib/mailchimp'
+import { sendTime, type MailchimpSummary } from '../lib/mailchimp'
 import type { MetaAdsSummary } from '../lib/metaAds'
 import { Change } from './Change'
 import { Icon } from './Icon'
@@ -94,6 +94,9 @@ export function PhoneOverview({ hidden, leads, onOpen, onAdd, onSeeLeads }: Prop
   const [latestEmail, emailBefore] = campaigns
   // Only when Mailchimp shares the texts sent.
   const sends = !hidden.includes('texts') && typeof email.data === 'object' && email.data.configured ? email.data.texts : null
+  const summary = typeof email.data === 'object' && email.data.configured ? email.data : null
+  const nextEmail = summary?.scheduledEmails?.[0]
+  const textsLater = summary?.scheduledTexts?.length ?? 0
   const sendWeek = sends ? sendWeeks(sends, new Date(email.updatedAt ?? 0))[WEEKS - 1] : null
   const opened = latestEmail?.openRate ?? null
   const openedBy = opened !== null && emailBefore?.openRate != null ? Math.round((opened - emailBefore.openRate) * 1000) / 10 : null
@@ -130,14 +133,21 @@ export function PhoneOverview({ hidden, leads, onOpen, onAdd, onSeeLeads }: Prop
           <Figure
             label="Last email opened by"
             value={opened === null ? '—' : `${Math.round(opened * 100)}%`}
-            note={openedBy !== null && <Change by={openedBy} text={Math.abs(openedBy).toFixed(1)} good="up" />}
+            note={
+              (openedBy !== null || nextEmail) && (
+                <>
+                  {openedBy !== null && <Change by={openedBy} text={Math.abs(openedBy).toFixed(1)} good="up" />}
+                  {nextEmail && <div className={openedBy !== null ? 'mt-1' : ''}>Next email {sendTime(nextEmail.sendAt)}</div>}
+                </>
+              )
+            }
           />
         )}
         {sendWeek && (
           <Figure
             label="Texts sent this week"
             value={sendWeek.texts.toLocaleString('en-US')}
-            note={`in ${sendWeek.sends} ${sendWeek.sends === 1 ? 'send' : 'sends'}`}
+            note={`in ${sendWeek.sends} ${sendWeek.sends === 1 ? 'send' : 'sends'}${textsLater ? ` · ${textsLater} scheduled` : ''}`}
           />
         )}
         {texts && (

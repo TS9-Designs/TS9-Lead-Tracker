@@ -4,6 +4,7 @@ import { Icon } from './Icon'
 import { Change } from './Change'
 import { UpdatedAgo } from './UpdatedAgo'
 import { Bone } from './Bone'
+import { Scheduled } from './Scheduled'
 
 const card = 'card'
 const heading = 'm-0 flex items-center gap-2 text-body font-semibold'
@@ -63,6 +64,7 @@ export function MailchimpPanel() {
       <p className="mb-0 mt-1 text-caption tabular-nums text-muted">
         {count(data.emailSubscribers)} email subscribers of {count(data.contacts)} contacts. Arrows compare each email with the one before.
       </p>
+      <Scheduled what="emails" sends={data.scheduledEmails ?? []} unit={['person', 'people']} />
       {data.campaigns.length === 0 ? (
         <p className="mb-0 mt-4 text-small text-muted">No emails sent yet.</p>
       ) : (
