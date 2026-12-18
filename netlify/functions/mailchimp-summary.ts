@@ -9,6 +9,8 @@ interface ListsReply {
 interface RssOpts {
   feed_url?: string
   frequency?: string
+  /** When the RSS campaign last sent an email. */
+  last_sent?: string
 }
 
 interface RssParentsReply {
@@ -28,7 +30,13 @@ interface CampaignsReply {
 }
 
 interface ScheduledReply {
-  campaigns: { settings: { subject_line?: string; title?: string }; send_time: string; recipients?: { recipient_count?: number } }[]
+  campaigns: {
+    type?: string
+    rss_opts?: RssOpts
+    settings: { subject_line?: string; title?: string }
+    send_time: string
+    recipients?: { recipient_count?: number }
+  }[]
 }
 
 interface SmsReply {
@@ -74,6 +82,19 @@ export function nameBlogEmails(
   })
 }
 
+/**
+ * A scheduled blog email carries the posts published since the RSS campaign last sent. With none yet,
+ * Mailchimp skips the send, so the name says it is waiting for one.
+ */
+export function nameScheduledBlog(c: ScheduledReply['campaigns'][number], feeds: Map<string, Post[]>, now = Date.now()): string | null {
+  const feed = c.rss_opts?.feed_url
+  if (c.type !== 'rss' || !feed) return null
+  const last = c.rss_opts?.last_sent ? Date.parse(c.rss_opts.last_sent) : NaN
+  const from = Number.isNaN(last) ? now - (EVERY[c.rss_opts?.frequency ?? ''] ?? 7 * DAY) : last
+  const posts = (feeds.get(feed) ?? []).filter((p) => p.at > from && p.at <= now)
+  return posts.length ? blogLabel(posts) : 'Blog email · waiting for a new post'
+}
+
 /** Texts set to go out, soonest first. */
 export function scheduledTexts(reply: SmsReply, now = Date.now()): ScheduledSend[] {
   return (reply.sms_campaigns ?? [])
@@ -106,7 +127,8 @@ export async function readMailchimp(env: Env): Promise<MailchimpSummary> {
     ),
     get<ScheduledReply>(
       'campaigns?status=schedule&sort_field=send_time&sort_dir=ASC&count=10' +
-        '&fields=campaigns.settings.subject_line,campaigns.settings.title,campaigns.send_time,campaigns.recipients.recipient_count',
+        '&fields=campaigns.type,campaigns.rss_opts.feed_url,campaigns.rss_opts.frequency,campaigns.rss_opts.last_sent,' +
+        'campaigns.settings.subject_line,campaigns.settings.title,campaigns.send_time,campaigns.recipients.recipient_count',
     ).catch((e: unknown) => (console.error(e), null)),
     // An account without SMS answers with an error; the emails still show.
     get<SmsReply>('sms-campaigns?count=1000&fields=sms_campaigns.status,sms_campaigns.send_time,sms_campaigns.recipient_count').catch(
@@ -122,7 +144,8 @@ export async function readMailchimp(env: Env): Promise<MailchimpSummary> {
     )
     for (const c of orphans) c.rss_opts = parents.campaigns.find((p) => p.id === c.parent_campaign_id)?.rss_opts
   }
-  const feedUrls = [...new Set(sent.campaigns.flatMap((c) => (c.type === 'rss' && c.rss_opts?.feed_url ? [c.rss_opts.feed_url] : [])))]
+  const upcoming = scheduled?.campaigns ?? []
+  const feedUrls = [...new Set([...sent.campaigns, ...upcoming].flatMap((c) => (c.type === 'rss' && c.rss_opts?.feed_url ? [c.rss_opts.feed_url] : [])))]
   const feeds = new Map(await Promise.all(feedUrls.map(async (url) => [url, await readFeed(url)] as const)))
   const blogNames = nameBlogEmails(sent.campaigns, feeds)
 
@@ -139,8 +162,8 @@ export async function readMailchimp(env: Env): Promise<MailchimpSummary> {
       clickRate: c.report_summary?.click_rate ?? null,
     })),
     texts: sms && sentTexts(sms),
-    scheduledEmails: (scheduled?.campaigns ?? []).map((c) => ({
-      name: c.settings.subject_line || c.settings.title || '(no subject)',
+    scheduledEmails: upcoming.map((c) => ({
+      name: nameScheduledBlog(c, feeds) ?? (c.settings.subject_line || c.settings.title || '(no subject)'),
       sendAt: c.send_time,
       recipients: c.recipients?.recipient_count ?? 0,
     })),

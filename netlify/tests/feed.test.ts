@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { blogLabel, parseFeed } from '../lib/feed'
-import { nameBlogEmails } from '../functions/mailchimp-summary'
+import { nameBlogEmails, nameScheduledBlog } from '../functions/mailchimp-summary'
 
 const rss = `<?xml version="1.0"?><rss><channel><title>TS9 blog</title>
   <item><title><![CDATA[Kitchen remodel costs & timelines]]></title><pubDate>Mon, 14 Dec 2026 15:00:00 GMT</pubDate></item>
@@ -51,5 +51,31 @@ describe('nameBlogEmails', () => {
       // Its week before had no posts in the feed.
       'Blog email',
     ])
+  })
+})
+
+describe('nameScheduledBlog', () => {
+  const feed = 'https://ts9.example/feed'
+  const feeds = new Map([[feed, parseFeed(rss)]])
+  const now = Date.parse('2026-12-18T12:00:00Z')
+  const scheduled = (last_sent?: string) => ({
+    type: 'rss',
+    rss_opts: { feed_url: feed, frequency: 'weekly', last_sent },
+    settings: { subject_line: 'New blogs' },
+    send_time: '2026-12-21T14:00:00Z',
+  })
+
+  it('names it after the posts published since the blog email last went out', () => {
+    expect(nameScheduledBlog(scheduled('2026-12-01T14:00:00Z'), feeds, now)).toBe('Blog: Kitchen remodel costs & timelines + 1 more')
+    expect(nameScheduledBlog(scheduled('2026-12-10T14:00:00Z'), feeds, now)).toBe('Blog: Kitchen remodel costs & timelines')
+  })
+
+  it('says it is waiting when nothing new has been posted, and leaves other emails alone', () => {
+    expect(nameScheduledBlog(scheduled('2026-12-15T14:00:00Z'), feeds, now)).toBe('Blog email · waiting for a new post')
+    expect(nameScheduledBlog({ settings: { subject_line: 'Holiday hours' }, send_time: '2026-12-21T14:00:00Z' }, feeds, now)).toBeNull()
+  })
+
+  it('looks back over its schedule when Mailchimp gives no last send', () => {
+    expect(nameScheduledBlog(scheduled(), feeds, now)).toBe('Blog: Kitchen remodel costs & timelines')
   })
 })
