@@ -255,6 +255,22 @@ describe('mailchimp summary', () => {
     })
   })
 
+  it('names blog emails after their posts, finding the feed on the RSS campaign that sent them', async () => {
+    stub()
+    const original = globalThis.fetch
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      const ok = (data: unknown) => new Response(JSON.stringify(data), { status: 200 })
+      if (url.includes('type=rss')) return ok({ campaigns: [{ id: 'parent', rss_opts: { feed_url: 'https://ts9.example/feed', frequency: 'weekly' } }] })
+      if (url === 'https://ts9.example/feed')
+        return new Response('<rss><channel><item><title>Deck ideas</title><pubDate>2026-12-06T10:00:00Z</pubDate></item></channel></rss>')
+      if (url.includes('status=sent'))
+        return ok({ campaigns: [{ type: 'rss', parent_campaign_id: 'parent', settings: { subject_line: 'New blogs' }, send_time: '2026-12-07T18:00:00Z', emails_sent: 8 }] })
+      return original(url, init)
+    })
+    const body = await (await handleMailchimp(ask(token('aal2')), { ...env, MAILCHIMP_API_KEY: 'abc-us22' })).json()
+    expect((body as { campaigns: { subject: string }[] }).campaigns[0].subject).toBe('Blog: Deck ideas')
+  })
+
   it('still shows the emails when the account has no texts', async () => {
     stub(true, false)
     vi.spyOn(console, 'error').mockImplementation(() => {})
