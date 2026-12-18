@@ -1,12 +1,25 @@
 import { json, teamMember, type Env } from '../lib/server'
-import type { MailchimpSummary, ScheduledSend, TextSend } from '../../src/lib/mailchimp'
+import { blogLabel, readFeed, type Post } from '../lib/feed'
+import type { MailchimpCampaign, MailchimpSummary, ScheduledSend, TextSend } from '../../src/lib/mailchimp'
 
 interface ListsReply {
   lists: { stats: { member_count: number; total_contacts: number } }[]
 }
 
+interface RssOpts {
+  feed_url?: string
+  frequency?: string
+}
+
+interface RssParentsReply {
+  campaigns: { id: string; rss_opts?: RssOpts }[]
+}
+
 interface CampaignsReply {
   campaigns: {
+    type?: string
+    parent_campaign_id?: string
+    rss_opts?: RssOpts
     settings: { subject_line?: string; title?: string }
     send_time: string
     emails_sent: number
@@ -40,6 +53,27 @@ export function sentTexts(reply: SmsReply, now = Date.now()): TextSend[] {
     .map(({ sentAt, texts }) => ({ sentAt, texts }))
 }
 
+const DAY = 86_400_000
+const EVERY: Record<string, number> = { daily: DAY, weekly: 7 * DAY, monthly: 31 * DAY }
+
+/**
+ * Blog (RSS) emails all share one subject, so each is named after the posts it carried: those published after
+ * the blog email before it, or within its schedule's day, week or month for the oldest one listed.
+ */
+export function nameBlogEmails(
+  campaigns: CampaignsReply['campaigns'],
+  feeds: Map<string, Post[]>,
+): (string | null)[] {
+  return campaigns.map((c, i) => {
+    const feed = c.type === 'rss' ? c.rss_opts?.feed_url : undefined
+    if (!feed) return null
+    const at = Date.parse(c.send_time)
+    const before = campaigns.slice(i + 1).find((o) => o.type === 'rss' && o.rss_opts?.feed_url === feed)
+    const from = before ? Date.parse(before.send_time) : at - (EVERY[c.rss_opts?.frequency ?? ''] ?? 7 * DAY)
+    return blogLabel((feeds.get(feed) ?? []).filter((p) => p.at > from && p.at <= at))
+  })
+}
+
 /** Texts set to go out, soonest first. */
 export function scheduledTexts(reply: SmsReply, now = Date.now()): ScheduledSend[] {
   return (reply.sms_campaigns ?? [])
@@ -67,7 +101,8 @@ export async function readMailchimp(env: Env): Promise<MailchimpSummary> {
     get<ListsReply>('lists?count=1&include_total_contacts=true&fields=lists.stats.member_count,lists.stats.total_contacts'),
     get<CampaignsReply>(
       'campaigns?status=sent&sort_field=send_time&sort_dir=DESC&count=10' +
-        '&fields=campaigns.settings.subject_line,campaigns.settings.title,campaigns.send_time,campaigns.emails_sent,campaigns.report_summary',
+        '&fields=campaigns.type,campaigns.parent_campaign_id,campaigns.rss_opts.feed_url,campaigns.rss_opts.frequency,' +
+        'campaigns.settings.subject_line,campaigns.settings.title,campaigns.send_time,campaigns.emails_sent,campaigns.report_summary',
     ),
     get<ScheduledReply>(
       'campaigns?status=schedule&sort_field=send_time&sort_dir=ASC&count=10' +
@@ -79,13 +114,25 @@ export async function readMailchimp(env: Env): Promise<MailchimpSummary> {
     ),
   ])
 
+  // A sent blog email may carry its feed itself, or leave it on the RSS campaign that sends it.
+  const orphans = sent.campaigns.filter((c) => c.type === 'rss' && !c.rss_opts?.feed_url && c.parent_campaign_id)
+  if (orphans.length) {
+    const parents = await get<RssParentsReply>('campaigns?type=rss&count=50&fields=campaigns.id,campaigns.rss_opts.feed_url,campaigns.rss_opts.frequency').catch(
+      (e: unknown) => (console.error(e), { campaigns: [] }),
+    )
+    for (const c of orphans) c.rss_opts = parents.campaigns.find((p) => p.id === c.parent_campaign_id)?.rss_opts
+  }
+  const feedUrls = [...new Set(sent.campaigns.flatMap((c) => (c.type === 'rss' && c.rss_opts?.feed_url ? [c.rss_opts.feed_url] : [])))]
+  const feeds = new Map(await Promise.all(feedUrls.map(async (url) => [url, await readFeed(url)] as const)))
+  const blogNames = nameBlogEmails(sent.campaigns, feeds)
+
   const stats = lists.lists[0]?.stats
   return {
     configured: true,
     contacts: stats?.total_contacts ?? 0,
     emailSubscribers: stats?.member_count ?? 0,
-    campaigns: sent.campaigns.map((c) => ({
-      subject: c.settings.subject_line || c.settings.title || '(no subject)',
+    campaigns: sent.campaigns.map((c, i): MailchimpCampaign => ({
+      subject: blogNames[i] ?? (c.settings.subject_line || c.settings.title || '(no subject)'),
       sentAt: c.send_time,
       recipients: c.emails_sent,
       openRate: c.report_summary?.open_rate ?? null,
