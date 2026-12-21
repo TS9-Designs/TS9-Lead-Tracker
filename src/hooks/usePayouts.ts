@@ -3,12 +3,13 @@ import { supabase } from '../lib/supabase'
 import { fromPayoutRow, type Payout, type PayoutRow } from '../lib/bonus'
 
 /** Bonus payouts, kept up to date as either person records or removes one. Empty if the table isn't there yet. */
-export function usePayouts() {
+export function usePayouts(enabled = true) {
   const [payouts, setPayouts] = useState<Payout[]>([])
   const [loaded, setLoaded] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
+    if (!enabled) return
     let active = true
     void supabase
       .from('bonus_payouts')
@@ -20,7 +21,8 @@ export function usePayouts() {
         setLoaded(true)
       })
     const channel = supabase
-      .channel('bonus-payouts')
+      // Its own name, as the bonus card and the bell each listen.
+      .channel(`bonus-payouts-${Math.random().toString(36).slice(2)}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'bonus_payouts' }, (p) => {
         if (p.eventType === 'DELETE') {
           const id = (p.old as { id: string }).id
@@ -35,7 +37,7 @@ export function usePayouts() {
       active = false
       void supabase.removeChannel(channel)
     }
-  }, [])
+  }, [enabled])
 
   const record = useCallback(async (amount: number, paidOn: string, note: string) => {
     const { data, error } = await supabase.from('bonus_payouts').insert({ amount, paid_on: paidOn, note: note.trim() }).select().single()
@@ -46,6 +48,14 @@ export function usePayouts() {
     const next = fromPayoutRow(data as PayoutRow)
     setPayouts((cur) => (cur.some((x) => x.id === next.id) ? cur : [next, ...cur]))
     setError(null)
+    // Tell the person earning the bonus. The server checks the payout and sends each one once.
+    const { data: s } = await supabase.auth.getSession()
+    if (s.session)
+      void fetch('/api/notify-payout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${s.session.access_token}` },
+        body: JSON.stringify({ payoutId: next.id }),
+      }).catch(() => {})
     return true
   }, [])
 
