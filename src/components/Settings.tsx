@@ -1,15 +1,15 @@
 import { useId, useState, type ReactNode } from 'react'
 import type { usePush } from '../hooks/usePush'
 import { SECTIONS, type Prefs, type Section } from '../hooks/usePrefs'
-import type { Theme } from '../hooks/useTheme'
+import type { ThemeChoice } from '../hooks/useTheme'
 import { SetPassword } from './SetPassword'
 import { PageHeader } from './PageHeader'
 
 interface Props {
   prefs: Prefs
   onChange: (patch: Partial<Prefs>) => void
-  theme: Theme
-  onToggleTheme: () => void
+  theme: ThemeChoice
+  onTheme: (t: ThemeChoice) => void
   email: string
   onSignOut: () => void
   push: ReturnType<typeof usePush>
@@ -35,7 +35,7 @@ function Choice<T extends string>({ label, value, options, onPick }: { label: st
             key={v}
             aria-pressed={v === value}
             onClick={() => v !== value && onPick(v)}
-            className="cursor-pointer rounded-button px-3 py-1 text-muted hover:text-fg aria-pressed:bg-line aria-pressed:font-semibold aria-pressed:text-fg"
+            className="min-h-11 cursor-pointer rounded-button px-3 py-1 text-muted md:min-h-0 hover:text-fg aria-pressed:bg-line aria-pressed:font-semibold aria-pressed:text-fg"
           >
             {text}
           </button>
@@ -47,9 +47,16 @@ function Choice<T extends string>({ label, value, options, onPick }: { label: st
 
 function Check({ label, checked, onChange }: { label: string; checked: boolean; onChange: (on: boolean) => void }) {
   return (
-    <label className="flex w-full cursor-pointer items-center justify-between gap-3">
+    <label className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 md:min-h-0">
       {label}
-      <input type="checkbox" className="size-4 accent-[var(--accent)]" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      {/* A switch, as on a phone. The real checkbox lies over it, invisible, for taps, the keyboard and screen readers. */}
+      <span className="relative inline-flex shrink-0">
+        <input type="checkbox" role="switch" className="peer absolute inset-0 m-0 cursor-pointer opacity-0" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none h-7 w-12 rounded-full bg-line-strong transition-colors after:absolute after:left-0.5 after:top-0.5 after:size-6 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:bg-good peer-checked:after:translate-x-5 peer-focus-visible:ring-2 peer-focus-visible:ring-fg peer-focus-visible:ring-offset-2 md:h-5 md:w-9 md:after:size-4 md:peer-checked:after:translate-x-4"
+        />
+      </span>
     </label>
   )
 }
@@ -90,7 +97,7 @@ function Alerts({ push }: { push: ReturnType<typeof usePush> }) {
 }
 
 /** Appearance, what shows on the dashboard, and the account. Saved as soon as it changes. */
-export function Settings({ prefs, onChange, theme, onToggleTheme, email, onSignOut, push }: Props) {
+export function Settings({ prefs, onChange, theme, onTheme, email, onSignOut, push }: Props) {
   const show = (s: Section, on: boolean) =>
     onChange({ hidden: on ? prefs.hidden.filter((h) => h !== s) : [...prefs.hidden, s] })
 
@@ -99,7 +106,7 @@ export function Settings({ prefs, onChange, theme, onToggleTheme, email, onSignO
       <PageHeader title="Settings" />
 
       <Group title="Appearance">
-        <Choice label="Theme" value={theme} options={[['light', 'Light'], ['dark', 'Dark']]} onPick={onToggleTheme} />
+        <Choice label="Theme" value={theme} options={[['light', 'Light'], ['dark', 'Dark'], ['system', 'Match device']]} onPick={onTheme} />
         <Choice label="Open the tracker on" value={prefs.startView} options={[['home', 'Dashboard'], ['month', 'Leads']]} onPick={(startView) => onChange({ startView })} />
       </Group>
 

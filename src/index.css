@@ -236,12 +236,11 @@ html[data-transition='page']::view-transition-new(page) {
   }
 }
 
-/* Safari on a phone zooms the page into any field with text under 16px. Pickers outside the lead window stay
-   small: the stage pill on each row of the Leads page is one. */
+/* Safari on a phone zooms the page into any field or picker with text under 16px. */
 @media (pointer: coarse) {
   input,
   textarea,
-  .lead-window select {
+  select {
     font-size: max(1rem, 16px);
   }
 }
@@ -255,5 +254,12 @@ html[data-transition='page']::view-transition-new(page) {
   }
   .lead-window :is(.btn, .field, .quiet) {
     min-height: 44px;
+  }
+}
+
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
   }
 }

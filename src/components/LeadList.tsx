@@ -106,12 +106,14 @@ export function LeadList({ leads, monthLeads, updates, query, me, onUpdate, onOp
         </div>
         <div className="col-start-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 md:contents">
           <label
-            className="relative z-10 inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-button py-0.5 pl-2 pr-1 md:col-start-4 md:row-start-1"
+            className="relative z-10 inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-button py-0.5 pl-2 pr-1 has-focus-visible:ring-2 has-focus-visible:ring-fg md:col-start-4 md:row-start-1"
             style={{ background: `color-mix(in srgb, ${STAGE_COLOR[l.stage]} 30%, var(--surface))` }}
           >
             <span className="size-2 shrink-0 rounded-full" style={{ background: STAGE_COLOR[l.stage] }} aria-hidden="true" />
+            <span className="pr-1 text-caption font-medium text-fg" aria-hidden="true">{l.stage}</span>
+            {/* The picker lies over the label, invisible, at a size Safari on a phone does not zoom into. */}
             <select
-              className="cursor-pointer appearance-none bg-transparent pr-1 text-caption [field-sizing:content] font-medium text-fg outline-none"
+              className="absolute inset-0 w-full cursor-pointer appearance-none text-base opacity-0"
               aria-label={`Stage for ${l.name}`}
               value={l.stage}
               onChange={(e) => onUpdate(l.id, stagePatch(l, e.target.value as Stage))}
@@ -165,7 +167,7 @@ export function LeadList({ leads, monthLeads, updates, query, me, onUpdate, onOp
 
   return (
     <>
-      <div className="mt-5 flex gap-6 overflow-x-auto border-b border-line text-small" role="group" aria-label="Stage">
+      <div className="scrollbar-none mt-5 flex gap-6 overflow-x-auto border-b border-line text-small max-md:pr-10 max-md:[mask-image:linear-gradient(to_right,#000_calc(100%-2.5rem),transparent)]" role="group" aria-label="Stage">
         {tabs.map((t) => (
           <button
             key={t}

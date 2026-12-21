@@ -1,7 +1,9 @@
 import { useState, type ComponentProps } from 'react'
 import { monthLabel, shiftMonth, summarize, type Lead, type ProgressEntry } from '../lib/leads'
+import { useIsPhone } from '../hooks/useIsPhone'
 import { AddLead } from './AddLead'
 import { HowItWorks } from './HowItWorks'
+import { Icon } from './Icon'
 import { LeadList } from './LeadList'
 import { OpenRequests } from './OpenRequests'
 import { Bone } from './Bone'
@@ -29,6 +31,7 @@ const arrow = 'size-8 cursor-pointer rounded-button text-muted hover:bg-soft hov
 export function LeadsPage({ loaded, month, onMonth, leads, updates, me, onOpen, adding, onAdd, onUpdate }: Props) {
   const [query, setQuery] = useState('')
   const [showAdd, setShowAdd] = useState(adding)
+  const phone = useIsPhone()
 
   return (
     <>
@@ -36,14 +39,18 @@ export function LeadsPage({ loaded, month, onMonth, leads, updates, me, onOpen, 
         title="Leads"
         actions={
           <>
-            <input
-              type="search"
-              aria-label="Search leads"
-              placeholder="Search name, phone or town"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              className="field min-w-0 flex-1 rounded-button px-4 md:w-72 md:flex-none"
-            />
+            <label className="relative flex min-w-0 flex-1 items-center md:w-72 md:flex-none">
+              <span className="pointer-events-none absolute left-3.5 text-muted" aria-hidden="true"><Icon name="search" /></span>
+              <input
+                type="search"
+                aria-label="Search leads"
+                // The full hint does not fit beside Add lead on a small phone.
+                placeholder={phone ? 'Search leads' : 'Search name, phone or town'}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                className="field w-full min-w-0 rounded-button pl-10 pr-4"
+              />
+            </label>
             <button className="btn btn-primary shrink-0" aria-expanded={showAdd} onClick={() => setShowAdd((v) => !v)}>
               {showAdd ? 'Close' : 'Add lead'}
             </button>

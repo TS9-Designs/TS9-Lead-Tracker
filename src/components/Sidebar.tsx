@@ -46,13 +46,13 @@ export function Sidebar({ page, account, summary, bell }: Props) {
         </div>
       </header>
 
-      <nav aria-label="Sections" className="fixed inset-x-5 bottom-[calc(env(safe-area-inset-bottom)+14px)] z-20 flex justify-between rounded-full bg-fg p-2 shadow-lg md:hidden">
+      <nav aria-label="Sections" className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+12px)] z-20 flex justify-between rounded-full bg-fg p-1.5 shadow-lg min-[400px]:inset-x-5 md:hidden">
         {PAGES.filter((p) => p.tab).map((p) => (
           <Link
             key={p.page}
             href={pathFor(p.page)}
             aria-current={current(p.page)}
-            className="flex min-h-11 min-w-0 flex-1 items-center justify-center rounded-full px-1 text-caption text-bg/75 no-underline aria-[current=page]:bg-bg aria-[current=page]:font-semibold aria-[current=page]:text-fg"
+            className="flex min-h-11 min-w-0 flex-1 items-center justify-center rounded-full px-0.5 text-caption text-bg/75 no-underline aria-[current=page]:bg-bg aria-[current=page]:font-semibold aria-[current=page]:text-fg"
           >
             {p.short ?? p.label}
           </Link>
