@@ -90,7 +90,7 @@ test('the texts card can be hidden in Settings', async ({ page }) => {
   const { db } = await fakeSupabase(page)
   Object.assign(db.leads[0], { source: 'SMS reply', lead_date: today })
   await page.goto('/settings')
-  await page.getByRole('checkbox', { name: 'Texts' }).uncheck()
+  await page.getByRole('switch', { name: 'Texts' }).uncheck()
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'The details' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Texts', exact: true })).toHaveCount(0)

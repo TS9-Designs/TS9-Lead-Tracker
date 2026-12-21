@@ -90,7 +90,7 @@ export default function App() {
   const ready = approved === true && aal?.current === 'aal2'
   const { leads, updates, requests, history, undo, restore, ask, resolve, loaded, error, clearError, update, add, remove, addUpdate, editUpdate, removeUpdate } = useLeads(ready ? session : null)
   const others = usePresence(ready ? session : null)
-  const { theme, toggle: toggleTheme } = useTheme()
+  const { choice: themeChoice, choose: chooseTheme } = useTheme()
   const team = useMemo(() => [...new Set([session?.user.email, ...others.map((o) => o.email)].filter((e): e is string => !!e))], [session, others])
   const { names, members, setMyName } = useNames(ready ? userEmail : null)
   const avatars = useAvatars(ready ? userEmail : null, ready ? team : [])
@@ -202,8 +202,8 @@ export default function App() {
             <Settings
               prefs={prefs}
               onChange={changePrefs}
-              theme={theme}
-              onToggleTheme={toggleTheme}
+              theme={themeChoice}
+              onTheme={chooseTheme}
               email={session.user.email ?? ''}
               onSignOut={() => void signOut()}
               push={push}
