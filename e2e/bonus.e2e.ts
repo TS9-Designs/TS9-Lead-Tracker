@@ -42,3 +42,18 @@ test('marketing sees their bonus and the payouts, but cannot record or remove on
   await expect(card).toContainText('Part of November')
   await expect(card.getByRole('button')).toHaveCount(0)
 })
+
+test('the person earning the bonus hears in the bell when it is paid, and the notice leads to the bonus card', async ({ page }) => {
+  const { db } = await fakeSupabase(page, { myRole: 'marketing', teammates: [{ email: 'nadif@example.com', name: 'Nadif', role: 'owner' }] })
+  Object.assign(db.leads[0], paidLead)
+  db.bonus_payouts.push({ id: 'p1', amount: 300, paid_on: '2026-12-01', note: 'November bonus', paid_by: 'nadif@example.com', created_at: new Date().toISOString() })
+  await page.goto('/leads')
+
+  await page.getByRole('button', { name: 'Notifications', exact: true }).click()
+  const bell = page.getByRole('region', { name: 'Notifications' })
+  const notice = bell.getByRole('button', { name: /Nadif paid your bonus: \$300/ })
+  await expect(notice).toContainText('November bonus')
+  await notice.click()
+  await expect(page).toHaveURL(/\/$/)
+  await expect(page.getByRole('region', { name: 'Your bonus' })).toBeVisible()
+})

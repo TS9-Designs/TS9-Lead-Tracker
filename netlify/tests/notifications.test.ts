@@ -52,4 +52,12 @@ describe('notifications', () => {
     expect(unreadCount(list, '2026-12-14T09:00:00Z')).toBe(2)
     expect(unreadCount(list, null)).toBe(0)
   })
+
+  it('tells the person earning the bonus when someone else pays some of it, and nobody else', () => {
+    const payout = { id: 'p1', amount: 500, paidOn: '2026-12-14', note: 'November bonus', paidBy: NADIF, createdAt: '2026-12-14T11:45:00Z' }
+    const mine = noticesFor(ME, leads, [], [], now, [payout], true)
+    expect(mine).toEqual([{ id: 'payout-p1', at: payout.createdAt, leadId: '', leadName: '', kind: 'payout', from: NADIF, body: 'November bonus', amount: 500 }])
+    expect(noticesFor(ME, leads, [], [], now, [payout], false)).toEqual([])
+    expect(noticesFor(NADIF, leads, [], [], now, [payout], true)).toEqual([])
+  })
 })

@@ -26,7 +26,8 @@ import { useNames } from './hooks/useNames'
 import { useAal } from './hooks/useAal'
 import { useToday } from './hooks/useToday'
 import { usePresence } from './hooks/usePresence'
-import { MembersContext, NamesContext, TeamContext } from './lib/team'
+import { MembersContext, NamesContext, TeamContext, roleOf } from './lib/team'
+import { usePayouts } from './hooks/usePayouts'
 import { RequestsContext } from './lib/requestsContext'
 import { useTheme } from './hooks/useTheme'
 import { usePrefs } from './hooks/usePrefs'
@@ -137,7 +138,12 @@ export default function App() {
   )
   // Ready once the deletion is in the history, which is what undoing restores from.
   const undoable = gone ? recentlyDeleted(history, leads).find((d) => d.lead.id === gone.id) : undefined
-  const notices = useMemo(() => (userEmail ? noticesFor(userEmail, leads, requests, history) : []), [userEmail, leads, requests, history])
+  const { payouts } = usePayouts(!!ready)
+  const earnsBonus = roleOf(userEmail, members) === 'marketing'
+  const notices = useMemo(
+    () => (userEmail ? noticesFor(userEmail, leads, requests, history, undefined, payouts, earnsBonus) : []),
+    [userEmail, leads, requests, history, payouts, earnsBonus],
+  )
 
   if (!configured)
     return <p className="mx-auto mt-24 max-w-md px-4 text-muted">Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY (see README).</p>

@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { money } from '../lib/leads'
 import { isNew, unreadCount, type Notice } from '../lib/notifications'
+import { navigate } from '../lib/router'
 import { useNameOf } from '../lib/team'
 import { Avatar } from './Avatar'
 import { Link } from './Link'
@@ -112,17 +113,21 @@ export function Notifications({ notices, seenAt, onSeen, onOpen, photos, offerAl
                       className={`flex w-full cursor-pointer items-start gap-3 px-4 py-3 text-left text-small hover:bg-soft ${fresh ? 'bg-accent-soft' : ''}`}
                       onClick={() => {
                         setOpen(false)
-                        onOpen(n.leadId)
+                        // A payout belongs to no lead: its place is the bonus card on Home.
+                        if (n.leadId) onOpen(n.leadId)
+                        else navigate('/')
                       }}
                     >
-                      {n.kind === 'payment' ? (
-                        <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-good/15 text-body">💸</span>
+                      {n.kind === 'payment' || n.kind === 'payout' ? (
+                        <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-good/15 text-body">{n.kind === 'payout' ? '💰' : '💸'}</span>
                       ) : (
                         <Avatar email={n.from} url={photos[n.from.toLowerCase()]} className="size-8 text-caption" />
                       )}
                       <span className="min-w-0 flex-1">
                         <span className="block">
-                          {n.kind === 'payment' ? (
+                          {n.kind === 'payout' ? (
+                            <><b className="font-semibold">{who}</b> paid your bonus: <b className="font-semibold">{money(n.amount ?? 0)}</b></>
+                          ) : n.kind === 'payment' ? (
                             <><b className="font-semibold">{n.leadName}</b> paid <b className="font-semibold">{money(n.amount ?? 0)}</b></>
                           ) : n.kind === 'done' ? (
                             <><b className="font-semibold">{who}</b> did your request on <b className="font-semibold">{n.leadName}</b></>

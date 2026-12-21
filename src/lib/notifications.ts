@@ -1,13 +1,15 @@
 import type { HistoryEntry } from './history'
+import type { Payout } from './bonus'
 import type { Lead, Payment } from './leads'
 import type { LeadRequest } from './requests'
 
 export interface Notice {
   id: string
   at: string
+  /** Empty for a bonus payout, which belongs to no lead. */
   leadId: string
   leadName: string
-  kind: 'request' | 'done' | 'payment'
+  kind: 'request' | 'done' | 'payment' | 'payout'
   /** Who it came from. */
   from: string
   /** The request's text, or the amount paid. */
@@ -34,9 +36,18 @@ function paid(e: HistoryEntry): number {
 
 /**
  * What `me` should hear about from the last 30 days, newest first: what others asked or @'d them about,
- * their own requests someone else marked done, and payments someone else logged.
+ * their own requests someone else marked done, payments someone else logged, and, for the person earning the
+ * bonus, payouts of it.
  */
-export function noticesFor(me: string, leads: Lead[], requests: LeadRequest[], history: HistoryEntry[], now = Date.now()): Notice[] {
+export function noticesFor(
+  me: string,
+  leads: Lead[],
+  requests: LeadRequest[],
+  history: HistoryEntry[],
+  now = Date.now(),
+  payouts: Payout[] = [],
+  earnsBonus = false,
+): Notice[] {
   const since = now - 30 * 864e5
   const names = new Map(leads.map((l) => [l.id, l.name || '(no name)']))
   const out: Notice[] = []
@@ -54,6 +65,10 @@ export function noticesFor(me: string, leads: Lead[], requests: LeadRequest[], h
     if (leadName && amount > 0 && e.changedBy && !same(e.changedBy, me))
       out.push({ id: `payment-${e.id}`, at: e.changedAt, leadId: e.leadId, leadName, kind: 'payment', from: e.changedBy, body: '', amount })
   }
+  if (earnsBonus)
+    for (const p of payouts)
+      if (!same(p.paidBy, me))
+        out.push({ id: `payout-${p.id}`, at: p.createdAt, leadId: '', leadName: '', kind: 'payout', from: p.paidBy, body: p.note, amount: p.amount })
   return out.filter((n) => Date.parse(n.at) >= since).sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 50)
 }
 
