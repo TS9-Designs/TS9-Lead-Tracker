@@ -20,18 +20,40 @@ export interface Notice {
 const same = (a: string | null, b: string) => !!a && a.toLowerCase() === b.toLowerCase()
 const amountOf = (p: Payment) => Number(p.amount) || 0
 
-/** Payments added in one change, by the amount added; a removed or edited payment is not news. */
-function paid(e: HistoryEntry): number {
-  const step = e.changes.payments as { from: Payment[] | null; to: Payment[] | null } | undefined
-  if (e.action !== 'changed' || !step) return 0
-  const before = (step.from ?? []).map(amountOf)
-  let added = 0
-  for (const a of (step.to ?? []).map(amountOf)) {
-    const i = before.indexOf(a)
-    if (i >= 0) before.splice(i, 1)
-    else added += a
+/**
+ * What a change to a lead's payments brought in that nobody has been told about. `seen` holds the amounts
+ * already announced and `before` the total before the change. Only a rise in the total counts, and only up to
+ * the amounts not announced before, so a payment taken away and put back, or lowered and raised again, is not
+ * news twice. Gives back the amounts to remember from now on.
+ */
+export function newMoney(seen: number[], before: number, after: Payment[]): { amount: number; seen: number[] } {
+  const left = [...seen]
+  const fresh: number[] = []
+  for (const a of after.map(amountOf)) {
+    const i = left.indexOf(a)
+    if (i >= 0) left.splice(i, 1)
+    else if (a > 0) fresh.push(a)
   }
-  return added
+  const gain = after.reduce((t, p) => t + amountOf(p), 0) - before
+  const amount = Math.min(gain, fresh.reduce((t, a) => t + a, 0))
+  return amount > 0 ? { amount, seen: [...seen, ...fresh] } : { amount: 0, seen }
+}
+
+type PaymentStep = { from: Payment[] | null; to: Payment[] | null }
+
+/** The money each history entry brought in, by entry id, walking each lead's payment changes oldest first. */
+function paidByEntry(history: HistoryEntry[]): Map<string, number> {
+  const seen = new Map<string, number[]>()
+  const out = new Map<string, number>()
+  for (const e of [...history].sort((a, b) => Date.parse(a.changedAt) - Date.parse(b.changedAt))) {
+    const step = e.changes.payments as PaymentStep | undefined
+    if (e.action !== 'changed' || !step) continue
+    const from = step.from ?? []
+    const r = newMoney(seen.get(e.leadId) ?? from.map(amountOf), from.reduce((t, p) => t + amountOf(p), 0), step.to ?? [])
+    seen.set(e.leadId, r.seen)
+    if (r.amount > 0) out.set(e.id, r.amount)
+  }
+  return out
 }
 
 /**
@@ -59,9 +81,10 @@ export function noticesFor(
     if (same(r.from, me) && r.doneAt && r.doneBy && !same(r.doneBy, me))
       out.push({ id: `done-${r.id}`, at: r.doneAt, leadId: r.leadId, leadName, kind: 'done', from: r.doneBy, body: r.body })
   }
+  const paid = paidByEntry(history)
   for (const e of history) {
     const leadName = names.get(e.leadId)
-    const amount = paid(e)
+    const amount = paid.get(e.id) ?? 0
     if (leadName && amount > 0 && e.changedBy && !same(e.changedBy, me))
       out.push({ id: `payment-${e.id}`, at: e.changedAt, leadId: e.leadId, leadName, kind: 'payment', from: e.changedBy, body: '', amount })
   }

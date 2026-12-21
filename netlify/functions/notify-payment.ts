@@ -1,17 +1,17 @@
 import { firstName } from '../../src/lib/requests'
-import { money } from '../../src/lib/leads'
+import { money, type Payment } from '../../src/lib/leads'
+import { newMoney } from '../../src/lib/notifications'
 import { paymentEmail } from '../lib/payment-email'
 import { pushTo } from '../lib/push'
 import { clip, json, rest, teamEmail, type Env } from '../lib/server'
 
-interface LeadRow { id: string; name: string | null; rate: number | null; payments: { amount?: unknown }[] | null }
+interface LeadRow { id: string; name: string | null; rate: number | null; payments: Payment[] | null }
 interface Member { email: string; name?: string | null; role?: 'owner' | 'marketing' | null }
-
-const totalOf = (l: LeadRow) => (l.payments ?? []).reduce((a, p) => a + (Number(p.amount) || 0), 0)
 
 /**
  * Emails the rest of the team when a lead's payments go up. The amount comes from the database, not the
- * caller, and payment_notices remembers what was announced, so each payment is emailed once.
+ * caller, and payment_notices remembers the total and the amounts announced, so each payment is emailed once,
+ * even if it is taken away and put back.
  */
 export async function handlePayment(req: Request, env: Env): Promise<Response> {
   if (req.method !== 'POST') return json(405, { error: 'POST only' })
@@ -29,18 +29,21 @@ export async function handlePayment(req: Request, env: Env): Promise<Response> {
 
   const [lead] = await rest<LeadRow[]>(env, 'GET', `leads?select=id,name,rate,payments&id=eq.${id}`)
   if (!lead) return json(404, { error: 'No such lead' })
-  const total = totalOf(lead)
+  const payments = lead.payments ?? []
+  const total = payments.reduce((a, p) => a + (Number(p.amount) || 0), 0)
 
   // Claim the change before emailing, so two saves at once send one email.
-  const [notice] = await rest<{ total: number }[]>(env, 'GET', `payment_notices?select=total&lead_id=eq.${id}`)
+  const [notice] = await rest<{ total: number; announced: number[] | null }[]>(env, 'GET', `payment_notices?select=total,announced&lead_id=eq.${id}`)
   const before = notice ? Number(notice.total) : 0
   if (total === before) return json(200, { skipped: 'nothing new' })
+  const announced = (notice?.announced ?? []).map(Number)
+  const { amount, seen } = newMoney(announced, before, payments)
   const now = new Date().toISOString()
   const claimed = notice
-    ? await rest<unknown[]>(env, 'PATCH', `payment_notices?lead_id=eq.${id}&total=eq.${before}`, { total, updated_at: now })
-    : await rest<unknown[]>(env, 'POST', 'payment_notices', { lead_id: id, total, updated_at: now }, 'resolution=ignore-duplicates,return=representation')
+    ? await rest<unknown[]>(env, 'PATCH', `payment_notices?lead_id=eq.${id}&total=eq.${before}`, { total, announced: seen, updated_at: now })
+    : await rest<unknown[]>(env, 'POST', 'payment_notices', { lead_id: id, total, announced: seen, updated_at: now }, 'resolution=ignore-duplicates,return=representation')
   if (!claimed.length) return json(200, { skipped: 'already handled' })
-  if (total < before) return json(200, { skipped: 'payment removed' })
+  if (!amount) return json(200, { skipped: total < before ? 'payment removed' : 'announced before' })
 
   const team = await rest<Member[]>(env, 'GET', 'team_members?select=email,name,role')
   const to = team.filter((m) => m.email.toLowerCase() !== sender)
@@ -48,7 +51,7 @@ export async function handlePayment(req: Request, env: Env): Promise<Response> {
 
   const appUrl = (env.APP_URL ?? 'https://tracker.ts9designs.com').replace(/\/+$/, '')
   const senderRow = team.find((m) => m.email.toLowerCase() === sender)
-  const news = { sender: senderRow?.name?.trim() || firstName(sender), lead: clip(lead.name, 120) || 'A client', amount: total - before, total, rate: Number(lead.rate) || 0, appUrl }
+  const news = { sender: senderRow?.name?.trim() || firstName(sender), lead: clip(lead.name, 120) || 'A client', amount, total, rate: Number(lead.rate) || 0, appUrl }
   const pushed = await pushTo(
     env,
     to.map((m) => {
@@ -69,7 +72,7 @@ export async function handlePayment(req: Request, env: Env): Promise<Response> {
   if (!res.ok) {
     console.error('Email failed', res.status, await res.text())
     // Let the next save try again.
-    await rest(env, 'PATCH', `payment_notices?lead_id=eq.${id}&total=eq.${total}`, { total: before }, 'return=minimal')
+    await rest(env, 'PATCH', `payment_notices?lead_id=eq.${id}&total=eq.${total}`, { total: before, announced }, 'return=minimal')
     return json(502, { error: 'Email failed' })
   }
   return json(200, pushed ? { sent: to.length, pushed } : { sent: to.length })
