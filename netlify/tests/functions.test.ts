@@ -371,8 +371,8 @@ describe('payment emails', () => {
   ]
   let sent: Row[][]
   let writes: { method: string; url: string; body: Row }[]
-  const run = (opts: { notice?: number | null; payments?: number[]; claimed?: boolean; user?: string } = {}) => {
-    const { notice = 1000, payments = [1000, 2500], claimed = true, user = 'ts9designs@gmail.com' } = opts
+  const run = (opts: { notice?: number | null; announced?: number[]; payments?: number[]; claimed?: boolean; user?: string } = {}) => {
+    const { notice = 1000, announced = [1000], payments = [1000, 2500], claimed = true, user = 'ts9designs@gmail.com' } = opts
     sent = []
     writes = []
     vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
@@ -386,7 +386,7 @@ describe('payment emails', () => {
       }
       if (u.includes('team_members?select=email&')) return ok([{ email: user }])
       if (u.includes('team_members')) return ok(team)
-      if (u.includes('payment_notices')) return ok(notice === null ? [] : [{ total: notice }])
+      if (u.includes('payment_notices')) return ok(notice === null ? [] : [{ total: notice, announced }])
       return ok([{ id, name: 'Razvan Grigoras', rate: 5, payments: payments.map((amount) => ({ date: '2026-12-01', amount })) }])
     })
     return handlePayment(new Request('https://x/api/notify-payment', { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ leadId: id }) }), payEnv)
@@ -400,7 +400,7 @@ describe('payment emails', () => {
     expect(sent[0][0].text).toContain('Nadif logged it')
     expect(sent[0][0].text).toContain('$3,500 so far')
     expect(sent[0][0].text).toContain('Your bonus from this payment: $125 (5%)')
-    expect(writes[0]).toMatchObject({ method: 'PATCH', body: { total: 3500 } })
+    expect(writes[0]).toMatchObject({ method: 'PATCH', body: { total: 3500, announced: [1000, 2500] } })
     expect(writes[0].url).toContain('total=eq.1000')
   })
   it('announces the whole amount on a lead it has not seen', async () => {
@@ -413,6 +413,12 @@ describe('payment emails', () => {
     await run({ notice: 5000 })
     await run({ claimed: false })
     expect(sent).toHaveLength(0)
+  })
+  it('does not announce a payment again when it is taken away and put back', async () => {
+    // $2,500 was announced, then removed (the total went down to $1,000), and now it is back.
+    expect(await (await run({ notice: 1000, announced: [1000, 2500] })).json()).toEqual({ skipped: 'announced before' })
+    expect(sent).toHaveLength(0)
+    expect(writes[0]).toMatchObject({ body: { total: 3500, announced: [1000, 2500] } })
   })
   it('refuses anyone not on the team', async () => {
     vi.stubGlobal('fetch', async () => new Response('{}', { status: 401 }))

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { HistoryEntry } from '../../src/lib/history'
 import type { Lead } from '../../src/lib/leads'
-import { noticesFor, unreadCount } from '../../src/lib/notifications'
+import { newMoney, noticesFor, unreadCount } from '../../src/lib/notifications'
 import type { LeadRequest } from '../../src/lib/requests'
 
 const ME = 'martin@x.com'
@@ -44,6 +44,24 @@ describe('notifications', () => {
 
   it('only counts money added, not a payment removed or the list reordered', () => {
     expect(noticesFor(ME, leads, [], [pay('h1', [500, 700], [700, 500]), pay('h2', [500], [])], now)).toEqual([])
+  })
+
+  it('does not count a payment again when it is taken away and put back, or lowered and raised again', () => {
+    const at = (h: number) => `2026-12-14T1${h}:00:00Z`
+    const list = noticesFor(ME, leads, [], [
+      pay('h1', [], [2500], { changedAt: at(0) }),
+      pay('h2', [2500], [], { changedAt: at(1) }),
+      pay('h3', [], [2500], { changedAt: at(2) }),
+      pay('h4', [2500], [250], { changedAt: at(3) }),
+      pay('h5', [250], [2500], { changedAt: at(4) }),
+    ], now)
+    expect(list.map((n) => [n.id, n.amount])).toEqual([['payment-h1', 2500]])
+  })
+
+  it('still counts a real payment that comes in after one was corrected down', () => {
+    expect(newMoney([5000], 500, [{ date: '', amount: 500 }, { date: '', amount: 2000 }])).toEqual({ amount: 2000, seen: [5000, 500, 2000] })
+    expect(newMoney([1000], 1000, [{ date: '', amount: 1000 }, { date: '', amount: 1000 }])).toEqual({ amount: 1000, seen: [1000, 1000] })
+    expect(newMoney([1000], 1000, [{ date: '', amount: 1000 }, { date: '', amount: 0 }])).toEqual({ amount: 0, seen: [1000] })
   })
 
   it('counts as new only what came in after the list was last opened', () => {
