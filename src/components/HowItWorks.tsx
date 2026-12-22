@@ -14,6 +14,7 @@ export function HowItWorks() {
             <li>When a client pays, open their lead, click Add a payment, and enter the date and amount. The bonus works itself out.</li>
             <li>To ask Martin or Nadif something about a lead, open it and use Send request, or type @ and their name in a progress update. Either way it stays at the top of their list until they mark it done, and they get an email. All open requests are listed under the leads.</li>
             <li>The bell shows how many requests, @ mentions and client payments came in since you last opened it, and turns a request of yours into news when it is marked done. Opening it on your phone counts on your computer too. To get these as alerts on your phone, even with the tracker closed, turn on Phone alerts in Settings.</li>
+            <li>On a day with calls booked, whoever takes them gets a phone alert and an email at 8am listing each call: the time, the project, what they wrote when booking, the latest update and any price quoted. Calls go to the person looking after the lead, else to the owner.</li>
             <li>When a proposal goes a week with no update, whoever sent it gets a phone alert and an email to follow up, and once more at two weeks. Any update on the lead starts the count again.</li>
             <li>Both of you see changes straight away. Open a lead to see who last changed it.</li>
           </ul>
