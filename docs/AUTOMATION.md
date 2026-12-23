@@ -121,6 +121,18 @@ The Replies page lists what is waiting, oldest first, with the lead's stage and 
 
 How the alert email reaches the endpoint is the one part not built here. Outlook (or the shared mailbox) can forward the alert to an inbound address that runs a small script to fill in the JSON above, such as a Cloudflare Email Worker. Check first that the Microsoft 365 tenant allows automatic forwarding to external addresses; its outbound spam policy can block it.
 
+## 7. Website page (Clarity numbers next to leads)
+
+The Website page shows traffic from Microsoft Clarity beside the leads in the tracker.
+
+1. Run `supabase/migrations/030_site_snapshots.sql` in the Supabase SQL editor.
+2. In Clarity, open the dashboard, pick the dates, and export it as CSV.
+3. In the tracker, open Website and choose Import Clarity CSV. Each date range is saved; importing the same range again replaces it, and earlier imports are listed at the bottom.
+
+Only the totals and lists from the export are saved. Clarity's per-user ids are dropped; sessions are kept only as a count by country. The page notes sessions on local test addresses (127.0.0.1, localhost) and the busiest country, because the team's own visits count as sessions unless a device is marked with `?ts9_internal=1` on the website.
+
+Clarity's export covers only the busiest pages and referrers, so the local-testing figure is a minimum.
+
 ## Rotating a secret
 
 Change the value in Netlify and in Cal.com or Make, then trigger a deploy.

@@ -5,6 +5,7 @@ export type Route =
   | { page: 'months' }
   | { page: 'activity' }
   | { page: 'replies' }
+  | { page: 'website' }
   | { page: 'profile' }
   | { page: 'settings' }
 
@@ -20,6 +21,7 @@ export function parse(pathname: string): Route {
     case 'months':
     case 'activity':
     case 'replies':
+    case 'website':
     case 'profile':
     case 'settings':
       return { page: first }

@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { Activity } from './components/Activity'
 import { Replies } from './components/Replies'
+import { Website } from './components/Website'
+import { useSnapshots } from './hooks/useSnapshots'
 import { AllMonths } from './components/AllMonths'
 import { Login } from './components/Login'
 import { MfaChallenge } from './components/MfaChallenge'
@@ -93,6 +95,7 @@ export default function App() {
   const ready = approved === true && aal?.current === 'aal2'
   const { leads, updates, requests, history, undo, restore, ask, resolve, loaded, error, clearError, update, add, remove, addUpdate, editUpdate, removeUpdate } = useLeads(ready ? session : null)
   const repliesApi = useReplies(ready ? session : null)
+  const siteApi = useSnapshots(ready ? session : null)
   const others = usePresence(ready ? session : null)
   const { choice: themeChoice, choose: chooseTheme } = useTheme()
   const team = useMemo(() => [...new Set([session?.user.email, ...others.map((o) => o.email)].filter((e): e is string => !!e))], [session, others])
@@ -228,6 +231,8 @@ export default function App() {
                 />
               </div>
             </>
+          ) : page === 'website' ? (
+            <Website snapshots={siteApi.snapshots} leads={leads} onSave={siteApi.save} error={siteApi.error} onDismissError={siteApi.clearError} />
           ) : page === 'replies' ? (
             <Replies
               replies={repliesApi.replies}
