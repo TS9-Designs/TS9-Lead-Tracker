@@ -92,7 +92,7 @@ export function etLabel(d: Date): string {
   return `${day}, ${time} ET`
 }
 
-const tokens = (name: string) =>
+export const tokens = (name: string) =>
   name
     .toLowerCase()
     .normalize('NFD')
@@ -133,3 +133,51 @@ export function matchLead(leads: LeadStub[], name: string): LeadStub | null {
 }
 
 export const clip = (s: unknown, n: number) => (typeof s === 'string' ? s.trim().slice(0, n) : '')
+
+export type ReplyMatch = 'thread' | 'name' | 'ambiguous' | 'none'
+
+/**
+ * Which lead a text reply belongs to. A conversation already tied to a lead keeps that lead. Otherwise
+ * the name has to pick out one lead: if several have it, the reply is left for a person to place.
+ */
+export function matchReply(
+  leads: LeadStub[],
+  name: string,
+  threadLeadId: string | null,
+): { match: ReplyMatch; lead: LeadStub | null; candidates: LeadStub[] } {
+  const byThread = threadLeadId ? leads.find((l) => l.id === threadLeadId) : undefined
+  if (byThread) return { match: 'thread', lead: byThread, candidates: [] }
+  const want = tokens(name).join(' ')
+  if (!want) return { match: 'none', lead: null, candidates: [] }
+  const exact = leads.filter((l) => tokens(l.name).join(' ') === want)
+  if (exact.length === 1) return { match: 'name', lead: exact[0], candidates: [] }
+  if (exact.length > 1) return { match: 'ambiguous', lead: null, candidates: exact }
+  const loose = matchLead(leads, name)
+  // Several leads can contain the same words ("Abel" and "Abel Kassa"): only a single one counts as found.
+  const have = tokens(name)
+  const many = leads.filter((l) => {
+    const t = tokens(l.name)
+    const [short, long] = have.length <= t.length ? [have, t] : [t, have]
+    return short.length >= 2 && short.every((w) => long.includes(w))
+  })
+  if (loose && many.length === 1) return { match: 'name', lead: loose, candidates: [] }
+  if (many.length > 1) return { match: 'ambiguous', lead: null, candidates: many }
+  return { match: 'none', lead: null, candidates: [] }
+}
+
+/** A reply that opts the person out of texts. */
+export const isStop = (body: string) => /^\s*(stop|stopall|unsubscribe|cancel|end|quit)\b[\s.!]*$/i.test(body)
+
+/** The conversation id from Mailchimp's "View Message" link, which is either the inbox address itself or a click-tracking wrapper around it. */
+export function threadIdFrom(link: string): string | null {
+  const find = (s: string) => /[?&]thread_id=([0-9a-f]{32})/i.exec(s)?.[1]?.toLowerCase() ?? null
+  const direct = find(link)
+  if (direct) return direct
+  try {
+    const p = new URL(link).searchParams.get('p')
+    if (p) return find(Buffer.from(p, 'base64').toString('utf8'))
+  } catch {
+    /* not a link */
+  }
+  return null
+}

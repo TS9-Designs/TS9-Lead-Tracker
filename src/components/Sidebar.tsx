@@ -14,6 +14,8 @@ const PAGES: { page: Page; label: string; icon: IconName; tab: boolean; short?: 
   { page: 'leads', label: 'Leads', icon: 'leads', tab: true },
   { page: 'months', label: 'Months', icon: 'calendar', tab: true },
   { page: 'activity', label: 'Activity', icon: 'activity', tab: true },
+  // Phones reach it from the tab bar once there are fewer pages; for now it is a sidebar page.
+  { page: 'replies', label: 'Replies', icon: 'sms', tab: false },
   // On a phone the profile opens from the photo at the top, so it has no tab.
   { page: 'profile', label: 'Profile', icon: 'profile', tab: false },
   { page: 'settings', label: 'Settings', icon: 'settings', tab: true },
@@ -29,10 +31,12 @@ interface Props {
   summary?: ReactNode
   /** The notifications bell: by your photo on a phone, by the name at the top of the sidebar on a computer. */
   bell?: ReactNode
+  /** A count shown beside a page's name, such as replies waiting. */
+  counts?: Partial<Record<Page, number>>
 }
 
 /** A sidebar that stays in place on a computer, on every page; on a phone, the date and your photo on top and a floating tab bar. */
-export function Sidebar({ page, account, summary, bell }: Props) {
+export function Sidebar({ page, account, summary, bell, counts }: Props) {
   const current = (p: Page) => (p === page ? 'page' : undefined)
   const today = useToday()
 
@@ -72,6 +76,7 @@ export function Sidebar({ page, account, summary, bell }: Props) {
             <Link key={p.page} href={pathFor(p.page)} aria-current={current(p.page)} className={`${item} aria-[current=page]:bg-line aria-[current=page]:font-semibold`}>
               <Icon name={p.icon} />
               {p.label}
+              {!!counts?.[p.page] && <span className="ml-auto rounded-full bg-fg px-1.5 text-caption font-semibold text-bg">{counts[p.page]}</span>}
             </Link>
           ))}
           <div className="w-full px-2.5 pb-1 pt-3 text-caption text-muted">Marketing</div>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { Activity } from './components/Activity'
+import { Replies } from './components/Replies'
 import { AllMonths } from './components/AllMonths'
 import { Login } from './components/Login'
 import { MfaChallenge } from './components/MfaChallenge'
@@ -22,6 +23,8 @@ import { Sidebar } from './components/Sidebar'
 import { Splash } from './components/Splash'
 import { SidebarSummary } from './components/SidebarSummary'
 import { useLeads } from './hooks/useLeads'
+import { useReplies } from './hooks/useReplies'
+import { waiting } from './lib/replies'
 import { useNames } from './hooks/useNames'
 import { useAal } from './hooks/useAal'
 import { useToday } from './hooks/useToday'
@@ -89,6 +92,7 @@ export default function App() {
   // Leads only load once the person is approved and has entered their authenticator code.
   const ready = approved === true && aal?.current === 'aal2'
   const { leads, updates, requests, history, undo, restore, ask, resolve, loaded, error, clearError, update, add, remove, addUpdate, editUpdate, removeUpdate } = useLeads(ready ? session : null)
+  const repliesApi = useReplies(ready ? session : null)
   const others = usePresence(ready ? session : null)
   const { choice: themeChoice, choose: chooseTheme } = useTheme()
   const team = useMemo(() => [...new Set([session?.user.email, ...others.map((o) => o.email)].filter((e): e is string => !!e))], [session, others])
@@ -186,6 +190,7 @@ export default function App() {
       <Sidebar
         page={page}
         account={account}
+        counts={{ replies: waiting(repliesApi.replies).length }}
         bell={<Notifications notices={notices} seenAt={seenAt} onSeen={markSeen} onOpen={openLead} photos={avatars.urls} offerAlerts={push.state === 'off' || push.state === 'install'} />}
         // The dashboard already says the next call and this month, so the sidebar leaves them out there.
         summary={loaded && !home && <SidebarSummary leads={leads} me={session.user.email ?? null} onOpen={(l) => openLead(l.id)} />}
@@ -223,6 +228,18 @@ export default function App() {
                 />
               </div>
             </>
+          ) : page === 'replies' ? (
+            <Replies
+              replies={repliesApi.replies}
+              leads={leads}
+              updates={updates}
+              onOpen={openLead}
+              onHandle={repliesApi.handle}
+              onLink={repliesApi.link}
+              onAddUpdate={addUpdate}
+              error={repliesApi.error}
+              onDismissError={repliesApi.clearError}
+            />
           ) : page === 'activity' ? (
             <Activity leads={leads} onOpen={openLead} />
           ) : page === 'months' ? (

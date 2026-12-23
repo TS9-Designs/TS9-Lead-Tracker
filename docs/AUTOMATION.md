@@ -6,6 +6,7 @@ Two Netlify functions keep the tracker current without anyone typing:
 |---|---|---|---|
 | `cal-webhook` | `/api/cal-webhook` | Cal.com | Sets Call booked and the call date, logs it in Progress, handles reschedules and cancellations. Creates a lead if the name is not found. |
 | `lead-intake` | `/api/lead-intake` | Make | Adds each new Meta lead (name, size, type, place, start timing), works out big or small, and skips a lead it already has. |
+| `sms-reply` | `/api/sms-reply` | Whatever forwards Mailchimp's "new text message" alert | Saves the reply to the Replies page, ties it to the lead, and adds "Replied by text: ..." to that lead's progress. |
 
 `lead-intake` only reads the fields listed below; anything else Make sends is dropped. Email and phone are stored so the team can reach a lead from the tracker. `cal-webhook` stores the booker's email (and phone if Cal.com sends one) when it creates a lead or when the lead has none.
 
@@ -91,6 +92,34 @@ Replace each `<...>` by clicking the field and choosing the matching form answer
 4. Check the response of the HTTP module: `{"added":true,...}` for a new lead, `{"duplicate":true}` for one already there.
 
 Leads already in the tracker are not affected. Only leads that come in after the scenario is on are added.
+
+## 6. Text replies (the Replies page)
+
+Mailchimp has no way to push an inbound text to another system, but it emails info@ts9designs.com for every reply ("There's a new text message in your inbox"). The Replies page is fed from that email.
+
+1. Run `supabase/migrations/029_sms_replies.sql` in the Supabase SQL editor.
+2. Something has to turn each alert email into a call to `POST https://tracker.ts9designs.com/api/sms-reply`, with the header `x-intake-secret` set to the `INTAKE_SECRET` value (the same secret `lead-intake` uses) and this JSON body:
+
+```json
+{
+  "name": "the contact name shown in the alert",
+  "body": "the full text of the reply",
+  "link": "the View Message link from the alert, unchanged",
+  "receivedAt": "2026-12-23T23:58:10Z"
+}
+```
+
+`name` and `link` are optional but `body` is required. The tracker reads the conversation id out of `link` (including through Mailchimp's click-tracking wrapper), so once a conversation is tied to a lead, its later replies follow that lead even if the alert shows only a phone number. `receivedAt` defaults to now. Sending the same alert twice saves one reply.
+
+What the tracker does with each reply:
+
+- One lead has that name, or the conversation is already tied to a lead: the reply is saved against it and "Replied by text: ..." is added to its progress.
+- Several leads share the name, or none does: the reply waits on the Replies page with buttons to pick the lead. Nothing is written to any lead until someone picks.
+- A reply that is only STOP (or unsubscribe, cancel, end, quit) is marked Opted out, and "Texted STOP, so no more texts." is noted on the lead. It does not change Mailchimp: the contact is already unsubscribed there.
+
+The Replies page lists what is waiting, oldest first, with the lead's stage and last note. Done moves a reply out of the list; Reopen brings it back. The sidebar shows how many are waiting.
+
+How the alert email reaches the endpoint is the one part not built here. Outlook (or the shared mailbox) can forward the alert to an inbound address that runs a small script to fill in the JSON above, such as a Cloudflare Email Worker. Check first that the Microsoft 365 tenant allows automatic forwarding to external addresses; its outbound spam policy can block it.
 
 ## Rotating a secret
 
