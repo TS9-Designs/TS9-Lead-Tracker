@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { handlePayment } from '../functions/notify-payment'
+import { handleDone } from '../functions/notify-done'
 import { handleNotify } from '../functions/notify-request'
 import { handlePush } from '../functions/push'
 import { pushTo } from '../lib/push'
@@ -112,5 +113,49 @@ describe('alerts from the tracker', () => {
     const res = await handleNotify(new Request('https://x', { method: 'POST', headers: { authorization: 'Bearer jwt' }, body: JSON.stringify({ requestId: id }) }), full)
     expect(await res.json()).toEqual({ sent: true, pushed: 1 })
     expect(pushed[0].alert).toEqual({ title: 'Martin asked about Razvan Grigoras', body: '@Nadif can you check the photos?', url: `/?lead=${lead}`, tag: `request-${id}` })
+  })
+})
+
+describe('the done alert', () => {
+  const id = '33333333-3333-3333-3333-333333333333'
+  const token = `x.${Buffer.from(JSON.stringify({ aal: 'aal2' })).toString('base64url')}.y`
+  const asked = { id, lead_id: 'L1', from_email: 'martin@x.com', body: 'Can you send Avery the price?', done_at: '2026-12-23T15:00:00Z', done_by: 'nadif@x.com', done_notified_at: null }
+  let claims: string[]
+  const run = (opts: { user?: string; row?: Record<string, unknown>; claimed?: boolean } = {}) => {
+    const { user = 'nadif@x.com', row = asked, claimed = true } = opts
+    pushed.length = 0
+    claims = []
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
+      const u = String(url)
+      const ok = (d: unknown) => new Response(JSON.stringify(d), { status: 200 })
+      if (u.includes('/auth/v1/user')) return ok({ email: user })
+      if (u.includes('team_members?select=email&')) return ok([{ email: user }])
+      if (u.includes('team_members?select=name')) return ok([{ name: 'Nadif' }])
+      if (init.method === 'PATCH') { claims.push(u); return ok(claimed ? [{}] : []) }
+      if (u.includes('lead_requests')) return ok([row])
+      if (u.includes('leads?select=name')) return ok([{ name: 'Avery Stone' }])
+      if (u.includes('push_subscriptions')) return ok([subs[0]])
+      return ok([])
+    })
+    return handleDone(new Request('https://x/api/notify-done', { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ requestId: id }) }), env)
+  }
+
+  it('tells whoever asked, once, when someone else marks it done', async () => {
+    expect(await (await run()).json()).toEqual({ pushed: 1 })
+    expect(claims[0]).toContain(`lead_requests?id=eq.${id}&done_notified_at=is.null`)
+    expect(pushed).toEqual([{ endpoint: subs[0].endpoint, alert: { title: '✅ Nadif did your request on Avery Stone', body: 'Can you send Avery the price?', url: '/?lead=L1', tag: `done-${id}` } }])
+  })
+
+  it('stays quiet for your own request, one already announced, or a race lost', async () => {
+    await run({ user: 'martin@x.com', row: { ...asked, done_by: 'martin@x.com' } })
+    await run({ row: { ...asked, done_notified_at: '2026-12-23T15:01:00Z' } })
+    await run({ claimed: false })
+    expect(pushed).toHaveLength(0)
+  })
+
+  it('only takes it from whoever marked it done, and only once it is done', async () => {
+    expect((await run({ user: 'other@x.com' })).status).toBe(403)
+    expect((await run({ row: { ...asked, done_at: null, done_by: null } })).status).toBe(403)
+    expect(claims).toHaveLength(0)
   })
 })
