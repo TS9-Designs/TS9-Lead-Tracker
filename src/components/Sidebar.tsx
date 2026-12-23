@@ -17,6 +17,7 @@ const PAGES: { page: Page; label: string; icon: IconName; tab: boolean; short?: 
   // Phones reach it from the tab bar once there are fewer pages; for now it is a sidebar page.
   { page: 'replies', label: 'Replies', icon: 'sms', tab: false },
   { page: 'website', label: 'Website', icon: 'chart', tab: false },
+  { page: 'competitors', label: 'Competitors', icon: 'compare', tab: false },
   // On a phone the profile opens from the photo at the top, so it has no tab.
   { page: 'profile', label: 'Profile', icon: 'profile', tab: false },
   { page: 'settings', label: 'Settings', icon: 'settings', tab: true },

@@ -133,6 +133,16 @@ Only the totals and lists from the export are saved. Clarity's per-user ids are 
 
 Clarity's export covers only the busiest pages and referrers, so the local-testing figure is a minimum.
 
+## 8. Competitors page (weekly check of rivals' sites)
+
+Run `supabase/migrations/031_competitors.sql` once in the Supabase SQL editor. It adds the `competitors` and `competitor_changes` tables, with TS9's row and five rivals as their sites read on Dec 23, 2026.
+
+The Competitors page shows one table: MEP price, full set price, turnaround, states and stamps, and how a buyer gets a price. Anyone on the team can edit a row's facts; each edit is kept, and the old value shows under the new one for a week.
+
+`competitor-check` runs every Monday at 13:00 UTC. For each rival it reads the pages listed in its `pages` column, compares their words with last week's, and notes on the row whether a page changed, which dollar amounts appeared or went away, or that a page could not be loaded. The first run only records a starting point. It does not change the facts: someone checks the site and edits the row. It needs only `SUPABASE_URL` and `SUPABASE_SECRET_KEY`.
+
+The watched pages are set in the database, not on the page. To change them, update `pages` in the Supabase table editor (https addresses only).
+
 ## Rotating a secret
 
 Change the value in Netlify and in Cal.com or Make, then trigger a deploy.

@@ -3,7 +3,9 @@ import type { Session } from '@supabase/supabase-js'
 import { Activity } from './components/Activity'
 import { Replies } from './components/Replies'
 import { Website } from './components/Website'
+import { Competitors } from './components/Competitors'
 import { useSnapshots } from './hooks/useSnapshots'
+import { useCompetitors } from './hooks/useCompetitors'
 import { AllMonths } from './components/AllMonths'
 import { Login } from './components/Login'
 import { MfaChallenge } from './components/MfaChallenge'
@@ -96,6 +98,7 @@ export default function App() {
   const { leads, updates, requests, history, undo, restore, ask, resolve, loaded, error, clearError, update, add, remove, addUpdate, editUpdate, removeUpdate } = useLeads(ready ? session : null)
   const repliesApi = useReplies(ready ? session : null)
   const siteApi = useSnapshots(ready ? session : null)
+  const rivalsApi = useCompetitors(ready ? session : null)
   const others = usePresence(ready ? session : null)
   const { choice: themeChoice, choose: chooseTheme } = useTheme()
   const team = useMemo(() => [...new Set([session?.user.email, ...others.map((o) => o.email)].filter((e): e is string => !!e))], [session, others])
@@ -233,6 +236,8 @@ export default function App() {
             </>
           ) : page === 'website' ? (
             <Website snapshots={siteApi.snapshots} leads={leads} onSave={siteApi.save} error={siteApi.error} onDismissError={siteApi.clearError} />
+          ) : page === 'competitors' ? (
+            <Competitors competitors={rivalsApi.competitors} changes={rivalsApi.changes} loaded={rivalsApi.loaded} onSave={rivalsApi.save} error={rivalsApi.error} onDismissError={rivalsApi.clearError} />
           ) : page === 'replies' ? (
             <Replies
               replies={repliesApi.replies}
