@@ -64,7 +64,7 @@ function Check({ label, checked, onChange }: { label: string; checked: boolean; 
 function Alerts({ push }: { push: ReturnType<typeof usePush> }) {
   const [tested, setTested] = useState(false)
   const { state, busy, error, turnOn, turnOff, test } = push
-  const what = 'Get an alert on this device when someone asks you something or @’s you, or a client pays, even with the tracker closed.'
+  const what = 'Get an alert on this device when someone asks you something or @’s you, does what you asked, or a client pays, even with the tracker closed.'
   return (
     <>
       {state === 'loading' && <p className="text-muted">Checking this device…</p>}

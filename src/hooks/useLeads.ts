@@ -270,6 +270,15 @@ export function useLeads(session: Session | null) {
       if (error) {
         setRequests((cur) => cur.map((r) => (r.id === id && before ? before : r)))
         setError(`Could not update the request: ${error.message}`)
+      } else if (done) {
+        // Tell whoever asked. The server checks it was someone else's request, and tells them only once.
+        const { data: s } = await supabase.auth.getSession()
+        if (s.session)
+          void fetch('/api/notify-done', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${s.session.access_token}` },
+            body: JSON.stringify({ requestId: id }),
+          }).catch(() => {})
       }
     },
     [email],
