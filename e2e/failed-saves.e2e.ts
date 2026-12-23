@@ -43,3 +43,26 @@ test('a quick update that does not save leaves the stage where it was', async ({
   await expect(dialog.getByRole('alert')).toContainText('Could not add the update')
   expect(fake.db.leads.find((l) => l.id === 'lead-1')?.stage).toBe('New lead')
 })
+
+test('a save that cannot reach the internet says so in plain words', async ({ page }) => {
+  await fakeSupabase(page)
+  await page.goto('/leads?lead=lead-1')
+  const dialog = page.getByRole('dialog')
+  // Like losing signal: the request never gets an answer.
+  await page.route('**/rest/v1/lead_updates**', (route) => (route.request().method() === 'POST' ? route.abort('internetdisconnected') : route.fallback()))
+  await dialog.getByRole('textbox', { name: 'New progress update' }).fill('Left a voicemail')
+  await dialog.getByRole('button', { name: 'Add update' }).click()
+  const alert = dialog.getByRole('alert')
+  await expect(alert).toContainText('Could not add the update. The tracker couldn’t reach the internet. Check your connection and try again.')
+  await expect(alert).not.toContainText('TypeError')
+})
+
+test('a refused save says why without the database’s words', async ({ page }) => {
+  const fake = await fakeSupabase(page)
+  await page.goto('/leads?lead=lead-1')
+  const dialog = page.getByRole('dialog')
+  fake.refuseSaves()
+  await dialog.getByRole('textbox', { name: 'New progress update' }).fill('Left a voicemail')
+  await dialog.getByRole('button', { name: 'Add update' }).click()
+  await expect(dialog.getByRole('alert')).toContainText('Could not add the update. You don’t have permission to do that.')
+})

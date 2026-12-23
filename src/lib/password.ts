@@ -1,3 +1,5 @@
+import { reason } from './errors'
+
 /** Same rule everywhere a password is chosen: sign-up, reset link, Change password. Returns a message, or null if fine. */
 export function passwordProblem(password: string, confirm: string): string | null {
   if (password.length < 10) return 'Use at least 10 characters.'
@@ -16,5 +18,5 @@ export function friendlyAuthError(message: string): string {
   if (m.includes('signups not allowed') || m.includes('signup is disabled')) return 'There is no account for that email. Ask the team to add you.'
   if (m.includes('same password') || m.includes('different from the old')) return 'Choose a password you have not used on this account before.'
   if (m.includes('weak') || m.includes('pwned')) return 'That password is too easy to guess. Choose a longer or less common one.'
-  return message
+  return reason(message)
 }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { couldNot } from '../lib/errors'
 
 const SIZE = 256
 
@@ -50,7 +51,7 @@ export function useAvatars(me: string | null, emails: string[]) {
         return 'That file could not be read. Try a JPG or PNG.'
       }
       const { error } = await supabase.storage.from('avatars').upload(me.toLowerCase(), picture, { upsert: true, contentType: 'image/jpeg' })
-      if (error) return `Could not save the picture: ${error.message}`
+      if (error) return couldNot('save the picture', error.message)
       setVersion((v) => v + 1)
       return null
     },
@@ -60,7 +61,7 @@ export function useAvatars(me: string | null, emails: string[]) {
   const remove = useCallback(async (): Promise<string | null> => {
     if (!me) return 'Sign in first.'
     const { error } = await supabase.storage.from('avatars').remove([me.toLowerCase()])
-    if (error) return `Could not remove the picture: ${error.message}`
+    if (error) return couldNot('remove the picture', error.message)
     setVersion((v) => v + 1)
     return null
   }, [me])

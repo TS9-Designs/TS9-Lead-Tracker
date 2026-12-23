@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { navigate } from '../lib/router'
 import { supabase } from '../lib/supabase'
+import { couldNot } from '../lib/errors'
 
 /**
  * install: an iPhone or iPad in the browser, which only allows alerts once the tracker is on the Home Screen.
@@ -88,12 +89,12 @@ export function usePush(email: string | null) {
       const failed = await save(sub, email)
       if (failed) {
         await sub.unsubscribe()
-        setError(`Could not turn alerts on: ${failed.message}`)
+        setError(couldNot('turn alerts on', failed.message))
         return
       }
       setState('on')
     } catch (e) {
-      setError(`Could not turn alerts on: ${(e as Error).message}`)
+      setError(couldNot('turn alerts on', (e as Error).message))
     } finally {
       setBusy(false)
     }
@@ -111,7 +112,7 @@ export function usePush(email: string | null) {
       }
       setState('off')
     } catch (e) {
-      setError(`Could not turn alerts off: ${(e as Error).message}`)
+      setError(couldNot('turn alerts off', (e as Error).message))
     } finally {
       setBusy(false)
     }

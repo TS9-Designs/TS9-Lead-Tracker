@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { friendlyAuthError } from '../lib/password'
 import { supabase } from '../lib/supabase'
 
 /** Second step of signing in: the 6-digit code from the person's authenticator app. */
@@ -14,13 +15,13 @@ export function MfaChallenge({ onDone }: { onDone: () => void }) {
     const { data: factors, error: listError } = await supabase.auth.mfa.listFactors()
     const factor = factors?.totp[0]
     if (listError || !factor) {
-      setError(listError?.message ?? 'No authenticator is set up for this account.')
+      setError(listError ? friendlyAuthError(listError.message) : 'No authenticator is set up for this account.')
       setState('idle')
       return
     }
     const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code: code.trim() })
     if (error) {
-      setError(error.message === 'Invalid TOTP code entered' ? 'That code is wrong or has expired. Try the newest one.' : error.message)
+      setError(error.message === 'Invalid TOTP code entered' ? 'That code is wrong or has expired. Try the newest one.' : friendlyAuthError(error.message))
       setState('idle')
       setCode('')
     } else onDone()

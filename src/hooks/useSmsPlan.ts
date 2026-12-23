@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import type { SmsPlan } from '../lib/texts'
+import { couldNot } from '../lib/errors'
 
 /** The team's SMS plan: null until set, 'loading' at first, 'missing' if its table isn't there yet. */
 export function useSmsPlan() {
@@ -26,7 +27,7 @@ export function useSmsPlan() {
     const { error } = await supabase
       .from('sms_plan')
       .upsert({ id: 1, credits: next.credits, renew_day: next.renewDay, updated_at: new Date().toISOString() })
-    if (error) return `Could not save the plan: ${error.message}`
+    if (error) return couldNot('save the plan', error.message)
     setPlan(next)
     return null
   }, [])
