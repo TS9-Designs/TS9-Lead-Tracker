@@ -4,6 +4,7 @@ import { bandOf, defaultRate, type Lead, type ProgressEntry } from '../lib/leads
 import { fromHistoryRow, undoPatch, type Deleted, type HistoryEntry } from '../lib/history'
 import type { LeadRequest } from '../lib/requests'
 import { fromRequestRow, fromRow, fromUpdateRow, supabase, toRow, type HistoryRow, type LeadRow, type RequestRow, type UpdateRow } from '../lib/supabase'
+import { couldNot, reason } from '../lib/errors'
 
 export function useLeads(session: Session | null) {
   const [leads, setLeads] = useState<Lead[]>([])
@@ -25,7 +26,7 @@ export function useLeads(session: Session | null) {
     ]).then(
       ([l, u, r, h]) => {
         if (!active) return
-        if (l.error) setError(l.error.message)
+        if (l.error) setError(couldNot('load the leads', l.error.message))
         else setLeads((l.data as LeadRow[]).map(fromRow))
         // The progress log is optional until its table exists.
         if (!u.error) setUpdates((u.data as UpdateRow[]).map(fromUpdateRow))
@@ -104,7 +105,7 @@ export function useLeads(session: Session | null) {
       if (error) {
         // Put back what was there, so the screen never shows a change that was not saved.
         setLeads((cur) => cur.map((l) => (l.id === id ? { ...l, ...before } : l)))
-        setError(`Could not save: ${error.message}`)
+        setError(couldNot('save', error.message))
       } else if ('payments' in patch) {
         // Tell the rest of the team when a client pays. The server works out whether anything new came in.
         const { data: s } = await supabase.auth.getSession()
@@ -136,7 +137,7 @@ export function useLeads(session: Session | null) {
         updated_by: email,
       }).select().single()
       if (error) {
-        setError(`Could not add: ${error.message}`)
+        setError(couldNot('add', error.message))
         return false
       }
       // Show it now rather than waiting for the live update, which may never come on a bad connection.
@@ -162,7 +163,7 @@ export function useLeads(session: Session | null) {
     const failed = results.find((r) => r.error)
     if (failed?.error) {
       setLeads((cur) => cur.map((l) => (before.has(l.id) ? { ...l, position: before.get(l.id)! } : l)))
-      setError(`Could not save the order: ${failed.error.message}`)
+      setError(couldNot('save the order', failed.error.message))
     }
   }, [])
 
@@ -170,7 +171,7 @@ export function useLeads(session: Session | null) {
   const remove = useCallback(async (id: string) => {
     const { error } = await supabase.from('leads').delete().eq('id', id)
     if (error) {
-      setError(`Could not delete: ${error.message}`)
+      setError(couldNot('delete', error.message))
       return false
     }
     setLeads((cur) => cur.filter((l) => l.id !== id))
@@ -185,7 +186,7 @@ export function useLeads(session: Session | null) {
         .select()
         .single()
       if (error) {
-        setError(`Could not add the update: ${error.message}`)
+        setError(couldNot('add the update', error.message))
         return false
       }
       const next = fromUpdateRow(data as UpdateRow)
@@ -211,7 +212,7 @@ export function useLeads(session: Session | null) {
     const { data, error } = await supabase.from('lead_updates').update({ body: body.trim(), edited_at: editedAt }).eq('id', id).select('id')
     if (error || !data?.length) {
       setUpdates((cur) => cur.map((u) => (u.id === id && before ? before : u)))
-      setError(error ? `Could not change the update: ${error.message}` : 'Could not change the update. Only the person who wrote it can.')
+      setError(error ? couldNot('change the update', error.message) : 'Could not change the update. Only the person who wrote it can.')
       return false
     }
     return true
@@ -226,7 +227,7 @@ export function useLeads(session: Session | null) {
     const { error } = await supabase.from('lead_updates').delete().eq('id', id)
     if (error) {
       setUpdates((cur) => (removed && !cur.some((u) => u.id === id) ? [...cur, removed] : cur))
-      setError(`Could not remove the update: ${error.message}`)
+      setError(couldNot('remove the update', error.message))
     }
   }, [])
 
@@ -238,7 +239,7 @@ export function useLeads(session: Session | null) {
         .insert({ lead_id: leadId, from_email: email, to_email: to, body: body.trim() })
         .select()
         .single()
-      if (error) setError(`Could not send the request: ${error.message}`)
+      if (error) setError(couldNot('send the request', error.message))
       else {
         const next = fromRequestRow(data as RequestRow)
         setRequests((cur) => (cur.some((r) => r.id === next.id) ? cur : [...cur, next]))
@@ -269,7 +270,7 @@ export function useLeads(session: Session | null) {
       const { error } = await supabase.from('lead_requests').update({ done_at: doneAt, done_by: done ? email : null }).eq('id', id)
       if (error) {
         setRequests((cur) => cur.map((r) => (r.id === id && before ? before : r)))
-        setError(`Could not update the request: ${error.message}`)
+        setError(couldNot('update the request', error.message))
       } else if (done) {
         // Tell whoever asked. The server checks it was someone else's request, and tells them only once.
         const { data: s } = await supabase.auth.getSession()
@@ -303,14 +304,14 @@ export function useLeads(session: Session | null) {
         .select()
         .single()
       if (error) {
-        setError(`Could not bring it back: ${error.message}`)
+        setError(couldNot('bring it back', error.message))
         return
       }
       const next = fromRow(data as LeadRow)
       setLeads((cur) => (cur.some((l) => l.id === next.id) ? cur : [...cur, next]))
       if (notes.length) {
         const { data: saved, error: notesError } = await supabase.from('lead_updates').insert(notes).select()
-        if (notesError) setError(`The lead is back, but its progress notes could not be: ${notesError.message}`)
+        if (notesError) setError(`The lead is back, but its progress notes could not be. ${reason(notesError.message)}`)
         else {
           const back = (saved as UpdateRow[]).map(fromUpdateRow)
           setUpdates((cur) => [...cur, ...back.filter((u) => !cur.some((c) => c.id === u.id))])
@@ -318,7 +319,7 @@ export function useLeads(session: Session | null) {
       }
       if (asked.length) {
         const { data: saved, error: askedError } = await supabase.from('lead_requests').insert(asked).select()
-        if (askedError) setError(`The lead is back, but its requests could not be: ${askedError.message}`)
+        if (askedError) setError(`The lead is back, but its requests could not be. ${reason(askedError.message)}`)
         else {
           const back = (saved as RequestRow[]).map(fromRequestRow)
           setRequests((cur) => [...cur, ...back.filter((r) => !cur.some((c) => c.id === r.id))])

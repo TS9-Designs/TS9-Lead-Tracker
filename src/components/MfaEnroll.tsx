@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { friendlyAuthError } from '../lib/password'
 import { supabase } from '../lib/supabase'
 
 interface Pending {
@@ -22,7 +23,7 @@ export function MfaEnroll({ onDone }: { onDone: () => void }) {
       for (const f of existing?.all ?? []) if (f.status === 'unverified') await supabase.auth.mfa.unenroll({ factorId: f.id })
       const { data, error } = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Authenticator app' })
       if (!active) return
-      if (error || !data) setError(error?.message ?? 'Could not start setup.')
+      if (error || !data) setError(error ? friendlyAuthError(error.message) : 'Could not start setup.')
       else setPending({ factorId: data.id, qr: data.totp.qr_code, secret: data.totp.secret })
     }
     void start()
@@ -38,7 +39,7 @@ export function MfaEnroll({ onDone }: { onDone: () => void }) {
     setError(null)
     const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: pending.factorId, code: code.trim() })
     if (error) {
-      setError(error.message === 'Invalid TOTP code entered' ? 'That code is wrong or has expired. Try the newest one.' : error.message)
+      setError(error.message === 'Invalid TOTP code entered' ? 'That code is wrong or has expired. Try the newest one.' : friendlyAuthError(error.message))
       setState('idle')
       setCode('')
     } else onDone()

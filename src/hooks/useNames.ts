@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import type { Member, Names, Role } from '../lib/team'
+import { couldNot } from '../lib/errors'
 
 /** Everyone on the team with their chosen name and role, and a way to change your own name. */
 export function useNames(me: string | null) {
@@ -44,7 +45,7 @@ export function useNames(me: string | null) {
       const key = me.toLowerCase()
       const clean = name.trim().slice(0, 40)
       const { error } = await supabase.from('team_members').update({ name: clean || null }).eq('email', key)
-      if (error) return `Could not save your name: ${error.message}`
+      if (error) return couldNot('save your name', error.message)
       mine.current = clean || null
       setNames((cur) => {
         const next = { ...cur }

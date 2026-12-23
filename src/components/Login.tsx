@@ -44,7 +44,7 @@ export function Login() {
       options: { shouldCreateUser: false, emailRedirectTo: window.location.origin },
     })
     if (error) {
-      setError(error.message)
+      setError(friendlyAuthError(error.message))
       setState('idle')
     } else setState('sent')
   }

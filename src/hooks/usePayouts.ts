@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { fromPayoutRow, type Payout, type PayoutRow } from '../lib/bonus'
+import { couldNot } from '../lib/errors'
 
 /** Bonus payouts, kept up to date as either person records or removes one. Empty if the table isn't there yet. */
 export function usePayouts(enabled = true) {
@@ -42,7 +43,7 @@ export function usePayouts(enabled = true) {
   const record = useCallback(async (amount: number, paidOn: string, note: string) => {
     const { data, error } = await supabase.from('bonus_payouts').insert({ amount, paid_on: paidOn, note: note.trim() }).select().single()
     if (error) {
-      setError(`Could not record the payout: ${error.message}`)
+      setError(couldNot('record the payout', error.message))
       return false
     }
     const next = fromPayoutRow(data as PayoutRow)
@@ -61,7 +62,7 @@ export function usePayouts(enabled = true) {
 
   const remove = useCallback(async (id: string) => {
     const { data, error } = await supabase.from('bonus_payouts').delete().eq('id', id).select('id')
-    if (error || !data?.length) setError(error ? `Could not remove the payout: ${error.message}` : 'Only the owner can remove a payout.')
+    if (error || !data?.length) setError(error ? couldNot('remove the payout', error.message) : 'Only the owner can remove a payout.')
     else setPayouts((cur) => cur.filter((x) => x.id !== id))
   }, [])
 
