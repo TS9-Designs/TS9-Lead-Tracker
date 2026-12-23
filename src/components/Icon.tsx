@@ -1,5 +1,5 @@
 import { faMailchimp, faMeta } from '@fortawesome/free-brands-svg-icons'
-import { faArrowRightFromBracket, faCalendar, faClockRotateLeft, faCommentSms, faGear, faHouse, faMagnifyingGlass, faUser, faUsers } from '@fortawesome/free-solid-svg-icons'
+import { faArrowRightFromBracket, faCalendar, faChartLine, faClockRotateLeft, faCommentSms, faGear, faHouse, faMagnifyingGlass, faUser, faUsers } from '@fortawesome/free-solid-svg-icons'
 import { Svg } from './Svg'
 
 const ICONS = {
@@ -7,6 +7,7 @@ const ICONS = {
   leads: faUsers,
   calendar: faCalendar,
   activity: faClockRotateLeft,
+  chart: faChartLine,
   sms: faCommentSms,
   settings: faGear,
   profile: faUser,
