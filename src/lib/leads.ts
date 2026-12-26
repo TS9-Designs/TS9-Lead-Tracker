@@ -1,3 +1,5 @@
+import type { CameFrom } from './cameFrom'
+
 export const STAGES = [
   'New lead',
   'Contacted',
@@ -55,6 +57,7 @@ export interface Lead {
   name: string
   leadDate: string // YYYY-MM-DD
   capturedAt: string | null // when the lead was captured (ISO timestamp); null for older rows
+  cameFrom?: CameFrom | null // how a website lead reached the site; null for other leads and older ones
   source: Source
   sizeText: string
   band: Band

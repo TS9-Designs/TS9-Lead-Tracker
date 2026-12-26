@@ -45,6 +45,7 @@ Everything saves when you click away from the box. Martin sees your changes stra
 - **Delete.** Details has Delete lead. It asks you to click twice. Deleting cannot be undone, so use the Lost stage unless a lead was added by mistake.
 - **All months** shows each month's totals in one table.
 - Phone and email show on each lead, with one tap to call, write or copy. Older leads may not have them; Mailchimp has the full list.
+- **Where a website lead came from.** Details > Project shows "Came from" on website leads: Google, an email, a text, ChatGPT and other AI, Facebook and Instagram, and so on, with the page they first landed on. "First visit" shows too if they found us another way earlier. Leads from before this was added, and from visitors who turned off tracking, say Not recorded. The Website page counts website leads by where they came from.
 
 If something looks wrong or a number does not add up, tell Martin and do not try to fix it by deleting.
 

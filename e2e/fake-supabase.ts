@@ -11,7 +11,7 @@ const USER_ID = '00000000-0000-4000-8000-000000000001'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 const day = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-const daysFromNow = (n: number) => {
+export const daysFromNow = (n: number) => {
   const d = new Date()
   d.setDate(d.getDate() + n)
   return day(d)
@@ -97,6 +97,7 @@ export interface Db {
   notification_reads: Row[]
   push_subscriptions: Row[]
   sms_plan: Row[]
+  site_snapshots: Row[]
 }
 
 interface Options {
@@ -115,7 +116,7 @@ interface Options {
  * Supabase does. The app relies on that: a new or deleted lead only shows on screen once the announcement arrives.
  */
 export async function fakeSupabase(page: Page, { holdLeads, teammates = [], myRole = null }: Options = {}) {
-  const db: Db = { leads: structuredClone(LEADS), lead_updates: [], lead_requests: [], lead_history: [], bonus_payouts: [], notification_reads: [], push_subscriptions: [], sms_plan: [] }
+  const db: Db = { leads: structuredClone(LEADS), lead_updates: [], lead_requests: [], lead_history: [], bonus_payouts: [], notification_reads: [], push_subscriptions: [], sms_plan: [], site_snapshots: [] }
   const live = realtime()
   const team: { email: string; name: string | null; role?: 'owner' | 'marketing' | null }[] = [{ email: ME, name: null, role: myRole }, ...teammates]
 

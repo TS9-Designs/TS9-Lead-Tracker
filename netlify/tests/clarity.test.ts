@@ -123,6 +123,13 @@ describe('where visits came from', () => {
     expect(channelOf('www.bing.com')).toBe('Bing')
     expect(channelOf('news.example.org')).toBe('Other')
   })
+  it('gives AI assistants their own channel, Gemini included', () => {
+    expect(channelOf('chatgpt.com')).toBe('ChatGPT and other AI')
+    expect(channelOf('https://www.perplexity.ai/')).toBe('ChatGPT and other AI')
+    expect(channelOf('gemini.google.com')).toBe('ChatGPT and other AI')
+    expect(channelOf('copilot.microsoft.com')).toBe('ChatGPT and other AI')
+    expect(channelOf('notchatgpt.com')).toBe('Other')
+  })
   it('does not call a lookalike our own site', () => {
     expect(channelOf('ts9designs.com.evil.example')).toBe('Other')
   })

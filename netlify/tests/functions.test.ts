@@ -359,6 +359,52 @@ describe('website leads', () => {
     expect((await send('nope')).status).toBe(401)
     expect((await send('', env)).status).toBe(401)
   })
+
+  const cameFrom = {
+    first: { ref: 'chatgpt.com', page: '/guides/adu-permit-drawings.html', at: Date.UTC(2026, 11, 3), utm: { source: 'chatgpt.com' } },
+    last: { ref: 'www.google.com', page: '/permit-estimate.html', at: Date.UTC(2026, 11, 20), evil: '<script>' },
+  }
+  const sendWith = (secret: string, extra: Record<string, unknown>) =>
+    handleIntake(
+      new Request('https://t/api/lead-intake', {
+        method: 'POST',
+        headers: { 'x-intake-secret': secret },
+        body: JSON.stringify({ externalId: 'web:2', name: 'Web Person', email: 'web@example.com', ...extra }),
+      }),
+      { ...env, WEBSITE_INTAKE_SECRET: 'websecret' },
+    )
+
+  it('keeps where a website lead came from, cleaned, and says it in the first update', async () => {
+    expect((await sendWith('websecret', { cameFrom })).status).toBe(200)
+    expect(leads.at(-1)?.came_from).toEqual({
+      first: cameFrom.first,
+      last: { ref: 'www.google.com', page: '/permit-estimate.html', at: Date.UTC(2026, 11, 20) },
+    })
+    expect(updates.at(-1)).toMatchObject({ body: 'Lead came in through the website form, from Google.' })
+  })
+
+  it('leaves it out for Meta leads and for a note that is not one', async () => {
+    await sendWith(env.INTAKE_SECRET, { cameFrom })
+    expect(leads.at(-1)).not.toHaveProperty('came_from')
+    await sendWith('websecret', { externalId: 'web:3', cameFrom: 'google' })
+    expect(leads.at(-1)).not.toHaveProperty('came_from')
+    expect(updates.at(-1)).toMatchObject({ body: 'Lead came in through the website form.' })
+  })
+
+  it('still saves the lead if the database has no came_from column yet', async () => {
+    const real = globalThis.fetch
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit) =>
+      url.includes('on_conflict') && String(init.body).includes('came_from')
+        ? new Response(JSON.stringify({ code: 'PGRST204', message: "Could not find the 'came_from' column of 'leads' in the schema cache" }), { status: 400 })
+        : real(url, init),
+    )
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {})
+    expect((await sendWith('websecret', { cameFrom })).status).toBe(200)
+    expect(leads.at(-1)).toMatchObject({ name: 'Web Person', source: 'Website' })
+    expect(leads.at(-1)).not.toHaveProperty('came_from')
+    expect(quiet).toHaveBeenCalled()
+    quiet.mockRestore()
+  })
 })
 
 describe('payment emails', () => {

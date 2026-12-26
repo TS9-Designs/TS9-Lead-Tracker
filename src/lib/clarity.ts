@@ -146,13 +146,32 @@ export const hostOf = (s: string) => {
 /** Sessions on a local copy of the site: testing, not visitors. The export lists only the busiest pages, so this is a minimum. */
 export const localSessions = (s: ClaritySnapshot) => s.topPages.filter((p) => LOCAL.test(hostOf(p.label))).reduce((n, p) => n + p.sessions, 0)
 
-export type Channel = 'Our own site' | 'Local testing' | 'Google' | 'Bing' | 'Facebook and Instagram' | 'Email' | 'Other'
+/**
+ * Where a visit or a lead came from. channelOf gives the ones a referrer can show; a website lead's note of how it
+ * arrived (lib/cameFrom) can also say Text messages, from a link's campaign tags, or Typed in or unknown, when it had
+ * no link at all.
+ */
+export type Channel =
+  | 'Our own site'
+  | 'Local testing'
+  | 'Google'
+  | 'Bing'
+  | 'ChatGPT and other AI'
+  | 'Facebook and Instagram'
+  | 'Email'
+  | 'Text messages'
+  | 'Typed in or unknown'
+  | 'Other'
+
+/** AI assistants that link to the pages they cite. Checked before Google, since Gemini lives on google.com. */
+const AI = /(^|\.)(chatgpt\.com|chat\.openai\.com|perplexity\.ai|claude\.ai|gemini\.google\.com|bard\.google\.com|copilot\.microsoft\.com|copilot\.cloud\.microsoft|meta\.ai|chat\.deepseek\.com|chat\.mistral\.ai|grok\.com|you\.com|phind\.com|poe\.com)$/
 
 /** Where a visit came from, from the referrer Clarity recorded. */
 export function channelOf(referrer: string): Channel {
   const h = hostOf(referrer).toLowerCase()
   if (LOCAL.test(h)) return 'Local testing'
   if (h === 'ts9designs.com' || h.endsWith('.ts9designs.com')) return 'Our own site'
+  if (AI.test(h)) return 'ChatGPT and other AI'
   if (/(^|\.)google\.[a-z.]+$/.test(h) && !h.startsWith('com.')) return 'Google'
   if (h === 'bing.com' || h.endsWith('.bing.com')) return 'Bing'
   if (/(^|\.)(facebook|instagram|fb)\.com$/.test(h) || h === 'l.instagram.com') return 'Facebook and Instagram'

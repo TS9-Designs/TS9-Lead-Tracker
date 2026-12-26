@@ -3,7 +3,7 @@ import type { Lead, ProgressEntry } from './leads'
 // Kept apart from supabase.ts, which starts the browser's connection, so the server functions can use it too.
 
 /** The lead's fields people can change, and the column each is saved in. */
-export const COLUMN: Record<keyof Omit<Lead, 'id' | 'updatedBy' | 'updatedAt' | 'capturedAt'>, string> = {
+export const COLUMN: Record<keyof Omit<Lead, 'id' | 'updatedBy' | 'updatedAt' | 'capturedAt' | 'cameFrom'>, string> = {
   name: 'name',
   leadDate: 'lead_date',
   source: 'source',
@@ -29,6 +29,7 @@ export interface LeadRow {
   name: string
   lead_date: string
   captured_at: string | null
+  came_from?: Lead['cameFrom']
   source: Lead['source']
   size_text: string
   band: Lead['band']
@@ -91,6 +92,7 @@ export const fromRow =(r: LeadRow): Lead => ({
   name: r.name,
   leadDate: r.lead_date,
   capturedAt: r.captured_at,
+  cameFrom: r.came_from ?? null,
   source: r.source,
   sizeText: r.size_text,
   band: r.band,

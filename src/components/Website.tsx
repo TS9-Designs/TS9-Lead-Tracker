@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { SOURCES, type Lead } from '../lib/leads'
+import { NOT_RECORDED, websiteLeadsByChannel } from '../lib/cameFrom'
 import { capturedLabel } from '../lib/dates'
 import { channels, eventCount, localSessions, minutes, parseClarityCsv, percent, type ClaritySnapshot, type Counted } from '../lib/clarity'
 import type { SavedSnapshot } from '../hooks/useSnapshots'
@@ -56,6 +57,46 @@ const Section = ({ title, children }: { title: string; children: React.ReactNode
     <div className="rounded-card border border-line bg-surface px-4 py-2">{children}</div>
   </section>
 )
+
+/**
+ * Website leads in the snapshot's dates by where they came from, next to the visits Clarity saw from the same place.
+ * Moving between our own pages and visits to a local copy are not ways in, so they are left out.
+ */
+function LeadChannels({ leads, s }: { leads: Lead[]; s: ClaritySnapshot }) {
+  const byLeads = websiteLeadsByChannel(leads.filter((l) => l.leadDate >= s.rangeStart && l.leadDate <= s.rangeEnd))
+  const visits = new Map<string, number>(channels(s).map((c) => [c.label, c.sessions]))
+  const leadCount = new Map<string, number>(byLeads.map((r) => [r.label, r.leads]))
+  const rows = [...new Set([...byLeads.map((r) => r.label as string), ...visits.keys()])]
+    .filter((label) => label !== 'Our own site' && label !== 'Local testing')
+    .map((label) => ({ label, leads: leadCount.get(label) ?? 0, visits: visits.get(label) ?? 0 }))
+    .sort((a, b) => Number(a.label === NOT_RECORDED) - Number(b.label === NOT_RECORDED) || b.leads - a.leads || b.visits - a.visits)
+
+  return (
+    <section className="mt-8" aria-labelledby="lead-channels">
+      <h2 id="lead-channels" className="mb-2 text-body font-semibold">Where website leads came from</h2>
+      <div className="overflow-x-auto rounded-card border border-line bg-surface">
+        <table className="w-full text-left text-small">
+          <thead className="text-caption text-muted">
+            <tr><th className="px-4 py-2 font-normal">Came from</th><th className="px-4 py-2 font-normal">Visits</th><th className="px-4 py-2 font-normal">Website leads</th><th className="px-4 py-2 font-normal">Visits that became leads</th></tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.label} className="border-t border-line">
+                <td className="px-4 py-2">{r.label}</td>
+                <td className="px-4 py-2 tabular-nums">{r.visits || '—'}</td>
+                <td className="px-4 py-2 tabular-nums">{r.leads}</td>
+                <td className="px-4 py-2 tabular-nums">{r.visits ? percent(r.leads, r.visits) : '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mb-0 mt-2 max-w-prose text-caption text-muted">
+        Visits come from Clarity's list of referrers, which covers only the busiest sites and leaves out visits with no link, so they are a minimum. A website lead shows {NOT_RECORDED} if it came in before the website started noting where visitors came from, or if the visitor turned off tracking.
+      </p>
+    </section>
+  )
+}
 
 /** Website traffic from Clarity next to the leads it should have produced. Numbers come from importing Clarity's dashboard CSV. */
 export function Website({ snapshots, leads, onSave, error, onDismissError }: Props) {
@@ -162,6 +203,8 @@ export function Website({ snapshots, leads, onSave, error, onDismissError }: Pro
           </ul>
         </Section>
       </div>
+
+      <LeadChannels leads={leads} s={s} />
 
       {snapshots.length > 1 && (
         <section className="mt-8" aria-labelledby="site-history">

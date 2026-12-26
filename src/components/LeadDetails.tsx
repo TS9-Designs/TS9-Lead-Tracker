@@ -19,6 +19,7 @@ import {
   type Source,
   type Stage,
 } from '../lib/leads'
+import { NOT_RECORDED, channelOfTouch, firstDiffers, leadChannel, touchDetail, type Touch } from '../lib/cameFrom'
 import { mentionsIn, splitMentions, type Person } from '../lib/mentions'
 import { PEOPLE } from '../lib/requests'
 import { useRequests } from '../lib/requestsContext'
@@ -193,6 +194,38 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
       {label}
       {children}
     </label>
+  )
+}
+
+/** A fact nobody edits, laid out like a Row. */
+function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="grid grid-cols-[7rem_minmax(0,1fr)] items-baseline gap-2 text-small text-muted">
+      <span>{label}</span>
+      <div className="min-w-0 border border-transparent px-2 py-1">{children}</div>
+    </div>
+  )
+}
+
+function Arrival({ t }: { t: Touch }) {
+  const detail = touchDetail(t)
+  return (
+    <>
+      <span className="block text-body text-fg">{channelOfTouch(t)}</span>
+      {detail && <span className="block break-words text-caption">{detail}</span>}
+    </>
+  )
+}
+
+/** For a website lead: how the visitor reached the site, as their browser noted it. */
+function CameFromFacts({ lead: l }: { lead: Lead }) {
+  const c = l.cameFrom
+  if (!c) return <Fact label="Came from"><span className="text-body">{NOT_RECORDED}</span></Fact>
+  return (
+    <>
+      <Fact label="Came from"><Arrival t={c.last} /></Fact>
+      {firstDiffers(c) && <Fact label="First visit"><Arrival t={c.first} /></Fact>}
+    </>
   )
 }
 
@@ -607,7 +640,7 @@ export function Details({ l, entries, onUpdate, onRemove, onAddUpdate, onEditUpd
             </div>
           </Fold>
 
-          <Fold title="Project" summary={[l.source, l.band === 'big' ? 'Big' : 'Smaller'].join(' · ')} className="border-t border-line">
+          <Fold title="Project" summary={[l.source, leadChannel(l), l.band === 'big' ? 'Big' : 'Smaller'].filter(Boolean).join(' · ')} className="border-t border-line">
             <div className="grid gap-1">
               <Row label="Project type"><Text lead={l} field="type" label="Project type" onUpdate={onUpdate} /></Row>
               <Row label="Where"><Text lead={l} field="location" label="Location" onUpdate={onUpdate} /></Row>
@@ -632,6 +665,7 @@ export function Details({ l, entries, onUpdate, onRemove, onAddUpdate, onEditUpd
                   {SOURCES.map((s) => <option key={s}>{s}</option>)}
                 </select>
               </Row>
+              {l.source === 'Website' && <CameFromFacts lead={l} />}
               <Row label="Came in"><Text lead={l} field="leadDate" type="date" label="Date" onUpdate={onUpdate} /></Row>
             </div>
           </Fold>
