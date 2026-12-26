@@ -38,7 +38,7 @@ Site configuration > Environment variables:
 | `MAILCHIMP_API_KEY` | Optional. A Mailchimp API key (ends in `-us22` or similar). Shows audience size and recent email results on the dashboard. Server only. |
 | `META_ACCESS_TOKEN` | Optional. A Meta system user token with the `ads_read` permission. Shows ad spend, form leads and cost per lead on the dashboard. Server only. |
 | `META_AD_ACCOUNT_ID` | Optional. The ad account number, without `act_`. Defaults to the TS9 account. |
-| `WEBSITE_INTAKE_SECRET` | Optional. Lets the website's form Worker add contact and estimate requests as leads with the source "Website". Set the same value on the Worker as `TRACKER_INTAKE_SECRET`. |
+| `WEBSITE_INTAKE_SECRET` | Optional. Lets the website's form Worker add contact and estimate requests as leads with the source "Website", with a note of how the visitor reached the site (see section 7). Set the same value on the Worker as `TRACKER_INTAKE_SECRET`. |
 | `APP_URL` | Optional. The tracker address put in the email. Defaults to the Netlify address. |
 | `VAPID_PUBLIC_KEY` | Optional. Turns on phone alerts. Make the pair once with `npx web-push generate-vapid-keys`. |
 | `VAPID_PRIVATE_KEY` | Optional. The other half of that pair. Server only. Changing the pair turns alerts off on every device until each person turns them on again. |
@@ -132,6 +132,16 @@ The Website page shows traffic from Microsoft Clarity beside the leads in the tr
 Only the totals and lists from the export are saved. Clarity's per-user ids are dropped; sessions are kept only as a count by country. The page notes sessions on local test addresses (127.0.0.1, localhost) and the busiest country, because the team's own visits count as sessions unless a device is marked with `?ts9_internal=1` on the website.
 
 Clarity's export covers only the busiest pages and referrers, so the local-testing figure is a minimum.
+
+### Where website leads came from
+
+Run `supabase/migrations/032_came_from.sql` once, before deploying the version of the app that saves it. Until it has run, website leads still arrive, without the note (the function logs a reminder).
+
+The website notes how each visitor arrived (`assets/js/ts9-mailer.js` in the website repo): the referring site's host, the page they landed on, any `utm_` campaign tags and the name of an ad or email click id, for their first arrival and their latest arrival through a link. Visitors who decline cookies or send Global Privacy Control are not noted. The form Worker passes the note on as `cameFrom`, and `lead-intake` keeps it in `leads.came_from`.
+
+`src/lib/cameFrom.ts` sorts each arrival into a channel with the same rules the Website page uses for Clarity's referrers (`channelOf` in `src/lib/clarity.ts`), and campaign tags win over the referrer. The lead window shows the channel under Project as "Came from", plus "First visit" when that was different, and the lead's first progress line ends with it ("Lead came in through the website form, from Google."). The Website page lists website leads by channel next to Clarity's visits from the same place.
+
+Texts and emails only show up as such when their links carry campaign tags, since apps send no referrer: `utm_medium=sms` for texts and `utm_medium=email` for emails. Mailchimp's Google Analytics link tracking, in a campaign's settings, tags every link in that email. An untagged link from a text counts as Typed in or unknown.
 
 ## 8. Competitors page (weekly check of rivals' sites)
 

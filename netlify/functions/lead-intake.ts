@@ -1,3 +1,4 @@
+import { arrivalPhrase, cleanCameFrom } from '../../src/lib/cameFrom'
 import { bandOf, defaultRate } from '../../src/lib/leads'
 import { clip, etDate, json, rest, safeEqual, type Env } from '../lib/server'
 
@@ -9,6 +10,7 @@ interface InsertedLead {
  * Called by Make for each new Meta lead, and by the website's form Worker for each contact or
  * estimate request. Each has its own secret, and the secret decides the lead's source. Accepts only
  * the fields below. The phone and email are kept so the team can reach a lead without opening Mailchimp.
+ * A website lead can also carry cameFrom, the browser's note of how the visitor reached the site.
  */
 export async function handleIntake(req: Request, env: Env): Promise<Response> {
   if (req.method !== 'POST') return json(405, { error: 'POST only' })
@@ -43,33 +45,39 @@ export async function handleIntake(req: Request, env: Env): Promise<Response> {
   const source = fromWebsite ? 'Website' : 'Meta lead ad'
   const author = fromWebsite ? 'Website form' : 'Meta lead form'
   const note = [start && `Start: ${start}.`, scope && `Asked for: ${scope}.`].filter(Boolean).join(' ')
+  const cameFrom = fromWebsite ? cleanCameFrom(b.cameFrom) : null
 
-  const inserted = await rest<InsertedLead[]>(
-    env,
-    'POST',
-    'leads?on_conflict=external_id',
-    {
-      name,
-      lead_date: leadDate,
-      source,
-      size_text: size,
-      band: bandOf(size),
-      type: clip(b.type, 120),
-      location: clip(b.location, 120),
-      stage: 'New lead',
-      rate: defaultRate(source),
-      payments: [],
-      note,
-      email: clip(b.email, 200).toLowerCase(),
-      phone: clip(b.phone, 40),
-      external_id: externalId,
-      updated_by: author,
-    },
-    'resolution=ignore-duplicates,return=representation',
-  )
+  const row = {
+    name,
+    lead_date: leadDate,
+    source,
+    size_text: size,
+    band: bandOf(size),
+    type: clip(b.type, 120),
+    location: clip(b.location, 120),
+    stage: 'New lead',
+    rate: defaultRate(source),
+    payments: [],
+    note,
+    email: clip(b.email, 200).toLowerCase(),
+    phone: clip(b.phone, 40),
+    external_id: externalId,
+    updated_by: author,
+  }
+  const insert = (body: object) => rest<InsertedLead[]>(env, 'POST', 'leads?on_conflict=external_id', body, 'resolution=ignore-duplicates,return=representation')
+  let inserted: InsertedLead[]
+  try {
+    inserted = await insert(cameFrom ? { ...row, came_from: cameFrom } : row)
+  } catch (e) {
+    // Until supabase/migrations/032_came_from.sql has run, keep the lead without its note.
+    if (!cameFrom || !String(e).includes('came_from')) throw e
+    console.error('Lead saved without came_from: run supabase/migrations/032_came_from.sql.', e)
+    inserted = await insert(row)
+  }
 
   if (!inserted.length) return json(200, { duplicate: true })
-  await rest(env, 'POST', 'lead_updates', { lead_id: inserted[0].id, body: `Lead came in through the ${fromWebsite ? 'website' : 'Meta lead'} form.`, author })
+  const how = fromWebsite ? `website form${cameFrom ? `, ${arrivalPhrase(cameFrom.last)}` : ''}` : 'Meta lead form'
+  await rest(env, 'POST', 'lead_updates', { lead_id: inserted[0].id, body: `Lead came in through the ${how}.`, author })
   return json(200, { added: true, id: inserted[0].id })
 }
 
