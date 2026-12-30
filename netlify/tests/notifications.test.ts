@@ -73,9 +73,17 @@ describe('notifications', () => {
 
   it('tells the person earning the bonus when someone else pays some of it, and nobody else', () => {
     const payout = { id: 'p1', amount: 500, paidOn: '2026-12-14', note: 'November bonus', paidBy: NADIF, createdAt: '2026-12-14T11:45:00Z' }
-    const mine = noticesFor(ME, leads, [], [], now, [payout], true)
+    const mine = noticesFor(ME, leads, [], [], now, [payout], 'marketing')
     expect(mine).toEqual([{ id: 'payout-p1', at: payout.createdAt, leadId: '', leadName: '', kind: 'payout', from: NADIF, body: 'November bonus', amount: 500 }])
-    expect(noticesFor(ME, leads, [], [], now, [payout], false)).toEqual([])
-    expect(noticesFor(NADIF, leads, [], [], now, [payout], true)).toEqual([])
+    expect(noticesFor(ME, leads, [], [], now, [payout], null)).toEqual([])
+    expect(noticesFor(NADIF, leads, [], [], now, [payout], 'owner')).toEqual([])
+  })
+
+  it('tells the owner when the person earning the bonus records a payout they got', () => {
+    const payout = { id: 'p2', amount: 300, paidOn: '2026-12-10', note: 'Rest of November', paidBy: ME, createdAt: '2026-12-14T11:50:00Z' }
+    const theirs = noticesFor(NADIF, leads, [], [], now, [payout], 'owner')
+    expect(theirs).toEqual([{ id: 'payout-p2', at: payout.createdAt, leadId: '', leadName: '', kind: 'payout-recorded', from: ME, body: 'Rest of November', amount: 300 }])
+    expect(noticesFor(ME, leads, [], [], now, [payout], 'marketing')).toEqual([])
+    expect(noticesFor('sam@x.com', leads, [], [], now, [payout], null)).toEqual([])
   })
 })

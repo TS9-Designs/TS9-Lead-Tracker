@@ -49,7 +49,8 @@ export function usePayouts(enabled = true) {
     const next = fromPayoutRow(data as PayoutRow)
     setPayouts((cur) => (cur.some((x) => x.id === next.id) ? cur : [next, ...cur]))
     setError(null)
-    // Tell the person earning the bonus. The server checks the payout and sends each one once.
+    // Tell the other side: the person earning the bonus, or the owner when the earner records it. The server checks
+    // the payout and sends each one once.
     const { data: s } = await supabase.auth.getSession()
     if (s.session)
       void fetch('/api/notify-payout', {
@@ -62,7 +63,7 @@ export function usePayouts(enabled = true) {
 
   const remove = useCallback(async (id: string) => {
     const { data, error } = await supabase.from('bonus_payouts').delete().eq('id', id).select('id')
-    if (error || !data?.length) setError(error ? couldNot('remove the payout', error.message) : 'Only the owner can remove a payout.')
+    if (error || !data?.length) setError(error ? couldNot('remove the payout', error.message) : 'You can only remove payouts you recorded.')
     else setPayouts((cur) => cur.filter((x) => x.id !== id))
   }, [])
 

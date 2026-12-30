@@ -23,6 +23,7 @@ export function HowItWorks() {
           <h3 className="font-semibold">Bonus and project size</h3>
           <ul className="mt-1 list-disc space-y-1 pl-4 text-muted">
             <li>Bonus is 5% of the fees a new client has actually paid. Nothing counts until a payment is logged.</li>
+            <li>When some of the bonus is paid, either of you can add it with Record a payout on the bonus card on Home, and the other hears about it. The card keeps track of what is still to pay.</li>
             <li>A returning client's new project is its own row with the source "Repeat client", and its rate starts at 0%. Change the rate if you agree otherwise.</li>
             <li>Big projects are over 3,000 sq ft and get a personal call. A size range counts by its top end, so 1,000-5,000 is big. Smaller ones stay automated.</li>
             <li>Phone and email show on a lead when we have them, so you can call, write or copy from here. Mailchimp stays the master list.</li>
