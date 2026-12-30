@@ -193,7 +193,7 @@ export function PhoneOverview({ hidden, leads, onOpen, onAdd, onSeeLeads }: Prop
         <section>
           <div className="mb-3 flex items-baseline justify-between">
             <h2 className="m-0 text-small font-semibold">Latest leads</h2>
-            <button className="cursor-pointer text-caption text-muted" onClick={onSeeLeads}>View all</button>
+            <button className="tap cursor-pointer text-caption text-muted" onClick={onSeeLeads}>View all</button>
           </div>
           <ul className={list}>
             {latest.map((l) => (
@@ -207,7 +207,7 @@ export function PhoneOverview({ hidden, leads, onOpen, onAdd, onSeeLeads }: Prop
 
       <nav aria-label="Marketing" className="flex justify-center gap-6">
         {MARKETING.map((m) => (
-          <a key={m.label} href={m.href} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 py-2 text-caption text-muted no-underline">
+          <a key={m.label} href={m.href} target="_blank" rel="noreferrer" className="flex min-h-11 items-center gap-1.5 text-caption text-muted no-underline">
             <Icon name={m.icon} />
             {m.label}
           </a>

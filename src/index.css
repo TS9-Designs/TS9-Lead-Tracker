@@ -245,15 +245,29 @@ html[data-transition='page']::view-transition-new(page) {
   }
 }
 
-/* The lead window on a phone: larger text, and room for a fingertip on every control. */
+/* On a phone, room for a fingertip on every button and field (44px), and larger text in the lead window. */
 @media (max-width: 767px) {
   .lead-window {
     --text-caption: 0.8125rem;
     --text-small: 0.875rem;
     --text-body: 1rem;
   }
-  .lead-window :is(.btn, .field, .quiet) {
+  :is(.btn, .field, .quiet) {
     min-height: 44px;
+  }
+}
+
+/* A small text button or link: 44px tall on a phone. The negative margin keeps the text where it was, so only the
+   area you can tap grows, and it sits above the text around it. */
+@utility tap {
+  @media (max-width: 767px) {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    margin-block: calc((1lh - 44px) / 2);
   }
 }
 

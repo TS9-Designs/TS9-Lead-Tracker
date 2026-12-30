@@ -25,7 +25,7 @@ interface Props {
   onUpdate: ComponentProps<typeof LeadList>['onUpdate']
 }
 
-const arrow = 'size-8 cursor-pointer rounded-button text-muted hover:bg-soft hover:text-fg'
+const arrow = 'size-11 cursor-pointer rounded-button text-muted hover:bg-soft hover:text-fg md:size-8'
 
 /** Search, the month's leads as a list, and open requests. */
 export function LeadsPage({ loaded, month, onMonth, leads, updates, me, onOpen, adding, onAdd, onUpdate }: Props) {

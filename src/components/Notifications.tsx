@@ -75,7 +75,7 @@ export function Notifications({ notices, seenAt, onSeen, onOpen, photos, offerAl
     <div className="relative">
       <button
         ref={button}
-        className="relative grid size-10 cursor-pointer place-items-center rounded-full text-muted hover:bg-line hover:text-fg aria-expanded:bg-line aria-expanded:text-fg"
+        className="relative grid size-11 cursor-pointer place-items-center rounded-full text-muted hover:bg-line md:size-10 hover:text-fg aria-expanded:bg-line aria-expanded:text-fg"
         aria-label={unread ? `Notifications, ${unread} new` : 'Notifications'}
         aria-expanded={open}
         aria-controls={id}
@@ -152,7 +152,7 @@ export function Notifications({ notices, seenAt, onSeen, onOpen, photos, offerAl
             </ul>
           )}
           {offerAlerts && (
-            <Link href="/settings" className="border-t border-line px-4 py-3 text-small font-medium text-fg hover:bg-soft" onClick={() => setOpen(false)}>
+            <Link href="/settings" className="border-t border-line px-4 py-3 text-small font-medium text-fg hover:bg-soft max-md:py-3.5" onClick={() => setOpen(false)}>
               Get these as alerts on your phone →
             </Link>
           )}

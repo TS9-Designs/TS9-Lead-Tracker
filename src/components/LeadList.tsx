@@ -106,14 +106,15 @@ export function LeadList({ leads, monthLeads, updates, query, me, onUpdate, onOp
         </div>
         <div className="col-start-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 md:contents">
           <label
-            className="relative z-10 inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-button py-0.5 pl-2 pr-1 has-focus-visible:ring-2 has-focus-visible:ring-fg md:col-start-4 md:row-start-1"
+            className="relative z-10 inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-button py-0.5 pl-2 pr-1 max-md:py-1.5 has-focus-visible:ring-2 has-focus-visible:ring-fg md:col-start-4 md:row-start-1"
             style={{ background: `color-mix(in srgb, ${STAGE_COLOR[l.stage]} 30%, var(--surface))` }}
           >
             <span className="size-2 shrink-0 rounded-full" style={{ background: STAGE_COLOR[l.stage] }} aria-hidden="true" />
             <span className="pr-1 text-caption font-medium text-fg" aria-hidden="true">{l.stage}</span>
-            {/* The picker lies over the label, invisible, at a size Safari on a phone does not zoom into. */}
+            {/* The picker lies over the label, invisible, at a size Safari on a phone does not zoom into. On a phone it
+                reaches down to the end of the row, so it is a fingertip tall. */}
             <select
-              className="absolute inset-0 w-full cursor-pointer appearance-none text-base opacity-0"
+              className="absolute inset-0 w-full cursor-pointer appearance-none text-base opacity-0 max-md:-bottom-3 max-md:-top-1"
               aria-label={`Stage for ${l.name}`}
               value={l.stage}
               onChange={(e) => onUpdate(l.id, stagePatch(l, e.target.value as Stage))}
@@ -131,7 +132,7 @@ export function LeadList({ leads, monthLeads, updates, query, me, onUpdate, onOp
             <>
               {/* Tapping it dials on a phone; on a computer the number is there to read or copy. */}
               <a
-                className="btn btn-primary relative z-10 size-10 px-0 md:hidden"
+                className="btn btn-primary relative z-10 size-11 px-0 md:hidden"
                 href={`tel:${dialable(l.phone)}`}
                 aria-label={`Call ${l.name || l.phone}`}
               >
@@ -173,7 +174,7 @@ export function LeadList({ leads, monthLeads, updates, query, me, onUpdate, onOp
             key={t}
             aria-pressed={t === tab}
             onClick={() => { setTab(t); setAllUrgent(false) }}
-            className="group flex shrink-0 cursor-pointer items-center gap-1.5 border-b-2 border-transparent pb-2.5 text-muted hover:text-fg aria-pressed:border-fg aria-pressed:font-semibold aria-pressed:text-fg"
+            className="group flex shrink-0 cursor-pointer items-center gap-1.5 border-b-2 border-transparent pb-2.5 text-muted max-md:min-w-11 max-md:pt-3.5 hover:text-fg aria-pressed:border-fg aria-pressed:font-semibold aria-pressed:text-fg"
           >
             {t !== 'All' && <span className="size-2 rounded-full" style={{ background: STAGE_COLOR[t] }} aria-hidden="true" />}
             {t === 'New lead' ? 'New' : t === 'Paid / started' ? 'Paid' : t}
