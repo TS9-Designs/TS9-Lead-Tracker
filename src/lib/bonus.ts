@@ -1,4 +1,4 @@
-import { bonusOf, type Lead } from './leads'
+import { bonusOf, paidTotal, PAID_STAGES, type Lead } from './leads'
 
 export interface Payout {
   id: string
@@ -34,3 +34,15 @@ export function bonusBalance(leads: Lead[], paidOut: number) {
 }
 
 export const totalPaid = (payouts: Payout[]) => payouts.reduce((a, p) => a + p.amount, 0)
+
+/** The day of a lead's latest payment, or '' if none is logged. */
+export const lastPaid = (l: Lead) => l.payments.reduce((a, p) => (p.date > a ? p.date : a), '')
+
+/**
+ * The clients the bonus comes from: anyone with a payment logged, and paid clients still waiting on their first one,
+ * so it can be added. The latest payment first; those with none at the end.
+ */
+export const bonusClients = (leads: Lead[]) =>
+  leads
+    .filter((l) => paidTotal(l) > 0 || PAID_STAGES.includes(l.stage))
+    .sort((a, b) => lastPaid(b).localeCompare(lastPaid(a)) || a.name.localeCompare(b.name))

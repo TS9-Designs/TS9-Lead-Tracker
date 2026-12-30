@@ -11,3 +11,11 @@ export const longDate = (d: string) =>
 /** "Dec 11, 9:42 PM": when a lead came in. */
 export const capturedLabel = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''
+
+/** "Dec 13", or "Dec 13, 2025" when it isn't this year. */
+export const dayLabel = (d: string, now = new Date()) =>
+  new Date(`${d}T12:00:00`).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    ...(d.slice(0, 4) === String(now.getFullYear()) ? {} : { year: 'numeric' }),
+  })
