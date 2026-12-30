@@ -178,10 +178,12 @@ export async function fakeSupabase(page: Page, { holdLeads, teammates = [], myRo
       return json(picked)
     }
     if (refusing === true || refusing === table) return json({ code: '42501', message: 'permission denied', details: null, hint: null }, 403)
-    // Like the database, only the owner records or removes bonus payouts.
+    // Like the database, the owner and the person earning the bonus record payouts. The owner removes any, others
+    // only those they recorded.
     if (table === 'bonus_payouts' && myRole !== 'owner') {
-      if (method === 'POST') return json({ code: '42501', message: 'new row violates row-level security policy for table "bonus_payouts"', details: null, hint: null }, 403)
-      if (method === 'DELETE') return answer([], 200)
+      if (method === 'POST' && myRole !== 'marketing')
+        return json({ code: '42501', message: 'new row violates row-level security policy for table "bonus_payouts"', details: null, hint: null }, 403)
+      if (method === 'DELETE') picked.splice(0, picked.length, ...picked.filter((r) => r.paid_by === ME))
     }
     if (table === 'notification_reads' && method === 'POST') {
       // Saved with upsert: one row per person, by email.

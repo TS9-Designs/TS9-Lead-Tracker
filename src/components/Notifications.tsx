@@ -118,8 +118,8 @@ export function Notifications({ notices, seenAt, onSeen, onOpen, photos, offerAl
                         else navigate('/')
                       }}
                     >
-                      {n.kind === 'payment' || n.kind === 'payout' ? (
-                        <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-good/15 text-body">{n.kind === 'payout' ? '💰' : '💸'}</span>
+                      {n.kind === 'payment' || n.kind === 'payout' || n.kind === 'payout-recorded' ? (
+                        <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-good/15 text-body">{n.kind === 'payment' ? '💸' : '💰'}</span>
                       ) : (
                         <Avatar email={n.from} url={photos[n.from.toLowerCase()]} className="size-8 text-caption" />
                       )}
@@ -127,6 +127,8 @@ export function Notifications({ notices, seenAt, onSeen, onOpen, photos, offerAl
                         <span className="block">
                           {n.kind === 'payout' ? (
                             <><b className="font-semibold">{who}</b> paid your bonus: <b className="font-semibold">{money(n.amount ?? 0)}</b></>
+                          ) : n.kind === 'payout-recorded' ? (
+                            <><b className="font-semibold">{who}</b> recorded a bonus payout: <b className="font-semibold">{money(n.amount ?? 0)}</b></>
                           ) : n.kind === 'payment' ? (
                             <><b className="font-semibold">{n.leadName}</b> paid <b className="font-semibold">{money(n.amount ?? 0)}</b></>
                           ) : n.kind === 'done' ? (

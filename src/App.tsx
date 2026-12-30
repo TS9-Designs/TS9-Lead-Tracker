@@ -149,10 +149,10 @@ export default function App() {
   // Ready once the deletion is in the history, which is what undoing restores from.
   const undoable = gone ? recentlyDeleted(history, leads).find((d) => d.lead.id === gone.id) : undefined
   const { payouts } = usePayouts(!!ready)
-  const earnsBonus = roleOf(userEmail, members) === 'marketing'
+  const myRole = roleOf(userEmail, members)
   const notices = useMemo(
-    () => (userEmail ? noticesFor(userEmail, leads, requests, history, undefined, payouts, earnsBonus) : []),
-    [userEmail, leads, requests, history, payouts, earnsBonus],
+    () => (userEmail ? noticesFor(userEmail, leads, requests, history, undefined, payouts, myRole) : []),
+    [userEmail, leads, requests, history, payouts, myRole],
   )
 
   if (!configured)

@@ -2,6 +2,7 @@ import type { HistoryEntry } from './history'
 import type { Payout } from './bonus'
 import type { Lead, Payment } from './leads'
 import type { LeadRequest } from './requests'
+import type { Role } from './team'
 
 export interface Notice {
   id: string
@@ -9,7 +10,8 @@ export interface Notice {
   /** Empty for a bonus payout, which belongs to no lead. */
   leadId: string
   leadName: string
-  kind: 'request' | 'done' | 'payment' | 'payout'
+  /** 'payout' tells the person earning the bonus that some was paid; 'payout-recorded' tells the owner they recorded one. */
+  kind: 'request' | 'done' | 'payment' | 'payout' | 'payout-recorded'
   /** Who it came from. */
   from: string
   /** The request's text, or the amount paid. */
@@ -58,8 +60,8 @@ function paidByEntry(history: HistoryEntry[]): Map<string, number> {
 
 /**
  * What `me` should hear about from the last 30 days, newest first: what others asked or @'d them about,
- * their own requests someone else marked done, payments someone else logged, and, for the person earning the
- * bonus, payouts of it.
+ * their own requests someone else marked done, payments someone else logged, and bonus payouts someone else
+ * recorded, which only the person earning the bonus and the owner hear about.
  */
 export function noticesFor(
   me: string,
@@ -68,7 +70,7 @@ export function noticesFor(
   history: HistoryEntry[],
   now = Date.now(),
   payouts: Payout[] = [],
-  earnsBonus = false,
+  role: Role | null = null,
 ): Notice[] {
   const since = now - 30 * 864e5
   const names = new Map(leads.map((l) => [l.id, l.name || '(no name)']))
@@ -88,10 +90,12 @@ export function noticesFor(
     if (leadName && amount > 0 && e.changedBy && !same(e.changedBy, me))
       out.push({ id: `payment-${e.id}`, at: e.changedAt, leadId: e.leadId, leadName, kind: 'payment', from: e.changedBy, body: '', amount })
   }
-  if (earnsBonus)
+  if (role)
     for (const p of payouts)
-      if (!same(p.paidBy, me))
-        out.push({ id: `payout-${p.id}`, at: p.createdAt, leadId: '', leadName: '', kind: 'payout', from: p.paidBy, body: p.note, amount: p.amount })
+      if (!same(p.paidBy, me)) {
+        const kind = role === 'marketing' ? 'payout' : 'payout-recorded'
+        out.push({ id: `payout-${p.id}`, at: p.createdAt, leadId: '', leadName: '', kind, from: p.paidBy, body: p.note, amount: p.amount })
+      }
   return out.filter((n) => Date.parse(n.at) >= since).sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 50)
 }
 

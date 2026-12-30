@@ -6,16 +6,22 @@ import { useRequests } from '../lib/requestsContext'
 import { MembersContext, useNameOf, useRoleOf } from '../lib/team'
 import { usePayouts } from '../hooks/usePayouts'
 
-/** Marketing's bonus: earned on payments so far, paid out by the owner, and still to pay. Only the owner records payouts. */
+/**
+ * Marketing's bonus: earned on payments so far, paid out by the owner, and still to pay. The owner records a payout
+ * when they make one and the person earning the bonus when they get one. Each can remove their own; the owner, any.
+ */
 export function BonusCard({ leads, plain = false }: { leads: Lead[]; plain?: boolean }) {
   const { me } = useRequests()
-  const role = useRoleOf()(me)
+  const roleOf = useRoleOf()
+  const role = roleOf(me)
   const nameOf = useNameOf()
   const members = useContext(MembersContext)
   const earner = members.find((m) => m.role === 'marketing')?.email
   const { payouts, loaded, error, record, remove } = usePayouts()
   const { earned, paid, owed } = bonusBalance(leads, totalPaid(payouts))
   const owner = role === 'owner'
+  const canRecord = owner || role === 'marketing'
+  const mine = (email: string) => !!me && email.toLowerCase() === me.toLowerCase()
   const title = role === 'marketing' ? 'Your bonus' : earner ? `${nameOf(earner)}'s bonus` : 'Bonus'
 
   const [form, setForm] = useState<{ amount: string; date: string; note: string } | null>(null)
@@ -38,10 +44,11 @@ export function BonusCard({ leads, plain = false }: { leads: Lead[]; plain?: boo
   )
 
   return (
-    <section className={plain ? '' : 'card'} aria-labelledby="bonus-title">
+    // min-w-0, so a long payout note is cut short instead of widening the page.
+    <section className={plain ? 'min-w-0' : 'card min-w-0'} aria-labelledby="bonus-title">
       <div className="mb-3 flex items-center justify-between gap-2">
         <h2 id="bonus-title" className={`m-0 font-semibold ${plain ? 'text-small' : 'text-body'}`}>{title}</h2>
-        {owner && !form && (
+        {canRecord && !form && (
           <button className="cursor-pointer text-caption font-medium text-accent hover:underline" onClick={() => setForm({ amount: owed ? String(owed) : '', date: todayStr(), note: '' })}>
             Record a payout
           </button>
@@ -86,28 +93,35 @@ export function BonusCard({ leads, plain = false }: { leads: Lead[]; plain?: boo
 
       {loaded && payouts.length === 0 ? (
         <p className="m-0 mt-3 text-small text-muted">
-          {owner ? 'No payouts recorded yet. If some was paid before, record it as one payout so the balance is right.' : 'No payouts recorded yet.'}
+          {canRecord ? 'No payouts recorded yet. If some was paid before, record it as one payout so the balance is right.' : 'No payouts recorded yet.'}
         </p>
       ) : (
         <ul className="m-0 mt-3 list-none p-0" aria-label="Payouts">
-          {payouts.slice(0, 5).map((p) => (
-            <li key={p.id} className="flex items-baseline justify-between gap-3 border-t border-line py-2.5 text-small">
-              <span className="min-w-0 truncate">
-                <span className="font-medium tabular-nums">{money(p.amount)}</span>
-                <span className="text-muted"> · {shortDate(p.paidOn)}{p.note ? ` · ${p.note}` : ''}</span>
-              </span>
-              {owner && (
-                <button
-                  className={`shrink-0 cursor-pointer text-caption hover:text-danger ${armed === p.id ? 'font-medium text-danger' : 'text-muted'}`}
-                  aria-label={armed === p.id ? `Yes, remove the ${money(p.amount)} payout` : `Remove the ${money(p.amount)} payout from ${shortDate(p.paidOn)}`}
-                  onBlur={() => setArmed(null)}
-                  onClick={() => (armed === p.id ? (setArmed(null), void remove(p.id)) : setArmed(p.id))}
-                >
-                  {armed === p.id ? 'Yes, remove' : 'Remove'}
-                </button>
-              )}
-            </li>
-          ))}
+          {payouts.slice(0, 5).map((p) => {
+            // Shown only for payouts the owner didn't record, so nobody records the same one twice.
+            const by = roleOf(p.paidBy) === 'owner' ? '' : mine(p.paidBy) ? 'you' : nameOf(p.paidBy)
+            return (
+              <li key={p.id} className="flex items-baseline justify-between gap-3 border-t border-line py-2.5 text-small">
+                <span className="min-w-0">
+                  <span className="block truncate">
+                    <span className="font-medium tabular-nums">{money(p.amount)}</span>
+                    <span className="text-muted"> · {shortDate(p.paidOn)}{p.note ? ` · ${p.note}` : ''}</span>
+                  </span>
+                  {by && <span className="mt-0.5 block text-caption text-muted">Recorded by {by}</span>}
+                </span>
+                {(owner || mine(p.paidBy)) && (
+                  <button
+                    className={`shrink-0 cursor-pointer text-caption hover:text-danger ${armed === p.id ? 'font-medium text-danger' : 'text-muted'}`}
+                    aria-label={armed === p.id ? `Yes, remove the ${money(p.amount)} payout` : `Remove the ${money(p.amount)} payout from ${shortDate(p.paidOn)}`}
+                    onBlur={() => setArmed(null)}
+                    onClick={() => (armed === p.id ? (setArmed(null), void remove(p.id)) : setArmed(p.id))}
+                  >
+                    {armed === p.id ? 'Yes, remove' : 'Remove'}
+                  </button>
+                )}
+              </li>
+            )
+          })}
         </ul>
       )}
     </section>
