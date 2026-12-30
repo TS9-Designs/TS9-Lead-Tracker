@@ -70,7 +70,7 @@ function Clients({ leads, onUpdate, onOpen, className }: { leads: Lead[]; onUpda
       <div className="flex items-center justify-between gap-2">
         <h2 id={titleId} className="m-0 text-body font-semibold">Clients</h2>
         {!adding && (clients.length > 0 || leads.some((l) => l.stage !== 'Lost')) && (
-          <button className="cursor-pointer text-caption font-medium text-accent hover:underline" onClick={() => setAdding(true)}>
+          <button className="tap cursor-pointer text-caption font-medium text-accent hover:underline" onClick={() => setAdding(true)}>
             Add a payment
           </button>
         )}
@@ -93,9 +93,10 @@ function Clients({ leads, onUpdate, onOpen, className }: { leads: Lead[]; onUpda
             {clients.map((l) => {
               const last = lastPaid(l)
               return (
-                <li key={l.id} className={`border-b border-line py-2.5 text-small ${grid}`}>
+                <li key={l.id} className={`relative border-b border-line py-2.5 text-small ${grid}`}>
                   <span className="min-w-0">
-                    <button className="block max-w-full cursor-pointer truncate text-left font-medium text-fg hover:underline" onClick={() => onOpen(l.id)}>
+                    {/* Stretched over the whole row, so anywhere on it but the rate opens the lead. */}
+                    <button className="block max-w-full cursor-pointer truncate text-left font-medium text-fg after:absolute after:inset-0 hover:underline" onClick={() => onOpen(l.id)}>
                       {l.name}
                     </button>
                     <span className="block truncate text-caption text-muted">
@@ -135,10 +136,10 @@ function Clients({ leads, onUpdate, onOpen, className }: { leads: Lead[]; onUpda
 /** The bonus rate, saved when you leave the field or press Enter. Blank or out of range puts the old one back. */
 function Rate({ lead, onUpdate }: { lead: Lead; onUpdate: OnUpdate }) {
   return (
-    <span className="flex items-center justify-end gap-1">
+    <span className="relative z-10 flex items-center justify-end gap-1">
       <input
         key={lead.rate}
-        className="field w-14 px-1.5 text-right tabular-nums max-md:min-h-11"
+        className="field w-14 px-1.5 text-right tabular-nums"
         type="number"
         inputMode="decimal"
         min={0}

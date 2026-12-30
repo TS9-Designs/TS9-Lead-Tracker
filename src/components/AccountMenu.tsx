@@ -14,7 +14,7 @@ export function AccountMenu({ email, photo, onProfile, onSignOut }: Props) {
   const nameOf = useNameOf()
   return (
     <div className="flex items-center justify-end gap-1">
-      <button className="flex min-w-0 cursor-pointer items-center gap-2 rounded-full p-1 text-left hover:bg-soft md:pr-3" title={email} onClick={onProfile}>
+      <button className="flex min-w-0 cursor-pointer items-center gap-2 rounded-full p-1.5 text-left hover:bg-soft md:p-1 md:pr-3" title={email} onClick={onProfile}>
         <Avatar email={email} url={photo} className="size-8 text-caption" />
         <span className="sr-only">Your profile</span>
         <span className="hidden md:inline max-w-[160px] truncate text-small font-medium"><span className="sr-only">: </span>{nameOf(email)}</span>

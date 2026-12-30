@@ -53,7 +53,7 @@ export function AllMonths({ loaded, leads, onPick }: { loaded: boolean; leads: L
           years.length > 1 && (
             <div className="flex gap-5 text-small" role="group" aria-label="Year">
               {years.map((y) => (
-                <button key={y} aria-pressed={y === year} onClick={() => setPicked(y)} className="cursor-pointer border-b-2 border-transparent pb-1 text-muted hover:text-fg aria-pressed:border-fg aria-pressed:font-semibold aria-pressed:text-fg">
+                <button key={y} aria-pressed={y === year} onClick={() => setPicked(y)} className="cursor-pointer border-b-2 border-transparent pb-1 text-muted hover:text-fg max-md:min-w-11 max-md:pt-5 aria-pressed:border-fg aria-pressed:font-semibold aria-pressed:text-fg">
                   {y}
                 </button>
               ))}

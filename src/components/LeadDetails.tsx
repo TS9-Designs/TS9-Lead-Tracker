@@ -43,7 +43,7 @@ interface Props {
 const when = (iso: string) =>
   new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 
-const tileInput = 'w-full min-w-0 cursor-pointer text-ellipsis bg-transparent text-body font-medium text-fg outline-none'
+const tileInput = 'w-full min-w-0 cursor-pointer text-ellipsis bg-transparent text-body font-medium text-fg outline-none max-md:min-h-8'
 
 const heading = 'mb-3 text-caption font-semibold uppercase tracking-wider text-muted'
 
@@ -407,7 +407,7 @@ function Progress({ lead, entries, onAdd, onEdit, onRemove, onUpdate }: {
           return (
             <button
               key={q.label}
-              className="min-h-9 cursor-pointer rounded-button border border-line-strong px-3 py-1 text-caption font-medium text-fg hover:border-accent disabled:cursor-not-allowed disabled:opacity-50"
+              className="min-h-11 cursor-pointer rounded-button border border-line-strong px-3 py-1 text-caption font-medium text-fg hover:border-accent md:min-h-9 disabled:cursor-not-allowed disabled:opacity-50"
               disabled={busy}
               title={moves ? `Adds “${q.body}” and moves the lead to ${q.stage}` : `Adds “${q.body}”`}
               onClick={() => quick(q)}

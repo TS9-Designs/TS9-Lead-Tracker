@@ -15,7 +15,7 @@ type Period = (typeof PERIODS)[number]['id']
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
 const localDay = (iso: string) => new Date(iso).toLocaleDateString('en-CA')
-const chip = 'cursor-pointer rounded-full border px-3 py-1 text-small font-medium'
+const chip = 'cursor-pointer rounded-full border px-3 py-1 text-small font-medium max-md:min-h-11 max-md:px-4'
 const on = (yes: boolean) => (yes ? 'border-accent bg-accent text-bg' : 'border-line-strong text-fg hover:border-accent')
 
 /** Everything that changed across all leads, so each person can catch up on what the others did. */

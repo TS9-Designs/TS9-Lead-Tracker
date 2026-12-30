@@ -64,7 +64,7 @@ export function PayoutsSection({ api, owed, title, small = false, className, chi
       <div className="mb-3 flex items-center justify-between gap-2">
         <h2 id={titleId} className={`m-0 font-semibold ${small ? 'text-small' : 'text-body'}`}>{title}</h2>
         {canRecord && !form && (
-          <button className="cursor-pointer text-caption font-medium text-accent hover:underline" onClick={() => setForm({ amount: owed ? String(owed) : '', date: todayStr(), note: '' })}>
+          <button className="tap cursor-pointer text-caption font-medium text-accent hover:underline" onClick={() => setForm({ amount: owed ? String(owed) : '', date: todayStr(), note: '' })}>
             Record a payout
           </button>
         )}
@@ -112,7 +112,7 @@ export function PayoutsSection({ api, owed, title, small = false, className, chi
             {(limit ? payouts.slice(0, limit) : payouts).map((p) => {
               const by = recordedBy(p)
               return (
-                <li key={p.id} className="flex items-baseline justify-between gap-3 border-t border-line py-2.5 text-small">
+                <li key={p.id} className="flex items-baseline justify-between gap-3 border-t border-line py-2.5 text-small max-md:py-3.5">
                   <span className="min-w-0">
                     <span className="block truncate">
                       <span className="font-medium tabular-nums">{money(p.amount)}</span>
@@ -122,7 +122,7 @@ export function PayoutsSection({ api, owed, title, small = false, className, chi
                   </span>
                   {canRemove(p) && (
                     <button
-                      className={`shrink-0 cursor-pointer text-caption hover:text-danger ${armed === p.id ? 'font-medium text-danger' : 'text-muted'}`}
+                      className={`tap shrink-0 cursor-pointer text-caption hover:text-danger ${armed === p.id ? 'font-medium text-danger' : 'text-muted'}`}
                       aria-label={armed === p.id ? `Yes, remove the ${money(p.amount)} payout` : `Remove the ${money(p.amount)} payout from ${dayLabel(p.paidOn)}`}
                       onBlur={() => setArmed(null)}
                       onClick={() => (armed === p.id ? (setArmed(null), void remove(p.id)) : setArmed(p.id))}
