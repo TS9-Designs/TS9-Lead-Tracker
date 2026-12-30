@@ -90,7 +90,7 @@ test('a long payout note is cut short instead of widening the page', async ({ pa
   await expect(remove).toBeVisible()
   const [inside, button] = [await card.boundingBox(), await remove.boundingBox()]
   expect(button!.x + button!.width).toBeLessThanOrEqual(inside!.x + inside!.width + 1)
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
 })
 
 test('someone else on the team sees the bonus, but cannot record or remove a payout', async ({ page }) => {
