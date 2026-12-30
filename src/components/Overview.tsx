@@ -9,7 +9,7 @@ import { TextsCard } from './TextsCard'
 import { WeeklyMarketing } from './WeeklyMarketing'
 import { PhoneOverview } from './PhoneOverview'
 import { useIsPhone } from '../hooks/useIsPhone'
-import { Bone } from './Bone'
+import { Bone, RowBones } from './Bone'
 import { BonusCard } from './BonusCard'
 
 interface Props {
@@ -35,18 +35,6 @@ function Stat({ label, value, note }: { label: string; value: ReactNode; note: R
     </div>
   )
 }
-
-/** Five grey lines the height of the rows they stand in for. */
-const RowBones = ({ className }: { className: string }) => (
-  <ul aria-hidden="true" className="m-0 list-none p-0">
-    {[44, 60, 36, 52, 40].map((w, i) => (
-      <li key={i} className={`flex justify-between gap-4 border-line ${className}`}>
-        <Bone className="h-3.5" style={{ width: `${w}%` }} />
-        <Bone className="h-3.5 w-14" />
-      </li>
-    ))}
-  </ul>
-)
 
 function Row({ title, detail, onClick }: { title: string; detail: string; onClick: () => void }) {
   return (

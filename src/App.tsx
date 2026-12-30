@@ -7,6 +7,7 @@ import { Competitors } from './components/Competitors'
 import { useSnapshots } from './hooks/useSnapshots'
 import { useCompetitors } from './hooks/useCompetitors'
 import { AllMonths } from './components/AllMonths'
+import { BonusPage } from './components/BonusPage'
 import { Login } from './components/Login'
 import { MfaChallenge } from './components/MfaChallenge'
 import { MfaEnroll } from './components/MfaEnroll'
@@ -254,6 +255,8 @@ export default function App() {
             <Activity leads={leads} onOpen={openLead} />
           ) : page === 'months' ? (
             <AllMonths loaded={loaded} leads={leads} onPick={(m) => navigate(pathFor('leads', m))} />
+          ) : page === 'bonus' ? (
+            <BonusPage loaded={loaded} leads={leads} onUpdate={update} onOpen={openLead} />
           ) : (
             <LeadsPage
               loaded={loaded}

@@ -24,7 +24,7 @@ for (const theme of ['light', 'dark']) {
       await page.addInitScript((t) => localStorage.setItem('ts9-theme', t), theme)
     })
 
-    for (const path of ['/', '/leads', '/months', '/settings', '/profile']) {
+    for (const path of ['/', '/leads', '/months', '/bonus', '/settings', '/profile']) {
       test(`${path} has no accessibility problems`, async ({ page }) => {
         await page.goto(path)
         await check(page)

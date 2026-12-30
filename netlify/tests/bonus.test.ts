@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { bonusBalance, fromPayoutRow, totalPaid } from '../../src/lib/bonus'
+import { bonusBalance, bonusClients, fromPayoutRow, lastPaid, totalPaid } from '../../src/lib/bonus'
+import { dayLabel } from '../../src/lib/dates'
 import type { Lead } from '../../src/lib/leads'
 import { weeklyEmail } from '../lib/weekly-email'
 
@@ -30,5 +31,29 @@ describe('bonus paid out', () => {
     expect(weeklyEmail({ ...base, name: 'Nadif', role: 'owner', bonusPaid: 500 }).text).toContain('  • Bonus still to pay: $300 ($800 earned, $500 paid out).')
     expect(weeklyEmail({ ...base, name: 'Martin', role: 'marketing', bonusPaid: 500 }).text).toContain('  • Still to be paid to you: $300 ($800 earned, $500 paid out).')
     expect(weeklyEmail({ ...base, name: 'Nadif', role: 'owner' }).text).not.toContain('still to pay')
+  })
+})
+
+describe('the clients the bonus came from', () => {
+  it('lists everyone with a payment, the latest first, then paid clients still waiting on their first', () => {
+    const all = [
+      ...leads,
+      lead({ name: 'C', stage: 'City approval' }),
+      lead({ name: 'D', stage: 'Proposal sent' }),
+      // Lost after paying something: what they paid still earned a bonus.
+      lead({ name: 'E', stage: 'Lost', payments: [{ date: '2026-10-20', amount: 500 }] }),
+    ]
+    expect(bonusClients(all).map((l) => l.name)).toEqual(['B', 'A', 'E', 'C'])
+    // The list it was given stays in its order.
+    expect(all.map((l) => l.name)).toEqual(['A', 'B', 'C', 'D', 'E'])
+  })
+  it('knows the day of the latest payment, whatever order they were logged in', () => {
+    expect(lastPaid(lead({ payments: [{ date: '2026-12-09', amount: 1 }, { date: '2026-11-03', amount: 1 }] }))).toBe('2026-12-09')
+    expect(lastPaid(lead())).toBe('')
+  })
+  it('shows the year only for dates in another year', () => {
+    const now = new Date('2026-12-30T12:00:00')
+    expect(dayLabel('2026-12-09', now)).toBe('Dec 9')
+    expect(dayLabel('2025-03-14', now)).toBe('Mar 14, 2025')
   })
 })
