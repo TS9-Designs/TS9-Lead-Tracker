@@ -191,6 +191,9 @@ export function monthsWithData(leads: Lead[]): string[] {
   return [...s].sort()
 }
 
+/** The month the Leads page opens on: the latest with any leads, calls or payments, but never one still to come. */
+export const openingMonth = (months: string[], thisMonth: string) => months.findLast((m) => m <= thisMonth) ?? thisMonth
+
 export interface MonthSummary {
   leads: Lead[]
   big: number
