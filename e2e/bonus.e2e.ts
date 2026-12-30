@@ -73,10 +73,10 @@ test('the owner hears in the bell when the person earning the bonus records a pa
   const notice = page.getByRole('region', { name: 'Notifications' }).getByRole('button', { name: /Martin recorded a bonus payout: \$300/ })
   await expect(notice).toContainText('November bonus')
   await notice.click()
-  await expect(page).toHaveURL(/\/$/)
-  const card = page.getByRole('region', { name: "Martin's bonus" })
-  await expect(card.getByRole('listitem')).toContainText('Recorded by Martin')
-  await expect(card.getByRole('button', { name: /^Remove the \$300 payout/ })).toBeVisible()
+  await expect(page).toHaveURL('/bonus')
+  const payouts = page.getByRole('region', { name: 'Payouts' })
+  await expect(payouts.getByRole('listitem')).toContainText('Recorded by Martin')
+  await expect(payouts.getByRole('button', { name: /^Remove the \$300 payout/ })).toBeVisible()
 })
 
 test('a long payout note is cut short instead of widening the page', async ({ page }) => {
@@ -106,7 +106,7 @@ test('someone else on the team sees the bonus, but cannot record or remove a pay
   await expect(card.getByRole('button')).toHaveCount(0)
 })
 
-test('the person earning the bonus hears in the bell when it is paid, and the notice leads to the bonus card', async ({ page }) => {
+test('the person earning the bonus hears in the bell when it is paid, and the notice opens the Bonus page', async ({ page }) => {
   const { db } = await fakeSupabase(page, { myRole: 'marketing', teammates: [{ email: 'nadif@example.com', name: 'Nadif', role: 'owner' }] })
   Object.assign(db.leads[0], paidLead)
   db.bonus_payouts.push({ id: 'p1', amount: 300, paid_on: '2026-12-01', note: 'November bonus', paid_by: 'nadif@example.com', created_at: new Date().toISOString() })
@@ -117,6 +117,6 @@ test('the person earning the bonus hears in the bell when it is paid, and the no
   const notice = bell.getByRole('button', { name: /Nadif paid your bonus: \$300/ })
   await expect(notice).toContainText('November bonus')
   await notice.click()
-  await expect(page).toHaveURL(/\/$/)
-  await expect(page.getByRole('region', { name: 'Your bonus' })).toBeVisible()
+  await expect(page).toHaveURL('/bonus')
+  await expect(page.getByRole('region', { name: 'Your bonus' }).getByRole('definition')).toHaveText(['$500', '$300', '$200'])
 })

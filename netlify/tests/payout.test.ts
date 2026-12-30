@@ -17,6 +17,7 @@ const env = {
 }
 const alerts = { ...env, VAPID_PUBLIC_KEY: 'pub', VAPID_PRIVATE_KEY: 'priv' }
 const nadifsPhone = { endpoint: 'https://push.example/nadif', email: 'nadif@example.com', p256dh: 'k', auth: 'a' }
+const martinsPhone = { endpoint: 'https://push.example/martin', email: 'martin@example.com', p256dh: 'k', auth: 'a' }
 const id = '33333333-3333-3333-3333-333333333333'
 const token = `x.${Buffer.from(JSON.stringify({ aal: 'aal2' })).toString('base64url')}.y`
 const team = [
@@ -59,7 +60,7 @@ describe('payout alerts', () => {
         const recorder = decodeURIComponent(u.match(/paid_by=eq\.([^&]+)/)?.[1] ?? '')
         return ok(claimed && recorder === by ? [{ id, amount: '500', paid_on: '2026-12-05', note, notified_at: null }] : [])
       }
-      if (u.includes('push_subscriptions')) return ok([nadifsPhone])
+      if (u.includes('push_subscriptions')) return ok([u.includes('martin') ? martinsPhone : nadifsPhone])
       if (u.includes('leads?select=rate,payments')) return ok([{ rate: 5, payments: [{ amount: 34000 }] }])
       if (u.includes('bonus_payouts?select=amount')) return ok([{ amount: 500 }])
       return ok([])
@@ -75,6 +76,16 @@ describe('payout alerts', () => {
     expect(sent[0][0].text).toContain('Nice one, Martin!')
     expect(sent[0][0].text).toContain('Note: November bonus')
     expect(sent[0][0].text).toContain('$1,200 still to pay.')
+    expect(sent[0][0].text).toContain('See your bonus: https://tracker.ts9designs.com/bonus')
+    expect(sent[0][0].html).toContain('href="https://tracker.ts9designs.com/bonus"')
+  })
+
+  it('sends the bonus earner a phone alert too, which opens the Bonus page', async () => {
+    expect(await (await run({ config: alerts })).json()).toEqual({ sent: 1, pushed: 1 })
+    expect(pushed).toEqual([{
+      endpoint: martinsPhone.endpoint,
+      alert: { title: '💰 Nadif paid your bonus: $500', body: 'November bonus. $1,200 still to pay.', url: '/bonus', tag: `payout-${id}` },
+    }])
   })
 
   it('sends nothing twice, or for a payout already removed', async () => {
@@ -88,7 +99,7 @@ describe('payout alerts', () => {
     expect(sent).toHaveLength(0)
     expect(pushed).toEqual([{
       endpoint: nadifsPhone.endpoint,
-      alert: { title: '💰 Martin recorded a bonus payout: $500', body: 'Paid Dec 5 · November bonus. $1,200 still to pay.', url: '/', tag: `payout-${id}` },
+      alert: { title: '💰 Martin recorded a bonus payout: $500', body: 'Paid Dec 5 · November bonus. $1,200 still to pay.', url: '/bonus', tag: `payout-${id}` },
     }])
   })
 

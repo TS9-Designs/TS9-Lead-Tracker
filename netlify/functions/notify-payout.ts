@@ -73,7 +73,7 @@ export async function handlePayout(req: Request, env: Env): Promise<Response> {
         alert: {
           title: `💰 ${news.sender} recorded a bonus payout: ${money(news.amount)}`,
           body: `Paid ${shortDate(payout.paid_on)}${news.note ? ` · ${news.note}` : ''}. ${left}`,
-          url: '/',
+          url: '/bonus',
           tag: `payout-${id}`,
         },
       })),
@@ -88,7 +88,7 @@ export async function handlePayout(req: Request, env: Env): Promise<Response> {
       alert: {
         title: `💰 ${news.sender} paid your bonus: ${money(news.amount)}`,
         body: `${news.note ? `${news.note}. ` : ''}${owedLine(news.owed)}`,
-        url: '/',
+        url: '/bonus',
         tag: `payout-${id}`,
       },
     })),

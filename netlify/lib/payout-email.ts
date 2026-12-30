@@ -22,7 +22,8 @@ export function payoutEmail(p: PayoutNews): { subject: string; text: string; htm
   const amount = money(p.amount)
   const subject = `💰 ${p.sender} paid your bonus: ${amount}`
   const lines = [p.note ? `Note: ${p.note}` : '', owedLine(p.owed)].filter(Boolean)
-  const text = [`Nice one, ${p.name}! 🎉`, '', `${p.sender} paid ${amount} of your bonus and logged it in the tracker.`, '', ...lines, '', `Open the tracker: ${p.appUrl}`, ''].join('\n')
+  const link = `${p.appUrl}/bonus`
+  const text = [`Nice one, ${p.name}! 🎉`, '', `${p.sender} paid ${amount} of your bonus and logged it in the tracker.`, '', ...lines, '', `See your bonus: ${link}`, ''].join('\n')
   const html = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${esc(subject)}</title></head>
 <body style="margin:0;padding:0;background:${C.page};font-family:${FONT};color:${C.navy}">
@@ -39,7 +40,7 @@ export function payoutEmail(p: PayoutNews): { subject: string; text: string; htm
 <tr><td style="padding:16px 32px 0">${lines
     .map((l) => `<div style="margin-top:8px;padding:12px 14px;background:${C.page};border-radius:10px;font-size:14px;line-height:1.5">${esc(l)}</div>`)
     .join('')}</td></tr>
-<tr><td style="padding:28px 32px 32px;text-align:center"><a href="${esc(p.appUrl)}" style="display:inline-block;background:${C.navy};color:#fff;text-decoration:none;font-weight:700;font-size:14px;padding:12px 22px;border-radius:10px">Open the tracker</a></td></tr>
+<tr><td style="padding:28px 32px 32px;text-align:center"><a href="${esc(link)}" style="display:inline-block;background:${C.navy};color:#fff;text-decoration:none;font-weight:700;font-size:14px;padding:12px 22px;border-radius:10px">See your bonus</a></td></tr>
 </table>
 </td></tr></table>
 </body></html>`
