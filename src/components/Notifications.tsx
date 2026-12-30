@@ -113,9 +113,9 @@ export function Notifications({ notices, seenAt, onSeen, onOpen, photos, offerAl
                       className={`flex w-full cursor-pointer items-start gap-3 px-4 py-3 text-left text-small hover:bg-soft ${fresh ? 'bg-accent-soft' : ''}`}
                       onClick={() => {
                         setOpen(false)
-                        // A payout belongs to no lead: its place is the bonus card on Home.
+                        // A payout belongs to no lead: it opens the Bonus page.
                         if (n.leadId) onOpen(n.leadId)
-                        else navigate('/')
+                        else navigate('/bonus')
                       }}
                     >
                       {n.kind === 'payment' || n.kind === 'payout' || n.kind === 'payout-recorded' ? (
