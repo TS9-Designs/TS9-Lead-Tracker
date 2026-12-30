@@ -43,7 +43,7 @@ import { noticesFor } from './lib/notifications'
 import { recentlyDeleted } from './lib/history'
 import { useSeen } from './hooks/useSeen'
 import { usePush } from './hooks/usePush'
-import { monthsWithData } from './lib/leads'
+import { monthsWithData, openingMonth } from './lib/leads'
 import { navigate, pathFor, useLocation } from './lib/router'
 import { configured, supabase } from './lib/supabase'
 
@@ -108,7 +108,7 @@ export default function App() {
   // Read here, at the top, so the whole tracker redraws at midnight: "today" and "this month" move on
   // even when the tab was left open overnight.
   const thisMonth = useToday().slice(0, 7)
-  const month = (route.page === 'leads' && route.month) || (months.length ? months[months.length - 1] : thisMonth)
+  const month = (route.page === 'leads' && route.month) || openingMonth(months, thisMonth)
 
   // Opening the tracker at its front door takes you to the page chosen in Settings, once.
   const started = useRef(false)

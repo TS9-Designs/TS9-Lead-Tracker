@@ -6,8 +6,9 @@ const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1000) < 768
 /** The sidebar on a computer, the tab bar on a phone. Both are labelled "Sections"; only one shows. */
 const menu = (page: Page) => page.getByRole('navigation', { name: 'Sections' }).filter({ visible: true })
 
+let fake: Awaited<ReturnType<typeof fakeSupabase>>
 test.beforeEach(async ({ page }) => {
-  await fakeSupabase(page)
+  fake = await fakeSupabase(page)
 })
 
 test('the dashboard opens with the greeting and this month at a glance', async ({ page }) => {
@@ -55,6 +56,17 @@ test('a month in the address opens that month', async ({ page }) => {
   await page.getByRole('button', { name: 'Next month' }).click()
   await expect(page).toHaveURL('/leads/2026-04')
   await expect(page.getByText('April 2026')).toBeVisible()
+})
+
+test('Leads opens on this month, even with a call booked in the next', async ({ page }) => {
+  const next = new Date()
+  next.setDate(1)
+  next.setMonth(next.getMonth() + 1)
+  fake.db.leads[1].call_date = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}-01`
+  await page.goto('/leads')
+  // Waits for the leads first: until they load, any page shows this month.
+  await expect(page.getByRole('button', { name: 'Avery Stone', exact: true })).toBeVisible()
+  await expect(page.getByText(new Date().toLocaleString('en-US', { month: 'long', year: 'numeric' }))).toBeVisible()
 })
 
 test('picking a month on Months opens its leads', async ({ page }) => {
